@@ -18,7 +18,7 @@ import sys
 import tempfile
 from urllib.parse import quote
 
-REPO = os.environ.get("WOW_TASKS_REPO", "panchoworks-bot/wow-tasks")
+REPO = os.environ.get("WOW_TASKS_REPO", "panchoesc/wow-tasks")
 GIT_URL = os.environ.get("WOW_TASKS_GIT_URL", f"https://github.com/{REPO}.git")
 STATUSES = {
     "ready": ("0e8a16", "Approved by Francisco and free to start"),
