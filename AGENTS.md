@@ -63,3 +63,25 @@ follow each doc's own "Read also" list:
 - Reviewing a changeset or PR, or opening or updating a PR → `.agents/docs/code-review.md`
 - Self-reviewing, or opening or updating a PR → also `.agents/docs/self-review-rules.md`
 - Capturing a lesson or adding/updating agent docs → `.agents/docs/README.md`
+
+## Project rules (panchoesc fork)
+
+This fork is a private project with its own goals. Where this section differs from the rest of this file or from the
+module's `AGENTS.md`, this section wins.
+
+- **Start here:** read `project/TASKS.md` and do the first task that is not done. Do one task per session.
+- **Building is allowed.** A task in `project/TASKS.md` counts as the explicit request to configure, build, run the
+  servers and run existing tests. Do not add new `e2e/` tests unless the task says so.
+- **Pull requests go to `panchoesc` forks only.** Never open a pull request, issue or comment on `mod-playerbots/*` or
+  `azerothcore/*`. The module's rule that pull requests target `test-staging` does not apply here: target `Playerbot`
+  in the core and `master` in the module.
+- **Keep changes separate from upstream.** Put new files under `project/`. Edit an upstream file only when the task
+  needs it, and keep the edit small, so upstream updates still merge.
+- **These repositories are public.** Never commit passwords, connection strings, tokens or client data (`maps`,
+  `vmaps`, `mmaps`, `dbc`). The local test database login `acore`/`acore` is fine.
+- **Do not copy code from other projects** without checking the license and naming the source in the pull request.
+- **Report honestly.** If a check fails or was skipped, say so with the output. Never disable or skip a test to pass.
+- **Stop and ask** if a task needs a paid service, a secret, or a change to its own pass check.
+
+End every task with a pull request that has: what changed, each pass check with its result, what is untested, and the
+next suggested task. Keep it under 300 words and link to the report file.
