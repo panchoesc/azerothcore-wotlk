@@ -1,0 +1,492 @@
+#!/usr/bin/env python3
+"""Project tickets from the command line. Usage and rules: project/TICKETS.md.
+
+Tickets are GitHub issues in one private repository. A claim is a commit on a branch there named claims/<number>, and
+git accepts a push only on top of the newest one, so two agents cannot hold one ticket.
+Needs git, gh and Python 3.10, nothing else.
+
+Exit codes: 0 done, 1 stopped (the message says why), 2 wrong usage, 3 GitHub could not be read or written.
+"""
+import argparse
+import contextlib
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import tempfile
+from urllib.parse import quote
+
+REPO = os.environ.get("WOW_TASKS_REPO", "panchoworks-bot/wow-tasks")
+GIT_URL = os.environ.get("WOW_TASKS_GIT_URL", f"https://github.com/{REPO}.git")
+STATUSES = {
+    "ready": ("0e8a16", "Approved by Francisco and free to start"),
+    "in progress": ("1d76db", "An agent holds the claim"),
+    "waiting on Francisco": ("d93f0b", "A question needs an answer"),
+    "in review": ("5319e7", "Work is done and its pull request is open"),
+}
+SECTIONS = ["Goal", "Deliver", "Not included", "Checks", "Stop and ask if"]
+TEMPLATE = """## Goal
+<!-- One or two sentences: what will be true when this is done, and why now. -->
+
+## Deliver
+<!-- The concrete changes, with file paths when known. -->
+
+## Not included
+<!-- What an agent might reasonably add but must not. -->
+
+## Checks
+<!-- Each one is a command or something anyone can observe. -->
+- [ ]
+
+## Stop and ask if
+<!-- A paid service, a secret, or anything specific to this ticket. -->
+"""
+
+
+class Stop(Exception):
+    """A rule says no: exit 1."""
+
+
+class Usage(Exception):
+    """The command was called wrongly: exit 2."""
+
+
+class Unknown(Exception):
+    """GitHub gave no usable answer, so nothing is known: exit 3."""
+
+
+def run(args, stdin=None, cwd=None):
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    try:
+        return subprocess.run(args, input=stdin, cwd=cwd, env=env, capture_output=True, text=True, timeout=60)
+    except FileNotFoundError:
+        raise Unknown(f"{args[0]} is not installed here") from None
+    except subprocess.TimeoutExpired:
+        raise Unknown(f"{args[0]} did not answer within 60 seconds") from None
+
+
+def api(path, method="GET", data=None):
+    args = ["gh", "api", "-X", method, path]
+    if data is not None:
+        args += ["--input", "-"]
+    result = run(args, stdin=None if data is None else json.dumps(data))
+    if result.returncode:
+        lines = [line for line in result.stderr.splitlines() if line.strip()]
+        raise Unknown(f"{method} {path}: {lines[-1] if lines else 'gh failed'}")
+    try:
+        return json.loads(result.stdout) if result.stdout.strip() else None
+    except json.JSONDecodeError:
+        raise Unknown(f"{method} {path}: the answer was not JSON") from None
+
+
+def pages(path):
+    found, page = [], 1
+    while True:
+        batch = api(f"{path}{'&' if '?' in path else '?'}per_page=100&page={page}")
+        found += batch
+        if len(batch) < 100:
+            return found
+        page += 1
+
+
+# Who is calling
+
+def session(args):
+    """The link or id that tells one agent session from another."""
+    if args.session:
+        return args.session
+    if os.environ.get("WOW_SESSION"):
+        return os.environ["WOW_SESSION"]
+    if os.environ.get("CODEX_THREAD_ID"):
+        return f"codex:{os.environ['CODEX_THREAD_ID']}"
+    remote = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID", "")
+    if remote:
+        return f"https://claude.ai/code/session_{remote.removeprefix('cse_')}"
+    raise Usage("this session has no id here: add --session <link to this chat or task>")
+
+
+def agent(args):
+    if args.agent:
+        return args.agent
+    if os.environ.get("CODEX_THREAD_ID"):
+        return "Codex"
+    return "Claude" if os.environ.get("CLAUDECODE") else "Agent"
+
+
+# Tickets
+
+def ticket(number):
+    issue = api(f"repos/{REPO}/issues/{number}")
+    if "pull_request" in issue:
+        raise Stop(f"{number} is a pull request, not a ticket")
+    return issue
+
+
+def status(issue):
+    if issue["state"] == "closed":
+        return "closed"
+    names = [label["name"] for label in issue["labels"]]
+    return next((name for name in reversed(STATUSES) if name in names), "draft")
+
+
+def set_status(issue, name):
+    keep = [label["name"] for label in issue["labels"] if label["name"] not in STATUSES]
+    api(f"repos/{REPO}/issues/{issue['number']}/labels", "PUT", {"labels": keep + ([name] if name else [])})
+
+
+def comment(number, args, heading, text=""):
+    body = f"🤖 **{heading}**\n\n{text}".rstrip() + f"\n\n{agent(args)} · {session(args)}"
+    return api(f"repos/{REPO}/issues/{number}/comments", "POST", {"body": body})
+
+
+def section(body, name):
+    """The text under one heading, without template hints."""
+    text = (body or "").replace("\r\n", "\n")
+    match = re.search(rf"^## {re.escape(name)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return re.sub(r"<!--.*?-->", "", match[1], flags=re.S).strip() if match else ""
+
+
+def checks(body):
+    return [text.strip() for text in re.findall(r"^\s*- \[[ xX]\][ \t]*(\S.*)$", section(body, "Checks"), re.M)]
+
+
+def problems(body):
+    found = [f"'## {name}' is missing or empty" for name in SECTIONS if not section(body, name)]
+    if section(body, "Checks") and not checks(body):
+        found.append("'## Checks' needs at least one '- [ ] ...' line with text")
+    return found
+
+
+# Claims
+
+def git(folder, *args):
+    # push.negotiate asks for a request that some proxies refuse.
+    return run(["git", "-c", "push.negotiate=false", *args], stdin="", cwd=folder)
+
+
+@contextlib.contextmanager
+def claims_folder():
+    """A throwaway repository holding the newest commit of every claim branch."""
+    with tempfile.TemporaryDirectory() as folder:
+        git(folder, "init", "-q", "--bare")
+        got = git(folder, "fetch", "-q", "--depth", "1", GIT_URL, "+refs/heads/claims/*:refs/heads/claims/*")
+        # git also fails, silently, when there is nothing to fetch: only an empty listing proves that.
+        listed = git(folder, "ls-remote", GIT_URL, "refs/heads/claims/*") if got.returncode else None
+        if listed and (listed.returncode or listed.stdout.strip()):
+            raise Unknown(f"claims could not be read: {(got.stderr.strip().splitlines() or ['git failed'])[-1]}")
+        yield folder
+
+
+def tips(folder):
+    """{number: (commit, record)} for every ticket that was ever claimed. A released one has a record of {}."""
+    found = {}
+    row = "--format=%(objectname) %(refname:lstrip=3) %(contents:subject)"
+    shown = git(folder, "for-each-ref", row, "refs/heads/claims")
+    for line in shown.stdout.splitlines():
+        sha, number, text = line.split(" ", 2)
+        try:
+            found[int(number)] = (sha, json.loads(text))
+        except ValueError:
+            raise Unknown(f"the claim record of {number} is not readable") from None
+    return found
+
+
+def remote_claims():
+    """{number: (commit, holder)} for the tickets held now."""
+    with claims_folder() as folder:
+        return {number: tip for number, tip in tips(folder).items() if tip[1]}
+
+
+def claim_holder(number):
+    """(commit, holder) of a claim, or (None, None)."""
+    return remote_claims().get(number, (None, None))
+
+
+def advance(folder, number, old, record):
+    """Add one record to a claim branch, only if the branch is still at `old` ('' means it does not exist)."""
+    who = ["-c", "user.name=project-task", "-c", "user.email=project-task@localhost", "-c", "commit.gpgsign=false"]
+    tree = git(folder, "mktree").stdout.strip()
+    # The random line keeps two equal records from being the same commit.
+    message = f"{json.dumps(record)}\n\n{secrets.token_hex(8)}"
+    made = git(folder, *who, "commit-tree", tree, *(["-p", old] if old else []), "-m", message)
+    if made.returncode:
+        raise Unknown(f"the claim could not be written: {made.stderr.strip()}")
+    ref = f"refs/heads/claims/{number}"
+    return git(folder, "push", "-q", f"--force-with-lease={ref}:{old}", GIT_URL, f"{made.stdout.strip()}:{ref}")
+
+
+def claim(number, args):
+    """Take the claim. False when another session got there first."""
+    me = {"agent": agent(args), "session": session(args)}
+    with claims_folder() as folder:
+        old, holder = tips(folder).get(number, ("", {}))
+        if holder:
+            return False
+        pushed = advance(folder, number, old, me)
+    if pushed.returncode == 0:
+        return True
+    now = claim_holder(number)[1]
+    if now:
+        return now == me  # the answer to our own push can be lost
+    raise Unknown(f"the claim was not accepted: {(pushed.stderr.strip().splitlines() or ['git failed'])[-1]}")
+
+
+def release(number, sha):
+    # A release is one more commit, because some agents' GitHub access cannot delete a branch.
+    with claims_folder() as folder:
+        gone = advance(folder, number, sha, {})
+    if gone.returncode and claim_holder(number)[0] == sha:
+        raise Unknown(f"the claim on {number} could not be released: {gone.stderr.strip()}")
+
+
+def my_claim(number, args):
+    sha, holder = claim_holder(number)
+    if not sha:
+        raise Stop(f"{number} is not claimed. Run: project/task start {number}")
+    if holder["session"] != session(args):
+        raise Stop(f"{number} is held by {holder['agent']}, {holder['session']}")
+    return sha
+
+
+# Commands
+
+def cmd_list(args):
+    issues = [issue for issue in pages(f"repos/{REPO}/issues?state=open&direction=asc") if "pull_request" not in issue]
+    held = remote_claims()
+    for name in ["waiting on Francisco", "in progress", "in review", "ready", "draft"]:
+        rows = [issue for issue in issues if status(issue) == name]
+        if rows:
+            print(name.capitalize() if name != "waiting on Francisco" else "Waiting on Francisco")
+        for issue in rows:
+            stage = next((label["name"] for label in issue["labels"] if label["name"].startswith("stage ")), "no stage")
+            print(f"  {issue['number']}  {issue['title']} ({stage}{', claimed' if issue['number'] in held else ''})")
+    if not issues:
+        print("No open tickets.")
+    free = [i["number"] for i in issues if status(i) == "ready" and i["number"] not in held]
+    print(f"Next: project/task start {free[0]}" if free else "Next: nothing is ready to start")
+
+
+def print_ticket(issue, holder):
+    print(f"{issue['number']}: {issue['title']}\nStatus: {status(issue)}\n{issue['html_url']}")
+    print(f"Claim: {holder['agent']}, {holder['session']}" if holder else "Claim: none")
+    print(f"\n{(issue['body'] or '').strip()}")
+
+
+def cmd_show(args):
+    issue = ticket(args.number)
+    _, holder = claim_holder(args.number)
+    print_ticket(issue, holder)
+    comments = pages(f"repos/{REPO}/issues/{args.number}/comments")
+    for entry in comments if args.all else comments[-5:]:
+        print(f"\n--- {entry['user']['login']}, {entry['created_at']}\n{entry['body'].strip()}")
+    if len(comments) > 5 and not args.all:
+        print(f"\n{len(comments) - 5} older comments not shown: add --all")
+
+
+def cmd_new(args):
+    if args.template:
+        print(TEMPLATE, end="")
+        return
+    wrong = [] if args.title else ["--title is missing"]
+    wrong += [] if args.stage else ["--stage is missing (1 to 6)"]
+    body = ""
+    if not args.file:
+        wrong.append("--file is missing (- reads standard input)")
+    else:
+        try:
+            body = sys.stdin.read() if args.file == "-" else open(args.file, encoding="utf-8").read()
+            wrong += problems(body)
+        except (OSError, UnicodeDecodeError) as error:
+            wrong.append(f"--file cannot be read: {error}")
+    if wrong:
+        raise Usage("; ".join(wrong) + ". Print a blank ticket with: project/task new --template")
+    who = f"\n\n---\nFiled by {agent(args)} · {session(args)}"
+    issue = api(f"repos/{REPO}/issues", "POST",
+                {"title": args.title, "body": body.strip() + who, "labels": [f"stage {args.stage}"]})
+    print(f"Created draft {issue['number']}: {issue['html_url']}")
+    print(f"Next: Francisco approves it, then: project/task ready {issue['number']} --approved \"<their words>\"")
+
+
+def cmd_ready(args):
+    issue = ticket(args.number)
+    now = status(issue)
+    if now not in ("draft", "waiting on Francisco"):
+        raise Stop(f"{args.number} is {now}, so there is nothing to approve")
+    if not args.approved.strip():
+        raise Usage("--approved needs Francisco's own words")
+    wrong = problems(issue["body"])
+    if wrong:
+        raise Stop(f"{args.number} is incomplete: " + "; ".join(wrong))
+    held = args.number in remote_claims()
+    comment(args.number, args, "Answered" if held else "Approved", f"Francisco: \"{args.approved.strip()}\"")
+    set_status(issue, "in progress" if held else "ready")
+    print(f"{args.number} is {'in progress again' if held else 'ready'}\nNext: project/task start {args.number}")
+
+
+def cmd_start(args):
+    me = session(args)
+    issue = ticket(args.number)
+    now = status(issue)
+    _, holder = claim_holder(args.number)
+    if holder and holder["session"] != me:
+        raise Stop(f"{args.number} is held by {holder['agent']}, {holder['session']}. Pick another: project/task list")
+    if now in ("draft", "closed", "waiting on Francisco") or (now == "in review" and not holder):
+        raise Stop(f"{args.number} is {now}, not ready")
+    if now == "in progress" and not holder:
+        raise Stop(f"{args.number} says in progress but nobody holds it. Francisco can set it back to ready")
+    if not holder:
+        if not claim(args.number, args):
+            raise Stop(f"{args.number} was just claimed by another session. Pick another: project/task list")
+        # Someone may have changed the ticket between the first read and the claim.
+        issue = ticket(args.number)
+        if status(issue) != "ready":
+            release(args.number, claim_holder(args.number)[0])
+            raise Stop(f"{args.number} is now {status(issue)}, so the claim was given back")
+        comment(args.number, args, "Started")
+    if status(issue) != "in progress":
+        set_status(issue, "in progress")
+    print_ticket(ticket(args.number), {"agent": agent(args), "session": me})
+    print(f"\nNext: do the work, then: project/task done {args.number} --pr <link> --result \"<one per check>\"")
+
+
+def cmd_note(args):
+    ticket(args.number)
+    print(f"Noted: {comment(args.number, args, 'Note', args.text)['html_url']}")
+
+
+def cmd_ask(args):
+    issue = ticket(args.number)
+    my_claim(args.number, args)
+    comment(args.number, args, "Question for Francisco", args.text)
+    set_status(issue, "waiting on Francisco")
+    print(f"{args.number} is waiting on Francisco. You still hold it: {issue['html_url']}")
+    print(f"Next: after the answer: project/task ready {args.number} --approved \"<their words>\"")
+
+
+def merged(link):
+    match = re.fullmatch(r"https://github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)/?", link)
+    if not match:
+        raise Usage("--pr must look like https://github.com/<owner>/<repository>/pull/<number>")
+    return api(f"repos/{match[1]}/pulls/{match[2]}")["merged"]
+
+
+def cmd_done(args):
+    issue = ticket(args.number)
+    now = status(issue)
+    if now == "closed":
+        raise Stop(f"{args.number} is already closed")
+    is_merged = merged(args.pr)
+    if now == "in review":
+        sha, holder = claim_holder(args.number)
+        if holder and holder["session"] == session(args):
+            release(args.number, sha)  # an earlier run stopped halfway
+        if not is_merged:
+            raise Stop(f"{args.number} is in review and its pull request is not merged yet")
+        # The link given now must be the one recorded when the work finished.
+        records = [c["body"] for c in pages(f"repos/{REPO}/issues/{args.number}/comments") if "**Done**" in c["body"]]
+        if not records or f"Pull request: {args.pr.rstrip('/')}\n" not in records[-1]:
+            raise Stop(f"{args.pr} is not the pull request recorded on {args.number}")
+    else:
+        sha = my_claim(args.number, args)
+        if now != "in progress":
+            raise Stop(f"{args.number} is {now}, not in progress")
+        wanted = checks(issue["body"])
+        if len(args.result) != len(wanted):
+            listed = "\n".join(f"  {i}. {text}" for i, text in enumerate(wanted, 1))
+            raise Usage(f"give one --result per check, in order. Checks: {len(wanted)}, results: {len(args.result)}\n"
+                        f"{listed}\nSay \"not run: <why>\" for a check you skipped")
+        lines = "\n".join(f"- {text}\n  - {result}" for text, result in zip(wanted, args.result))
+        comment(args.number, args, "Done", f"Pull request: {args.pr.rstrip('/')}\n\n{lines}")
+        set_status(issue, "in review")
+        release(args.number, sha)
+    if is_merged:
+        set_status(issue, None)
+        api(f"repos/{REPO}/issues/{args.number}", "PATCH", {"state": "closed", "state_reason": "completed"})
+        print(f"{args.number} is closed: its pull request is merged\nNext: project/task list")
+    else:
+        print(f"{args.number} is in review and its claim is released")
+        print(f"Next: after the merge: project/task done {args.number} --pr {args.pr}")
+
+
+def cmd_release(args):
+    issue = ticket(args.number)
+    sha, holder = claim_holder(args.number)
+    if not sha:
+        raise Stop(f"{args.number} is not claimed")
+    if holder["session"] != session(args) and not (args.approved or "").strip():
+        raise Stop(f"{args.number} is held by {holder['agent']}, {holder['session']}. "
+                   "Only Francisco releases another session's claim: --approved \"<their words>\"")
+    text = args.why + (f"\n\nFrancisco: \"{args.approved.strip()}\"" if args.approved else "")
+    comment(args.number, args, "Released", text)
+    if status(issue) == "in progress":
+        set_status(issue, "ready")
+    release(args.number, sha)
+    print(f"{args.number} is released and {status(ticket(args.number))}\nNext: project/task list")
+
+
+def cmd_setup(args):
+    """Create the labels. Safe to run twice."""
+    wanted = {**STATUSES, **{f"stage {n}": ("c5def5", f"Project stage {n}") for n in range(1, 7)}}
+    have = {label["name"] for label in pages(f"repos/{REPO}/labels")}
+    for name, (color, about) in wanted.items():
+        path = f"repos/{REPO}/labels" + (f"/{quote(name)}" if name in have else "")
+        api(path, "PATCH" if name in have else "POST",
+            {("new_name" if name in have else "name"): name, "color": color, "description": about})
+    print(f"{len(wanted)} labels are set in {REPO}")
+
+
+def parser():
+    top = argparse.ArgumentParser(prog="project/task", description="Project tickets. Rules: project/TICKETS.md")
+    who = argparse.ArgumentParser(add_help=False)
+    who.add_argument("--session", help="link to this chat or task, when it cannot be found")
+    who.add_argument("--agent", help="Codex or Claude, when it cannot be found")
+    commands = top.add_subparsers(dest="command", required=True, metavar="command")
+
+    def add(name, function, about, number=True):
+        command = commands.add_parser(name, help=about, description=about, parents=[who])
+        command.set_defaults(function=function)
+        if number:
+            command.add_argument("number", type=int)
+        return command
+
+    add("list", cmd_list, "what is waiting, in progress and ready", number=False)
+    add("show", cmd_show, "one ticket, its claim and comments").add_argument("--all", action="store_true")
+    new = add("new", cmd_new, "file a draft", number=False)
+    new.add_argument("--title")
+    new.add_argument("--stage", type=int, choices=range(1, 7))
+    new.add_argument("--file", help="the ticket text, or - for standard input")
+    new.add_argument("--template", action="store_true", help="print a blank ticket")
+    add("ready", cmd_ready, "record Francisco's approval or answer").add_argument("--approved", required=True)
+    add("start", cmd_start, "claim a ready ticket and print it, or resume yours")
+    add("note", cmd_note, "add a progress note").add_argument("text")
+    add("ask", cmd_ask, "ask Francisco a question and wait").add_argument("text")
+    done = add("done", cmd_done, "record the pull request and results; run again after the merge to close")
+    done.add_argument("--pr", required=True)
+    done.add_argument("--result", action="append", default=[], help="one per check, in order")
+    drop = add("release", cmd_release, "give a claim back")
+    drop.add_argument("--why", required=True)
+    drop.add_argument("--approved", help="Francisco's words, to release another session's claim")
+    add("setup", cmd_setup, "create the labels", number=False)
+    return top
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
+    try:
+        args.function(args)
+        return 0
+    except Stop as error:
+        print(f"STOP: {error}", file=sys.stderr)
+        return 1
+    except Usage as error:
+        print(f"Usage: {error}", file=sys.stderr)
+        return 2
+    except Unknown as error:
+        print(f"UNKNOWN: {error}. This does not mean there is nothing there", file=sys.stderr)
+        return 3
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -69,8 +69,8 @@ follow each doc's own "Read also" list:
 This fork is a private project with its own goals. Where this section differs from the rest of this file or from the
 module's `AGENTS.md`, this section wins.
 
-- **Start here:** read `project/TASKS.md` and do the first task that is not done. Do one task per session.
-- **Building is allowed.** A task in `project/TASKS.md` counts as the explicit request to configure, build, run the
+- **Start here:** read `project/TICKETS.md`, then run `project/task list` and start a ready ticket. Do one per session.
+- **Building is allowed.** A ticket you have started counts as the explicit request to configure, build, run the
   servers and run existing tests. Do not add new `e2e/` tests unless the task says so.
 - **Pull requests go to `panchoesc` forks only.** Never open a pull request, issue or comment on `mod-playerbots/*` or
   `azerothcore/*`. The module's rule that pull requests target `test-staging` does not apply here: target `Playerbot`

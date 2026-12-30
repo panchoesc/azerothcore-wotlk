@@ -1,6 +1,7 @@
 # Task list
 
-Do the first task that is not done. Mark it done in the same pull request.
+Fallback only. These are tickets now, so follow [TICKETS.md](TICKETS.md). Use this list only if Francisco tells you to,
+because `project/task` cannot reach GitHub. Delete it once Codex has claimed its first ticket.
 
 | # | Stage | Task | Status |
 | --- | --- | --- | --- |
