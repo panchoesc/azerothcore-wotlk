@@ -4,8 +4,9 @@ Needs a computer: OpenAI's guide says environments are created on the web or in 
 Untested: nobody has run this setup yet, and OpenAI's screens may differ slightly.
 
 1. In ChatGPT, start a new Codex task and choose **Work in**, then **Cloud**.
-2. Open **Select environment**, then **Create environment**. Connect GitHub if it asks, and allow both forks.
-3. Pick `panchoesc/azerothcore-wotlk` and `panchoesc/mod-playerbots`, then **Get started**.
+2. Open **Select environment**, then **Create environment**. Connect GitHub if it asks, and allow both forks
+   and the private `wow-tasks` repository.
+3. Pick those three repositories, then **Get started**.
 4. If Codex accepts instructions during setup, paste the text below.
 5. Keep internet access restricted. Turn on the package managers preset and add the domains below.
 6. Read the setup report, then **Publish**.
@@ -35,7 +36,7 @@ Prepare this environment. Do not change or commit any source code.
 Repositories: azerothcore-wotlk (branch Playerbot) is the server core. mod-playerbots (branch master) is a module that must appear at azerothcore-wotlk/modules/mod-playerbots. Link it there.
 
 Install, following azerothcore-wotlk/.github/workflows and apps/installer:
-- clang, cmake, make, ccache, git, curl, unzip, jq
+- clang, cmake, make, ccache, git, GitHub CLI (gh), Python 3.10 or newer, curl, unzip, jq
 - Boost, OpenSSL, bzip2, readline and ncurses development packages
 - MySQL 8 server and client development package, running locally
 - PostgreSQL server and libpq development package, for later work
@@ -51,8 +52,8 @@ Report the build time, free disk space, free memory, and anything blocked, faile
 
 ## First task
 
-Once `project/TASKS.md` and the rules are in the core fork, start a cloud task in this environment with:
+Once the rules are in the core fork and a ticket is ready, start a cloud task in this environment with:
 
 ```text
-Read AGENTS.md, then do the next task in project/TASKS.md.
+Read AGENTS.md, then start the next ready ticket.
 ```
