@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoW server status</title>
+<meta name="claude:search" content="Status of a game server and its bots: up or down, memory, CPU, a table of bots with class, level and zone, recent errors and the latest run report.">
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1c1a;--dim:#6b6862;--line:#e4e1da;--ok:#1d7a3a;--warn:#96650a;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#151517;--card:#1f1f22;--ink:#eceae6;--dim:#a19d96;--line:#34343a;--ok:#5ccf7f;--warn:#e0b04a;--bad:#ff8a80}}
+:root[data-theme="light"]{--bg:#f6f5f2;--card:#fff;--ink:#1d1c1a;--dim:#6b6862;--line:#e4e1da;--ok:#1d7a3a;--warn:#96650a;--bad:#b3261e}
+:root[data-theme="dark"]{--bg:#151517;--card:#1f1f22;--ink:#eceae6;--dim:#a19d96;--line:#34343a;--ok:#5ccf7f;--warn:#e0b04a;--bad:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:24px 0 8px}
+.dim{color:var(--dim);font-size:13px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:12px}
+.tile,.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.box{padding:4px 10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}th{font-size:12px;color:var(--dim);font-weight:600}
+li{margin:6px 0;overflow-wrap:anywhere}ul{padding-left:18px;margin:8px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>WoW server</h1>
+<div class="dim" id="updated">Loading…</div>
+<div class="bad" id="problem"></div>
+<div class="tiles" id="tiles"></div>
+<h2>Bots online</h2>
+<div class="box" id="bots"></div>
+<h2>Last errors</h2>
+<div class="box" id="errors"></div>
+<h2>Latest run report</h2>
+<div class="box" id="report"></div>
+</main>
+<script type="application/json" id="snapshot">__SNAPSHOT__</script>
+<script>
+const snapshot = JSON.parse(document.getElementById('snapshot').textContent);
+const $ = id => document.getElementById(id);
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+function span(seconds) {
+  if (seconds === null || seconds === undefined) return '–';
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return s + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' min';
+  return Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min';
+}
+function tile(label, value, cls) {
+  const box = el('div', undefined, 'tile');
+  box.append(el('span', label, 'dim'), el('b', value, cls));
+  return box;
+}
+function render(d) {
+  const s = d.server, b = d.bots, at = Date.parse(d.generated_at);
+  $('updated').textContent = (snapshot.data ? 'Snapshot taken ' : 'Updated ') + new Date(at).toLocaleString();
+  $('problem').textContent = d.database.error ? 'Database not readable: ' + d.database.error : '';
+  $('tiles').replaceChildren(
+    tile('Server', s.state, {up: 'ok', starting: 'warn', down: 'bad'}[s.state]),
+    tile('Bots online / asked', (b.online ?? '?') + ' / ' + (b.requested ?? '?')),
+    tile('Uptime', span(s.uptime_seconds)),
+    tile('Memory', s.memory_mb === null ? '–' : (s.memory_mb / 1024).toFixed(1) + ' GB'),
+    tile('CPU (100% = 1 core)', s.cpu_percent === null ? '–' : Math.round(s.cpu_percent) + '%'));
+
+  if (b.list.length) {
+    const table = el('table'), head = el('tr');
+    ['Name', 'Class', 'Lvl', 'Zone', 'Save changed'].forEach(h => head.append(el('th', h)));
+    table.append(head);
+    for (const bot of b.list) {
+      const row = el('tr');
+      const changed = bot.saved_changed_at
+        ? span((at - Date.parse(bot.saved_changed_at)) / 1000) + ' ago'
+        : 'none in ' + span((at - Date.parse(bot.watched_since)) / 1000);
+      [bot.name, bot.class, bot.level, bot.zone, changed].forEach(v => row.append(el('td', v)));
+      table.append(row);
+    }
+    $('bots').replaceChildren(table);
+  } else {
+    $('bots').replaceChildren(el('p', 'No bots online.', 'dim'));
+  }
+
+  const list = el('ul');
+  for (const e of d.errors.items) {
+    const item = el('li', e.text);
+    if (e.logged_at) item.prepend(el('span', e.logged_at + ' ', 'dim'));
+    list.append(item);
+  }
+  $('errors').replaceChildren(d.errors.items.length ? list
+    : el('p', d.errors.log_found ? 'No errors logged.' : 'Error log not found.', 'dim'));
+
+  let report = el('p', 'No report yet.', 'dim');
+  if (snapshot.report) {
+    report = el('details');
+    report.append(el('summary', 'Show report'), el('pre', snapshot.report));
+  } else if (!snapshot.data && d.report.available) {
+    report = el('p');
+    const link = el('a', 'Open report');
+    link.href = 'report';
+    report.append(link);
+  }
+  if (!$('report').querySelector('details')) $('report').replaceChildren(report);
+}
+async function poll() {
+  try {
+    const answer = await fetch('api/status', {cache: 'no-store', signal: AbortSignal.timeout(9000)});
+    if (!answer.ok) throw new Error(answer.status);
+    render(await answer.json());
+  } catch (error) {
+    $('problem').textContent = 'The status page is not answering. What is shown is old.';
+  }
+  setTimeout(poll, 10000);
+}
+if (snapshot.data) render(snapshot.data); else poll();
+</script>
+</body>
+</html>
