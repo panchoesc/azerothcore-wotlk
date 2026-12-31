@@ -169,3 +169,58 @@ before COMMIT starts over from BEGIN, up to three attempts in total. A lost
 reply to a standalone write or COMMIT leaves an unknown outcome. The driver
 logs it without replay. Check persisted state before retrying manually.
 The test checks rows and uses a sequence to count attempts across rollbacks.
+
+### Character database measurements
+
+Use the existing Release build and local MySQL installation. Build the explicit test targets
+`timing_check` and `character_workload` alongside the servers. No additional service is needed.
+
+For a free-play trial stop the previous project realm and use the following commands. Keep port 18085
+in the world configuration. No builds, probes or other tests should overlap the sample.
+
+```bash
+project/stack.sh start 50 --fresh --benchmark --console
+sleep 30
+project/stack.sh sample
+project/stack.sh stop
+```
+
+The `--fresh` option allocates a new set of account, character and bot schemas. It leaves the populated
+world schema in place. A plain start still selects the original realm. Record each run directory under
+`$AC/stack` before starting another one. Each start archives the previous live directory as
+`run-<started>`, using the timestamp from run.json. Run four trials in order. Add `--control` on
+the middle two to turn off database tracing while retaining the same world update counter.
+
+```bash
+python3 -B project/db_timing.py "$timed1" "$control1" "$control2" "$timed2" --output trials.json
+```
+
+The trial report uses the first 900 seconds from the initial population sample. It rejects gaps over
+11 seconds and missing population samples. The two orders have equal weight in the mean overhead calculation.
+The general `project/stack.sh report` also includes warm-up and the end sample. Timings are microseconds.
+A wait comprises connection acquisition and the synchronous call on the thread currently inside
+`World::Update`. A transaction is a single driver call. Overlapping workers, time waiting for map jobs,
+and startup work are excluded from that sum. Queue depth is sampled just before enqueue and includes
+the submitting task. Prepared ids resolve against the headers for the measured revision. Raw statements
+share the label `adhoc`. Nearby log activity counts mentions within two seconds of the slow update.
+
+After the live trials run the instrument calibration and scripted database workloads separately.
+
+```bash
+python3 -B project/tests/timing_check.py
+project/stack.sh integrity characters --output integrity.json
+project/stack.sh benchmark characters --output workload.json
+```
+
+The calibration issues delay queries on the disposable MySQL benchmark schema `wow_pair_characters`
+with a single worker. The other probes copy **only the schema** from the local character database to
+a unique scratch database per run. Each connection worker uses the server's own prepared statements,
+query holders and asynchronous transaction completion. Four synthetic characters represent a new player,
+two trading partners and a developed character. Save and load here mean database batches. The scripts
+supply the action order and expected balances without simulating the network protocol or game decisions.
+
+The benchmark uses closed-loop traffic. Each client has one outstanding action, with a barrier between
+bursts. Each worker warms up with ten loads. Worker latency covers submission to completion inside the
+adapter, end-to-end latency includes transport to the adapter, and burst drain includes thread scheduling.
+Counts of lock waits and deadlocks are changes in server-wide MySQL counters. Run on an otherwise idle
+project server. All fixtures and balances are synthetic. Keep raw logs private.
