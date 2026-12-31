@@ -92,7 +92,7 @@ def measurements(directory, start, end):
                     pools[pool]["depth"].append(int(depth))
             elif match := CALL.search(row):
                 stamp, pool, kind, index, elapsed, acquisition, tick = match.groups()
-                if not start <= int(tick or 0) / 1e6 <= end and not start <= int(stamp) / 1e6 <= end:
+                if not start <= (int(tick) or int(stamp)) / 1e6 <= end:
                     continue
                 name = ids[pool].get(int(index), f"id_{index}")
                 duration = int(elapsed)
@@ -124,6 +124,9 @@ def measurements(directory, start, end):
                          db_percent=round(100 * sum(blocked.values()) / elapsed, 2),
                          slowest=sorted(waits[tick], reverse=True)[:5], nearby_log_mentions=dict(logged),
                          nearest_population=closest))
+    if not calls:
+        for update in slow:
+            update.update(wait_us=None, db_percent=None, slowest=None)
     metrics = ("driver_us", "transaction_us", "queue_us", "depth", "acquire_us", "wait_us")
     return dict(start=start, end=end, world_us=distribution(updates.values()),
                 over_ms={str(t): sum(v > t * 1000 for v in updates.values()) for t in (50, 100, 500)},

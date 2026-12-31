@@ -50,6 +50,14 @@ class TimingTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Expected timed"):
             timing.overhead(trials[:2])
 
+    def test_control_has_no_attribution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / "worldserver.out").write_text("WORLD_UPDATE 1000000 600000\n")
+            update, = timing.measurements(directory, 1, 2)["slow"]
+            self.assertIsNone(update["db_percent"])
+            self.assertIsNone(update["wait_us"])
+
     def test_only_world_thread_is_charged(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)
