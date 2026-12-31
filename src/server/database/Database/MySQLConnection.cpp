@@ -19,8 +19,12 @@
 #include "DatabaseEngine.h"
 #include "DatabaseWorker.h"
 #include "Log.h"
+#include "PreparedStatement.h"
 #include "Tokenize.h"
 #include "Transaction.h"
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
 
 #ifdef WITH_POSTGRES
 std::unique_ptr<DatabaseEngine> MakePostgres(MySQLConnectionInfo const& info);
@@ -117,16 +121,53 @@ void MySQLConnection::PrepareStatement(uint32 index, std::string_view sql, Conne
         m_prepareError = true;
 }
 
-bool MySQLConnection::Execute(std::string_view sql) { return _engine->Execute(sql); }
-bool MySQLConnection::Execute(PreparedStatementBase* stmt) { return _engine->Execute(stmt); }
-ResultSet* MySQLConnection::Query(std::string_view sql) { return _engine->Query(sql); }
-PreparedResultSet* MySQLConnection::Query(PreparedStatementBase* stmt) { return _engine->Query(stmt); }
+namespace
+{
+    // Local profiling only. Never record SQL, arguments, connection data or results.
+    template<typename Call>
+    auto Measure(MySQLConnectionInfo const& info, ConnectionFlags flags, int id, Call call)
+    {
+        static char const* const database = std::getenv("WOW_AUTH_TIMING_DB");
+        if (!database || info.database != database)
+            return call();
+
+        using namespace std::chrono;
+        auto begin = steady_clock::now();
+        auto value = call();
+        auto elapsed = duration_cast<microseconds>(steady_clock::now() - begin);
+        auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
+        std::fprintf(stderr, "AUTH_TIME %lld %s %d %lld\n", static_cast<long long>(timestamp.count()),
+            flags == CONNECTION_SYNCH ? "sync" : "async", id, static_cast<long long>(elapsed.count()));
+        return value;
+    }
+}
+
+bool MySQLConnection::Execute(std::string_view sql)
+{
+    return Measure(m_connectionInfo, m_connectionFlags, -1, [&] { return _engine->Execute(sql); });
+}
+
+bool MySQLConnection::Execute(PreparedStatementBase* stmt)
+{
+    return Measure(m_connectionInfo, m_connectionFlags, stmt->GetIndex(), [&] { return _engine->Execute(stmt); });
+}
+
+ResultSet* MySQLConnection::Query(std::string_view sql)
+{
+    return Measure(m_connectionInfo, m_connectionFlags, -1, [&] { return _engine->Query(sql); });
+}
+
+PreparedResultSet* MySQLConnection::Query(PreparedStatementBase* stmt)
+{
+    return Measure(m_connectionInfo, m_connectionFlags, stmt->GetIndex(), [&] { return _engine->Query(stmt); });
+}
+
 uint32 MySQLConnection::GetLastError() { return _engine->GetLastError(); }
 void MySQLConnection::Ping() { _engine->Ping(); }
 
 int MySQLConnection::ExecuteTransaction(std::shared_ptr<TransactionBase> transaction)
 {
-    return _engine->ExecuteTransaction(transaction->m_queries);
+    return Measure(m_connectionInfo, m_connectionFlags, -2, [&] { return _engine->ExecuteTransaction(transaction->m_queries); });
 }
 
 std::size_t MySQLConnection::EscapeString(char* to, char const* from, std::size_t length)

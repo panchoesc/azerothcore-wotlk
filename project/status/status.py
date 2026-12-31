@@ -15,10 +15,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from realm import bot_source, profile
+
 ENV = os.environ.get
 HOST = ENV("WOW_STATUS_HOST", "127.0.0.1")
 PORT = int(ENV("WOW_STATUS_PORT", "8090"))
-WORLD_PORT = int(ENV("WOW_WORLD_PORT", "8085"))
+WORLD_PORT = int(ENV("WOW_WORLD_PORT", "18085"))
 RUN_DIR = Path(ENV("WOW_STATUS_DIR", "/tmp/wow-status"))
 STATE_FILE = RUN_DIR / "state.json"
 PID_FILE = RUN_DIR / "page.pid"
@@ -35,21 +38,32 @@ CHAR_DB = ENV("WOW_CHAR_DB", "acore_characters")
 BOT_PREFIX = ENV("WOW_BOT_PREFIX", "rndbot")
 
 
-def online_bots_sql():
-    if not re.fullmatch(r"\w+", BOT_PREFIX + AUTH_DB + CHAR_DB):
-        raise ValueError("database names and the bot prefix may only hold letters, digits and _")
+def online_bots_sql(mode="acore"):
+    db, join, predicate = bot_source(mode, BOT_PREFIX, AUTH_DB, CHAR_DB)
     return (f"SELECT c.guid, c.name, c.class, c.level, c.zone, c.xp, c.totaltime, c.money, c.position_x, "
-            f"c.position_y FROM {CHAR_DB}.characters c JOIN {AUTH_DB}.account a ON a.id = c.account "
-            f"WHERE c.online = 1 AND a.username LIKE '{BOT_PREFIX.upper()}%' ORDER BY c.name")
+            f"c.position_y FROM {db}.characters c {join} WHERE c.online = 1 AND {predicate} ORDER BY c.name")
+
+
+def current_profile():
+    logs = ENV("WOW_LOGS_DIR")
+    if logs:
+        run = Path(logs) / "run.json"
+        if run.exists():
+            return profile(json.loads(run.read_text()))
+    return "acore"
 
 
 def setup_sql():
+    mode = current_profile()
+    char_db = CHAR_DB if mode == "acore" else mode + "_characters"
+    auth_db = AUTH_DB if mode == "acore" else mode + "_auth"
     out = []
     for host in ("localhost", "127.0.0.1"):
         user = f"'{DB_USER}'@'{host}'"
         out += [f"CREATE USER IF NOT EXISTS {user} IDENTIFIED BY '{DB_PASSWORD}'",
-                f"GRANT SELECT ON {CHAR_DB}.characters TO {user}",
-                f"GRANT SELECT (id, username) ON {AUTH_DB}.account TO {user}"]
+                f"GRANT SELECT ON {char_db}.characters TO {user}"]
+        if mode != "wow_pg":
+            out.append(f"GRANT SELECT (id, username) ON {auth_db}.account TO {user}")
     return ";\n".join(out) + ";\n"
 
 
@@ -163,8 +177,12 @@ def bot_status(state, server, data_dir):
         out["online"] = 0  # the database keeps online=1 after a crash, so it is not asked
         return out, None
     try:
-        rows = query(online_bots_sql())
-    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
+        mode = current_profile()
+        if state.get("profile") != mode:
+            state["profile"] = mode
+            state.pop("bots", None)
+        rows = query(online_bots_sql(mode))
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         return out, redact(str(error))[:300]
     zones = zone_names(data_dir)
     seen = state.setdefault("bots", {})

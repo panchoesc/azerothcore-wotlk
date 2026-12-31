@@ -70,5 +70,5 @@ case ${1:-} in
   start|stop|status|report)
     source project/status/logging.env
     exec python3 -B project/stack.py "$@" ;;
-  *) echo "usage: $0 compare auth|postgres create|reset|check|setup|build|start [bots]|status|stop|report" >&2; exit 2 ;;
+  *) echo "usage: $0 compare auth|postgres create|reset|check|setup|build|start [bots] [--auth mysql|postgres] [--benchmark] [--console]|status|stop|report" >&2; exit 2 ;;
 esac

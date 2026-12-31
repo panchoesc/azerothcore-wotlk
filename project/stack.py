@@ -1,5 +1,7 @@
 """Local Linux realm lifecycle. Invoke through stack.sh for locking and environment setup."""
 import argparse
+from contextlib import ExitStack
+import getpass
 import json
 import os
 from pathlib import Path
@@ -11,6 +13,7 @@ import subprocess
 import sys
 import time
 
+from realm import bot_source, postgres, profile
 from stack_report import machine, read, report, snapshot, write_json
 
 ROOT = Path.cwd()
@@ -29,10 +32,12 @@ def sql(query):
 
 def bots():
     # WotLK criteria 111 tracks total deaths (achievement 60), excluding arena-specific counters.
-    rows = sql("""SELECT c.guid, c.level, c.zone, c.xp, COALESCE(p.counter,0)
-        FROM acore_characters.characters c JOIN acore_auth.account a ON a.id=c.account
-        LEFT JOIN acore_characters.character_achievement_progress p ON p.guid=c.guid AND p.criteria=111
-        WHERE c.online=1 AND a.username LIKE 'RNDBOT%' ORDER BY c.guid""")
+    mode = profile(json.loads(STATE.read_text())) if STATE.exists() else "acore"
+    db, join, predicate = bot_source(mode)
+    rows = sql(f"""SELECT c.guid, c.level, c.zone, c.xp, COALESCE(p.counter,0)
+        FROM {db}.characters c {join}
+        LEFT JOIN {db}.character_achievement_progress p ON p.guid=c.guid AND p.criteria=111
+        WHERE c.online=1 AND {predicate} ORDER BY c.guid""")
     return [list(map(int, line.split())) for line in rows.splitlines()]
 
 
@@ -51,6 +56,8 @@ def config():
         if not port or not 0 < int(port[1]) < 65536:
             raise ValueError(f"Check {key} in {ETC}/{name}.conf")
         ports[name] = int(port[1])
+    if 8085 in ports.values():
+        raise ValueError("Port 8085 is reserved. Configure WorldServerPort = 18085.")
     return ports
 
 
@@ -87,8 +94,37 @@ def listening(port):
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
+def databases(auth, benchmark):
+    if not subprocess.run(["mysql", "-uroot", "-e", "SELECT 1"], stdout=subprocess.DEVNULL).returncode == 0:
+        subprocess.run(["bash", Path(os.environ["WOW_ENV"]) / "databases.sh", "start"], check=True)
+    if auth == "postgres":
+        subprocess.run(["bash", "project/postgres.sh", "create"], check=True)
+    if auth == "postgres" or benchmark:
+        names = ["wow_pg_characters", "wow_pg_playerbots"] if auth == "postgres" else [
+            "wow_pair_auth", "wow_pair_characters", "wow_pair_playerbots"]
+        for name in names:
+            sql(f"CREATE DATABASE IF NOT EXISTS {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+            for host in ("localhost", "127.0.0.1"):
+                sql(f"GRANT ALL ON {name}.* TO 'acore'@'{host}'")
+
+
+def database_env(state):
+    mode = profile(state)
+    env = {"AC_LOGIN_DATABASE_ENGINE": state["auth"]}
+    if mode != "acore":
+        for pool, suffix in (("CHARACTER", "characters"), ("PLAYERBOTS", "playerbots"), ("LOGIN", "auth")):
+            env[f"AC_{pool}_DATABASE_INFO"] = f"127.0.0.1;3306;acore;acore;{mode}_{suffix}"
+    if mode == "wow_pg":
+        port = os.getenv("PGPORT", "5432")
+        env["AC_LOGIN_DATABASE_INFO"] = f"{AC}/run;{port};{getpass.getuser()};;wow_pg_auth"
+    if state["benchmark"]:
+        env["WOW_AUTH_TIMING_DB"] = mode + "_auth"
+    return env
+
+
 def launch(name, state):
     env = {key: value for key, value in os.environ.items() if not key.startswith("AC_")}
+    env.update(database_env(state))
     env.update(AC_LOGS_DIR=str(LIVE), AC_DATA_DIR=str(AC / "data"), AC_BIND_IP="127.0.0.1",
                AC_SOURCE_DIRECTORY=str(ROOT))
     if name == "worldserver":
@@ -103,9 +139,16 @@ def launch(name, state):
         env["AC_REALMS_STATE_UPDATE_DELAY"] = "1"
 
     output = LIVE / f"{name}.out"
-    with output.open("wb") as log:
+    with ExitStack() as handles:
+        log = handles.enter_context(output.open("wb"))
+        source = subprocess.DEVNULL
+        if name == "worldserver" and state["console"]:
+            fifo = LIVE / "console"
+            os.mkfifo(fifo, 0o600)
+            source = os.open(fifo, os.O_RDWR)
+            handles.callback(os.close, source)
         child = subprocess.Popen([BIN / name, "-c", ETC / f"{name}.conf"], cwd=LIVE, env=env,
-                                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                 stdin=source, stdout=log, stderr=subprocess.STDOUT,
                                  start_new_session=True)
     fields = process(child.pid)
     if not fields:
@@ -128,11 +171,13 @@ def health(state):
             and listening(port) for name, port in state["ports"].items()}
 
 
-def start(state, count):
+def start(state, count, auth="mysql", benchmark=False, console=False):
     if count < 0:
         raise ValueError("Bot count must be nonnegative")
     if state and not state.get("stopped") and any(map(running, state["processes"].values())):
-        if state["requested"] == count and all(health(state).values()) and len(bots()) == count:
+        if (state["requested"] == count and state.get("auth", "mysql") == auth
+                and state.get("benchmark", False) == benchmark and state.get("console", False) == console
+                and all(health(state).values()) and len(bots()) == count):
             print("Already running with", count, "bots")
             return
         raise RuntimeError("Different settings or unhealthy stack. Check status and stop first.")
@@ -147,6 +192,7 @@ def start(state, count):
             sock.bind(("127.0.0.1", port))
     if not all(os.access(BIN / name, os.X_OK) for name in SERVERS):
         raise RuntimeError("Run setup and build first")
+    databases(auth, benchmark)
     sql("SELECT 1")
     preparation = {k: json.loads((STACK / f"{k}.json").read_text()) for k in ("setup", "build")
                    if (STACK / f"{k}.json").exists()}
@@ -158,17 +204,21 @@ def start(state, count):
         LIVE.rename(STACK / f"run-{state['started']}")
     LIVE.mkdir()
     (LIVE / "status-playerbots.conf").write_text(f"AiPlayerbot.MaxRandomBots = {count}\n")
-    state = dict(requested=count, ports=ports, processes={}, settings=settings(count), machine=machine(AC),
+    state = dict(auth=auth, benchmark=benchmark, console=console, requested=count, ports=ports, processes={}, settings=settings(count), machine=machine(AC),
                  preparation=preparation, commits=commits, started=time.time(),
                  ready_seconds=None, all_online_seconds=None)
+    if console:
+        state["settings"]["CONSOLE_ENABLE"] = 1
     write_json(STATE, state)
     try:
         for name in SERVERS:
             launch(name, state)
         world = ports["worldserver"]
-        realm = sql(f"""UPDATE acore_auth.realmlist SET address='127.0.0.1', localAddress='127.0.0.1',
+        realm_sql = postgres if auth == "postgres" else sql
+        table = "wow_auth.realmlist" if auth == "postgres" else profile(state) + "_auth.realmlist"
+        realm = realm_sql(f"""UPDATE {table} SET address='127.0.0.1', localAddress='127.0.0.1',
                     port={world}, flag=0, gamebuild=12340 WHERE id=1;
-                    SELECT port FROM acore_auth.realmlist WHERE id=1 AND address='127.0.0.1' AND flag=0""")
+                    SELECT port FROM {table} WHERE id=1 AND address='127.0.0.1' AND flag=0""")
         if realm != str(world):
             raise RuntimeError("Missing or invalid realm 1")
         time.sleep(3)  # allow the auth realm cache to refresh
@@ -231,14 +281,18 @@ def stop(state):
 def main():
     parser = argparse.ArgumentParser()
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("start").add_argument("bots", type=int, nargs="?", default=20)
+    launch_parser = actions.add_parser("start")
+    launch_parser.add_argument("--auth", choices=("mysql", "postgres"), default="mysql")
+    launch_parser.add_argument("--benchmark", action="store_true")
+    launch_parser.add_argument("--console", action="store_true")
+    launch_parser.add_argument("bots", type=int, nargs="?", default=20)
     actions.add_parser("report").add_argument("--output", type=Path, default=STACK / "report")
     actions.add_parser("stop")
     actions.add_parser("status")
     args = parser.parse_args()
     state = json.loads(STATE.read_text()) if STATE.exists() else None
     if args.action == "start":
-        start(state, args.bots)
+        start(state, args.bots, args.auth, args.benchmark, args.console)
     elif args.action == "stop":
         stop(state)
     elif not state:
