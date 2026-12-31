@@ -23,9 +23,9 @@ def distribution(values):
                 **{f"p{p}": ordered[math.ceil(len(ordered) * p / 100) - 1] for p in (50, 95, 99)})
 
 
-def regressions(before, after):
+def regressions(before, after, *, metrics=("world_us", "wait_us", "load_us", "save_us")):
     flags = []
-    for key in ("world_us", "wait_us", "load_us", "save_us"):
+    for key in metrics:
         for percentile in ("p95", "p99"):
             a, b = before[key][percentile], after[key][percentile]
             if b > a * 1.2 and b - a >= 1000:

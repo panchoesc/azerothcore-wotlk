@@ -138,3 +138,28 @@ class LedgerTest(unittest.TestCase):
         self.assertEqual(full[0][0], "UPD_CHARACTER")
         self.assertGreater(len(full), 500)
         self.assertIn(("REP_INVENTORY_ITEM", 4, 0, 19, 1019), full)
+
+    def test_copper_boundaries_and_invalid_bags(self):
+        rows = ledger.fixture()
+        for value in (0, 0x7FFFFFFE):
+            rows["characters"][0][5] = value
+            ledger.audit(rows)
+        for value in (-1, 0x7FFFFFFF, 2**32):
+            rows["characters"][0][5] = value
+            with self.assertRaisesRegex(ValueError, "copper"):
+                ledger.audit(rows)
+        rows = ledger.fixture()
+        rows["character_inventory"][0][2:4] = [101, 0]
+        with self.assertRaisesRegex(ValueError, "location"):
+            ledger.audit(rows)
+
+    def test_delayed_save_requires_complete_matched_samples(self):
+        with mock.patch.object(sys, "path", [str(Path(__file__).parents[1]), *sys.path]):
+            import save_regression
+        trial = dict(fixture="a", expected="b", save_us=timing.distribution([500] * 1000), ops_s=100)
+        self.assertEqual(save_regression.compare(trial, trial), [])
+        for change in (dict(fixture="c"), dict(expected="c"), dict(save_us=timing.distribution([500]))):
+            with self.assertRaises(ValueError):
+                save_regression.compare(trial, dict(trial, **change))
+        slower = dict(trial, save_us=timing.distribution([1500] * 1000), ops_s=89)
+        self.assertEqual(save_regression.compare(trial, slower), ["save_us.p95", "save_us.p99", "ops_s"])

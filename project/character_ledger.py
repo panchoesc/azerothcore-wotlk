@@ -79,14 +79,27 @@ def reconcile(expected, actual):
 
 
 def audit(rows):
+    characters = {r[0] for r in rows["characters"]}
+    guilds = {r[0] for r in rows["guild"]}
+    if any(not 0 <= r[5] <= 0x7FFFFFFE for r in rows["characters"]):
+        raise ValueError("Invalid character copper")
+    if any(r[1] not in guilds for r in rows["guild_bank_item"]):
+        raise ValueError("Unknown guild")
+    bank_slots = [tuple(r[1:]) for r in rows["guild_bank_item"]]
+    if len(set(bank_slots)) != len(bank_slots):
+        raise ValueError("Duplicate bank slot")
     owners = {r[0]: r[2] for r in rows["item_instance"]}
+    bags = {r[0] for r in rows["item_instance"] if r[1] == BAG}
+    if len(owners) != len(rows["item_instance"]) or not set(owners.values()) <= characters | {0}:
+        raise ValueError("Duplicate instance or unknown owner")
     inventory = {r[0]: r[1] for r in rows["character_inventory"]}
     mail = {r[0]: r[2] for r in rows["mail"]}
     seen = set()
     slots = set()
     for item, owner, bag, slot in rows["character_inventory"]:
         location = (owner, bag, slot)
-        if location in slots or (bag and inventory.get(bag) != owner):
+        if (location in slots or owner not in characters or
+                (bag and (bag not in bags or bag == item or inventory.get(bag) != owner or not 0 <= slot < 16))):
             raise ValueError(f"Invalid inventory location {location}")
         slots.add(location)
     for item, letter, receiver in rows["mail_items"]:

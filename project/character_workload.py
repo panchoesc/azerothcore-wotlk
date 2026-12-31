@@ -8,11 +8,12 @@ from pathlib import Path
 import re
 import resource
 import subprocess
+import tempfile
 import time
 import uuid
 
 from character_ledger import COLUMNS, SEED, actions, audit, digest, fixture, mail, reconcile, snapshot
-from db_timing import distribution, names
+from db_timing import QUEUE, distribution, names
 
 AC = Path(os.environ["AC"]).resolve()
 CLIENT = ["--no-defaults", "--protocol=socket", "-S", str(AC / "run/mysql.sock"), "-uroot"]
@@ -97,13 +98,25 @@ def encode(statement):
 class Worker:
     def __init__(self, stack, db):
         env = {k: v for k, v in os.environ.items() if not k.startswith("WOW_")}
+        self.trace = stack.enter_context(tempfile.TemporaryFile(dir=AC))
+        env["WOW_DB_TIMING"] = "direct"
         self.process = stack.enter_context(subprocess.Popen(
             [PROBE, db], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            cwd=AC, text=True, env=env, bufsize=1))
+            cwd=AC, stderr=self.trace, text=True, env=env, bufsize=1))
         stack.callback(self.close)
         self.receive("READY")
 
+    def queue(self):
+        self.trace.seek(0)
+        for line in self.trace:
+            if match := QUEUE.search(line.decode(errors="replace")):
+                yield int(match[3]), int(match[4])
+        self.trace.seek(0)
+        self.trace.truncate()
+
     def close(self):
+        if self.process.stdin.closed:
+            return
         self.process.stdin.close()
         if self.process.wait(timeout=40):
             raise RuntimeError("Character worker failed")
@@ -138,6 +151,9 @@ def detect_corruption(db, expected):
     for operation, repair, table in [
         ("DELETE FROM character_inventory WHERE item=100",
          "INSERT INTO character_inventory(item,guid,bag,slot) VALUES(100,2,0,31)", "character_inventory"),
+        ("DELETE FROM item_instance WHERE guid=100",
+         "INSERT INTO item_instance(guid,itemEntry,owner_guid,count,enchantments) VALUES(100,2589,2,10,'')",
+         "item_instance"),
         ("UPDATE characters SET money=money+1 WHERE guid=1",
          "UPDATE characters SET money=money-1 WHERE guid=1", "characters")]:
         mysql(operation, db)
@@ -160,26 +176,38 @@ def integrity(db, stack):
     seed(db, expected)
     worker = Worker(stack, db)
     results = {}
+    for _ in range(10):
+        worker.load(1, expected)
     # Mail 1 already exists. Its duplicate key forces the real transaction handler to abort.
     reject = mail(1, 1, 4, 100)
     for action in trace:
         batch = action.statements
+        if action.name == "character.save":
+            batch = save(action.after, 1, action.after["characters"][0][4])
         mid = max(1, len(batch) // 2)
+        attempts = []
         for position in (0, mid):
-            worker.run(batch[:position] + [reject] + batch[position:], success=False)
+            attempts.append(worker.run(batch[:position] + [reject] + batch[position:], success=False)[0])
             reconcile(expected, reload_rows(db))
+        started = time.time()
         elapsed, driver, _ = worker.run(batch)
+        ended = time.time()
         expected = action.after
         actual = reload_rows(db)
         reconcile(expected, actual)
         copper, units = audit(actual)
-        results[action.name] = dict(calls=len(batch), elapsed_us=elapsed, transaction_us=driver, copper=copper,
+        results[action.name] = dict(start=started, end=ended, calls=len(batch), elapsed_us=elapsed,
+                                    transaction_us=driver, copper=copper,
                                     sink=action.sink, quantities=units, expected=digest(expected), actual=digest(actual),
+                                    rejection_us=attempts[0], rollback_us=attempts[1],
                                     rejected=True, rolled_back=True)
     for guid in range(1, 5):
         worker.load(guid, expected)
+    worker.close()
+    reconcile(expected, reload_rows(db))
     failures = detect_corruption(db, expected)
     return dict(seed=SEED, fixture=digest(fixture()), actions=results, detected=failures,
+                initial=snapshot(fixture()),
                 final_expected=snapshot(expected), final_actual=snapshot(reload_rows(db)))
 
 
@@ -218,19 +246,23 @@ def counters():
     return {key: int(number) for key, number in (line.split("\t") for line in result)}
 
 
-def benchmark(db, stack):
+def benchmark(db, stack, *, slow=False):
     rows = fixture()
     seed(db, rows)
     workers = [Worker(stack, db) for _ in range(4)]
     pool = stack.enter_context(ThreadPoolExecutor(max_workers=len(workers)))
     results = {}
     before = counters()
-    start = time.time()
     # Fixed work with one outstanding request per client. Bursts start together
     # and drain before the next group, so a slow tail cannot disappear from the report.
     for guid, worker in enumerate(workers, 1):
         for _ in range(10):
             worker.load(guid, rows)
+    if slow:
+        mysql("CREATE TRIGGER slow_save BEFORE UPDATE ON characters FOR EACH ROW DO SLEEP(0.010)", db)
+    for worker in workers:
+        list(worker.queue())
+    start = time.time()
     for phase, guids in (("individual", (1,)), ("burst", (1, 2, 3, 4))):
         for operation in ("login", "load", "sync_lookup", "dirty_save", "full_save", "logout", "relogin", "disconnect"):
             repeats = 1000 if operation in ("load", "sync_lookup", "dirty_save", "full_save") else 1
@@ -270,6 +302,8 @@ def benchmark(db, stack):
                 batch = batches[guid]
                 return worker.run(batch[index % len(batch)])
 
+            initial = counters()
+            phase_start = time.time()
             begin = time.perf_counter_ns()
             for i in range(repeats):
                 sent_at = time.perf_counter_ns()
@@ -283,8 +317,16 @@ def benchmark(db, stack):
                         fetched.append(sum(counts))
                 complete.append((time.perf_counter_ns() - sent_at) // 1000)
             elapsed = (time.perf_counter_ns() - begin) / 1e9
+            phase_end = time.time()
+            changes = {key: value - initial[key] for key, value in counters().items()}
+            queue = [entry for worker in workers for entry in worker.queue()]
+            tasks = {"sync_lookup": 0, "login": 2, "relogin": 2}.get(operation, 1)
+            if len(queue) != len(sent) * tasks:
+                raise ValueError(f"Incomplete queue trace for {operation}: {len(queue)}")
             reconcile(rows, reload_rows(db))
             results[f"{phase}.{operation}"] = dict(
+                counters=changes, start=phase_start, end=phase_end, samples_us=by_guid,
+                queue_us=distribution([q for q, _ in queue]), depth=distribution([d for _, d in queue]),
                 clients=len(guids), repetitions=repeats, ops_s=round(len(sent) / elapsed, 2),
                 elapsed_s=round(elapsed, 4), end_to_end_us=distribution(sent),
                 worker_us=distribution(processed), burst_drain_us=distribution(complete),
@@ -292,7 +334,11 @@ def benchmark(db, stack):
                 rows_read=distribution(fetched),
                 calls={guid: (len(batches[guid][0]) if batches else 0) +
                        (len(READS) if operation in ("load", "login", "relogin") else 0) for guid in guids},
-                expected=digest(rows), rejected=0, timeouts=0)
+                expected=digest(rows), rejected=0, timeouts=0, errors=0,
+                retries=0 if changes["Innodb_deadlocks"] == 0 else None)
+            if slow and operation == "dirty_save":
+                return dict(fixture=digest(fixture()), expected=digest(rows), save_us=distribution(sent),
+                            ops_s=round(len(sent) / elapsed, 2))
     after = counters()
     return dict(seed=SEED, fixture=digest(fixture()), started=start, ended=time.time(),
                 row_counts={t: len(records) for t, records in rows.items()},
@@ -311,15 +357,22 @@ def main():
     run = benchmark if args.suite == "benchmark" else integrity
     version, flush, sync = mysql("SELECT VERSION(), @@innodb_flush_log_at_trx_commit, @@sync_binlog")[0].split("\t")
     report = dict(suite=args.suite, engine="mysql", trials=[], mysql_version=version,
+                  collector="direct", warmup_loads_per_worker=10, workers=4 if run == benchmark else 1,
                   flush_at_commit=flush, sync_binlog=sync, async_threads=1, sync_threads=1,
                   commits={key: subprocess.check_output(["git", "-C", path, "rev-parse", "HEAD"], text=True).strip()
                            for key, path in (("core", "."), ("module", "modules/mod-playerbots"))})
-    for _ in range(2 if run == benchmark else 1):
+    for _ in range(2):
         with scratch() as db, ExitStack() as stack:
             result = run(db, stack)
             report["trials"].append(result)
-    if run == benchmark:
-        left, right = report["trials"]
+    left, right = report["trials"]
+    if run == integrity:
+        if left["final_actual"] != right["final_actual"] or left["actions"].keys() != right["actions"].keys():
+            raise ValueError("Integrity replays diverged")
+    else:
+        for key, phase in left["phases"].items():
+            if any(phase[k] != right["phases"][key][k] for k in ("expected", "calls", "repetitions", "clients")):
+                raise ValueError(f"Script diverged at {key}")
         if left["fixture"] != right["fixture"] or left["final_actual"] != right["final_actual"]:
             raise ValueError("Scripted runs diverged")
     usage = resource.getrusage(resource.RUSAGE_CHILDREN)

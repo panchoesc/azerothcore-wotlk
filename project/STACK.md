@@ -289,3 +289,16 @@ Shorter runs are diagnostics only. Population gaps, mismatched snapshots or miss
 measurements are errors. Results are saved after each clean stop. Gameplay still uses
 per-thread random seeds and elapsed wall time. Matching initial state does not guarantee
 the same route, combat or map activity. Check those differences before attributing cost.
+
+To verify the save regression alarm, stop the realm, leave the project MySQL instance running,
+and use the two completed trials from the benchmark command above.
+
+```bash
+python3 -B project/save_regression.py workload.json delayed.json
+```
+
+The probe repeats the individual prefix through dirty saves in two new disposable schemas.
+A temporary trigger adds 10 ms to each character update. The probe requires a latency flag in
+both comparisons and rejects mismatched fixtures, final balances or sample counts. Each comparison
+flags p95 or p99 growth over 20% and at least 1 ms, or throughput loss over 10%. The normal
+benchmark never installs the trigger. Keep the delayed measurements separate from the baseline.
