@@ -85,14 +85,14 @@ def listening(port):
         return sock.connect_ex(("127.0.0.1", port)) == 0
 
 
-def databases(auth, benchmark):
+def databases(auth, benchmark, trial=None):
     if subprocess.run(["mysql", "-uroot", "-e", "SELECT 1"], stdout=subprocess.DEVNULL).returncode:
         subprocess.run(["bash", Path(os.environ["WOW_ENV"]) / "databases.sh", "start"], check=True)
     if auth == "postgres":
         subprocess.run(["bash", "project/postgres.sh", "create"], check=True)
     if auth == "postgres" or benchmark:
         names = ["wow_pg_characters", "wow_pg_playerbots"] if auth == "postgres" else [
-            "wow_pair_auth", "wow_pair_characters", "wow_pair_playerbots"]
+            (trial or "wow_pair") + "_" + pool for pool in ("auth", "characters", "playerbots")]
         for name in names:
             sql(f"CREATE DATABASE IF NOT EXISTS {name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
             for host in ("localhost", "127.0.0.1"):
@@ -109,13 +109,17 @@ def database_env(state):
         port = os.getenv("PGPORT", "5432")
         env["AC_LOGIN_DATABASE_INFO"] = f"{AC}/run;{port};{getpass.getuser()};;wow_pg_auth"
     if state["benchmark"]:
-        env["WOW_AUTH_TIMING_DB"] = mode + "_auth"
+        env["WOW_WORLD_TIMING"] = "1"
+        if not state.get("control"):
+            env["WOW_AUTH_TIMING_DB"] = mode + "_auth"
+            env["WOW_DB_TIMING"] = "1"
     return env
 
 
 def launch(name, state):
     env = {key: value for key, value in os.environ.items() if not key.startswith("AC_")}
-    env.pop("WOW_AUTH_TIMING_DB", None)
+    for key in ("WOW_AUTH_TIMING_DB", "WOW_DB_TIMING", "WOW_WORLD_TIMING"):
+        env.pop(key, None)
     env.update(database_env(state))
     env.update(AC_LOGS_DIR=str(LIVE), AC_DATA_DIR=str(AC / "data"), AC_BIND_IP="127.0.0.1",
                AC_SOURCE_DIRECTORY=str(ROOT))
@@ -163,11 +167,13 @@ def health(state):
             and listening(port) for name, port in state["ports"].items()}
 
 
-def start(state, count, auth="mysql", benchmark=False, console=False):
+def start(state, count, auth="mysql", benchmark=False, console=False, fresh=False, control=False):
+    if (fresh and (not benchmark or auth != "mysql")) or (control and not benchmark):
+        raise ValueError("Fresh requires a MySQL benchmark and timing controls require --benchmark")
     if count < 0:
         raise ValueError("Bot count must be nonnegative")
     if state and not state.get("stopped") and any(map(running, state["processes"].values())):
-        if (state["requested"] == count and state.get("auth", "mysql") == auth
+        if (not fresh and state.get("control", False) == control and state["requested"] == count and state.get("auth", "mysql") == auth
                 and state.get("benchmark", False) == benchmark and state.get("console", False) == console
                 and all(health(state).values()) and len(bots()) == count):
             print("Already running with", count, "bots")
@@ -184,7 +190,8 @@ def start(state, count, auth="mysql", benchmark=False, console=False):
             sock.bind(("127.0.0.1", port))
     if not all(os.access(BIN / name, os.X_OK) for name in SERVERS):
         raise RuntimeError("Run setup and build first")
-    databases(auth, benchmark)
+    trial = f"wow_trial_{time.time_ns()}" if fresh else None
+    databases(auth, benchmark, trial)
     sql("SELECT 1")
     preparation = {k: json.loads((STACK / f"{k}.json").read_text()) for k in ("setup", "build")
                    if (STACK / f"{k}.json").exists()}
@@ -196,7 +203,7 @@ def start(state, count, auth="mysql", benchmark=False, console=False):
         LIVE.rename(STACK / f"run-{state['started']}")
     LIVE.mkdir()
     (LIVE / "status-playerbots.conf").write_text(f"AiPlayerbot.MaxRandomBots = {count}\n")
-    state = dict(auth=auth, benchmark=benchmark, console=console, requested=count, ports=ports, processes={}, settings=settings(count), machine=machine(AC),
+    state = dict(auth=auth, benchmark=benchmark, trial=trial, control=control, console=console, requested=count, ports=ports, processes={}, settings=settings(count), machine=machine(AC),
                  preparation=preparation, commits=commits, started=time.time(),
                  ready_seconds=None, all_online_seconds=None)
     if console:
@@ -276,6 +283,8 @@ def main():
     launch_parser = actions.add_parser("start")
     launch_parser.add_argument("--auth", choices=("mysql", "postgres"), default="mysql")
     launch_parser.add_argument("--benchmark", action="store_true")
+    launch_parser.add_argument("--fresh", action="store_true")
+    launch_parser.add_argument("--control", action="store_true")
     launch_parser.add_argument("--console", action="store_true")
     launch_parser.add_argument("bots", type=int, nargs="?", default=20)
     actions.add_parser("report").add_argument("--output", type=Path, default=STACK / "report")
@@ -284,7 +293,7 @@ def main():
     args = parser.parse_args()
     state = json.loads(STATE.read_text()) if STATE.exists() else None
     if args.action == "start":
-        start(state, args.bots, args.auth, args.benchmark, args.console)
+        start(state, args.bots, args.auth, args.benchmark, args.console, args.fresh, args.control)
     elif args.action == "stop":
         stop(state)
     elif not state:

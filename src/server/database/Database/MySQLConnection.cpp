@@ -16,6 +16,7 @@
  */
 
 #include "MySQLConnection.h"
+#include "../../../../project/database/Timing.h"
 #include "DatabaseEngine.h"
 #include "DatabaseWorker.h"
 #include "Log.h"
@@ -127,17 +128,25 @@ namespace
     template<typename Call>
     auto Measure(MySQLConnectionInfo const& info, ConnectionFlags flags, int id, Call call)
     {
-        static char const* const database = std::getenv("WOW_AUTH_TIMING_DB");
-        if (!database || info.database != database)
+        using namespace DatabaseTiming;
+        if (!Enabled && !Auth)
             return call();
 
-        using namespace std::chrono;
-        auto begin = steady_clock::now();
+        bool const sync = flags == CONNECTION_SYNCH;
+        auto const start = Clock::now();
         auto value = call();
-        auto elapsed = duration_cast<microseconds>(steady_clock::now() - begin);
-        auto timestamp = duration_cast<milliseconds>(system_clock::now().time_since_epoch());
-        std::fprintf(stderr, "AUTH_TIME %lld %s %d %lld\n", static_cast<long long>(timestamp.count()),
-            flags == CONNECTION_SYNCH ? "sync" : "async", id, static_cast<long long>(elapsed.count()));
+        auto const elapsed = Elapsed(start);
+        auto const timestamp = Timestamp();
+        if (Enabled)
+        {
+            std::fprintf(stderr, "DB_CALL %lld %s %s %d %lld %lld %lld\n", timestamp, Pool(info.database),
+                sync ? "sync" : "async", id, elapsed, sync ? Acquisition : 0LL, Update);
+            Acquisition = 0;
+        }
+
+        if (Auth && info.database == Auth)
+            std::fprintf(stderr, "AUTH_TIME %lld %s %d %lld\n", timestamp / 1000, sync ? "sync" : "async", id, elapsed);
+
         return value;
     }
 }

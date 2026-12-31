@@ -16,6 +16,7 @@
  */
 
 #include "DatabaseWorker.h"
+#include "../../../../project/database/Timing.h"
 #include "PCQueue.h"
 #include "SQLOperation.h"
 
@@ -44,6 +45,9 @@ void DatabaseWorker::WorkerThread()
 
         if (!operation)
             return;
+
+        if (DatabaseTiming::Enabled)
+            DatabaseTiming::Dequeue(operation);
 
         operation->SetConnection(_connection);
         operation->call();

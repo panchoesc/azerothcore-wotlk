@@ -98,3 +98,8 @@ if(WITH_POSTGRES)
     target_link_libraries(postgres_check PRIVATE database acore-core-interface)
   endif()
 endif()
+
+if(BUILD_TESTING)
+  add_executable(timing_check EXCLUDE_FROM_ALL "${CMAKE_SOURCE_DIR}/project/tests/TimingCheck.cpp")
+  target_link_libraries(timing_check PRIVATE database acore-core-interface)
+endif()

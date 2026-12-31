@@ -19,6 +19,7 @@
 /// @{
 /// \file
 
+#include "../../../../project/database/Timing.h"
 #include "ACSoap.h"
 #include "AppenderDB.h"
 #include "AsyncAcceptor.h"
@@ -618,7 +619,7 @@ void WorldUpdateLoop()
             continue;
         }
 
-        sWorld->Update(diff);
+        DatabaseTiming::WorldUpdate([&] { sWorld->Update(diff); });
         realPrevTime = realCurrTime;
 
 #ifdef _WIN32

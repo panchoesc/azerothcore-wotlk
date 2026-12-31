@@ -16,6 +16,11 @@ def configured_port(path, key):
 def profile(state):
     if state.get("auth") == "postgres":
         return "wow_pg"
+    if state.get("benchmark") and state.get("trial"):
+        trial = state["trial"]
+        if not re.fullmatch(r"wow_trial_[0-9]+", trial):
+            raise ValueError("Invalid benchmark database prefix")
+        return trial
     return "wow_pair" if state.get("benchmark") else "acore"
 
 
@@ -40,8 +45,8 @@ def accounts(prefix):
 def bot_source(mode, prefix="RNDBOT", auth_db="acore_auth", char_db="acore_characters"):
     if mode == "wow_pg":
         return "wow_pg_characters", "", f"c.account IN ({accounts(prefix)})"
-    if mode == "wow_pair":
-        auth_db, char_db = "wow_pair_auth", "wow_pair_characters"
+    if mode == "wow_pair" or re.fullmatch(r"wow_trial_[0-9]+", mode):
+        auth_db, char_db = mode + "_auth", mode + "_characters"
     if not all(re.fullmatch(r"\w+", name) for name in (prefix, auth_db, char_db)):
         raise ValueError("Invalid database or prefix")
     return char_db, f"JOIN {auth_db}.account a ON a.id=c.account", f"a.username LIKE '{prefix.upper()}%'"
