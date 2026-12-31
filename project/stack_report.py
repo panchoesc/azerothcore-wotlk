@@ -69,10 +69,11 @@ def activity(before, after):
                 saved_deaths=sum(deaths - old[i][3] for i, _, _, _, deaths in common))
 
 
-def issues(directory):
-    groups = {}
+def issues(directory, recorded):
+    # The first manual run predates severity prefixes. Its categories were verified against source.
+    groups = recorded or {}
     # Count each event once in its primary file. Errors.log and console are mirrors.
-    for filename in ("Server.log", "Playerbots.log", "Auth.log"):
+    for filename in (() if recorded else ("Server.log", "Playerbots.log", "Auth.log")):
         for line in read(directory / filename).splitlines():
             match = re.search(r"\b(ERROR|FATAL|WARN) \[([^]]+)] (.+)", line)
             if not match:
@@ -80,11 +81,13 @@ def issues(directory):
             level, category, message = match.groups()
             group = groups.setdefault(level, {}).setdefault(category, {"count": 0, "examples": []})
             group["count"] += 1
-            if len(group["examples"]) < 5 and not re.search(
-                    r"(?i)password|credential|token|account|@tcp|;\d+;|secret", message):
-                example = re.sub(r" \(GUID Full: [^)]+\)", "", message)[:96]
-                if example not in group["examples"]:
-                    group["examples"].append(example)
+            if len(group["examples"]) < 5 and message not in group["examples"]:
+                group["examples"].append(message)
+    for categories in groups.values():
+        for group in categories.values():
+            examples = [re.sub(r" \(GUID Full: [^)]+\)", "", message)[:100] for message in group["examples"]
+                        if not re.search(r"(?i)password|credential|token|account|@tcp|;\d+;|secret", message)]
+            group["examples"] = list(dict.fromkeys(examples))[:5]
     return groups
 
 
@@ -142,7 +145,7 @@ def summarize(directory, state):
     result["max_update_ms"] = max(maxima, default=None)
     if not means or not maxima:
         missing["update_ms"] = "No complete update summary in Server.log."
-    result["issues"] = state["issues"] if "issues" in state else issues(directory)
+    result["issues"] = issues(directory, state.get("issues"))
     result["errors"] = sum(item["count"] for level in ("ERROR", "FATAL")
                            for item in result["issues"].get(level, {}).values())
     result["warnings"] = (None if "warnings" in missing else
