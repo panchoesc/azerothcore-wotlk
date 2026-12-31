@@ -148,3 +148,31 @@ def trial(directory):
                                          "machine", "settings", "requested")})
     result.update({k: state["end"][k] for k in ("peak_rss_kib", "average_cpu_pct")})
     return result
+
+
+def overhead(trials):
+    """Equal weight per run. Preserve both orders so timing drift remains visible."""
+    if [t["control"] for t in trials] != [False, True, True, False]:
+        raise ValueError("Expected timed, control, control, timed runs")
+    if any(t["requested"] != trials[0]["requested"] or t["settings"] != trials[0]["settings"] for t in trials):
+        raise ValueError("Unmatched workload")
+    timed, controls = [], []
+    for run in trials:
+        (controls if run["control"] else timed).append(run["world_us"]["mean"])
+    percent = (statistics.mean(timed) / statistics.mean(controls) - 1) * 100
+    return dict(controls_us=controls, timed_us=timed, change_pct=round(percent, 3),
+                pairs_pct=[round(100 * (t / c - 1), 3) for t, c in zip(timed, controls)],
+                within_budget=abs(percent) <= 5)
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("runs", nargs=4, type=Path)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    results = [trial(path) for path in args.runs]
+    cost = overhead(results)
+    args.output.write_text(json.dumps(dict(overhead=cost, runs=results), indent=2) + "\n")
+    print(cost)
+    raise SystemExit(0 if cost["within_budget"] else 1)

@@ -3,6 +3,7 @@
 #include "DatabaseEnv.h"
 #include "Log.h"
 #include "QueryHolder.h"
+#include "QueryResult.h"
 #include <chrono>
 #include <iostream>
 #include <memory>
@@ -75,6 +76,14 @@ namespace
             for (std::size_t i = 0; i < batch.size(); ++i)
             {
                 auto rows = holder->GetPreparedResult(i);
+                counts << ' ' << (rows ? rows->GetRowCount() : 0);
+            }
+        }
+        else if (line.front() == 'S')
+        {
+            for (auto& query : batch)
+            {
+                auto rows = CharacterDatabase.Query(query.release());
                 counts << ' ' << (rows ? rows->GetRowCount() : 0);
             }
         }

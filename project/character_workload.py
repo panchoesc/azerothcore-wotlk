@@ -1,9 +1,7 @@
 """Replay synthetic characters through the core's query holders and transaction worker."""
 import argparse
-from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, ExitStack
-from copy import deepcopy
 import json
 import os
 from pathlib import Path
@@ -116,8 +114,8 @@ class Worker:
                 return line.strip().split()[1:]
         raise RuntimeError(f"Worker exited before {marker}")
 
-    def run(self, statements, *, read=False, success=True):
-        request = ("Q" if read else "T") + ";".join(map(encode, statements))
+    def run(self, statements, *, mode="T", success=True):
+        request = mode + ";".join(map(encode, statements))
         begin = time.perf_counter_ns()
         print(request, file=self.process.stdin, flush=True)
         ok, driver, *counts = map(int, self.receive("RESULT "))
@@ -127,7 +125,7 @@ class Worker:
         return elapsed, driver, counts
 
     def load(self, guid, expected):
-        result = self.run([(read, guid) for read in READS], read=True)
+        result = self.run([(read, guid) for read in READS], mode="Q")
         keys = [0, 1, 0, 0, 0, 1, 2]
         sizes = [sum(row[key] == guid for row in expected[table]) for table, key in zip(TABLES, keys)]
         if result[-1] != sizes:
@@ -234,28 +232,39 @@ def benchmark(db, stack):
         for _ in range(10):
             worker.load(guid, rows)
     for phase, guids in (("individual", (1,)), ("burst", (1, 2, 3, 4))):
-        for operation in ("login", "load", "dirty_save", "full_save", "logout", "relogin"):
-            repeats = 1000 if operation in ("load", "dirty_save", "full_save") else 10
+        for operation in ("login", "load", "sync_lookup", "dirty_save", "full_save", "logout", "relogin", "disconnect"):
+            repeats = 1000 if operation in ("load", "sync_lookup", "dirty_save", "full_save") else 1
             batches = {}
             for guid in guids:
                 character = rows["characters"][guid - 1]
                 if operation in ("login", "relogin"):
                     character[6] = 1
                     batches[guid] = [[("UPD_CHAR_ONLINE", guid)]]
-                elif operation == "logout":
+                elif operation in ("logout", "disconnect"):
                     character[6] = 0
                     batches[guid] = [[("UPD_ACCOUNT_ONLINE", character[1])]]
+                elif operation == "sync_lookup":
+                    batches[guid] = [[("SEL_CHARACTER_NAME_DATA", guid)]]
                 elif operation == "dirty_save":
                     batches[guid] = [[("UPD_XP_ACCUMULATIVE", 1, guid)]]
                     character[4] += repeats
                 elif operation == "full_save":
                     batches[guid] = [save(rows, guid, character[4] + value) for value in (1, 2)]
                     character[4] += 2
-            sent, complete, processed = [], [], []
+            sent, complete, processed, fetched = [], [], [], []
             by_guid = {guid: [] for guid in guids}
 
             def send(guid, index):
                 worker = workers[guid - 1]
+                if operation in ("login", "relogin"):
+                    load_time, load_worker, counts = worker.load(guid, rows)
+                    write_time, write_worker, _ = worker.run(batches[guid][0])
+                    return load_time + write_time, load_worker + write_worker, counts
+                if operation == "sync_lookup":
+                    result = worker.run(batches[guid][0], mode="S")
+                    if result[-1] != [1]:
+                        raise ValueError("Expected one character")
+                    return result
                 if operation == "load":
                     return worker.load(guid, rows)
                 batch = batches[guid]
@@ -271,8 +280,7 @@ def benchmark(db, stack):
                     by_guid[guid].append(elapsed)
                     processed.append(driver)
                     if counts:
-                        if sum(counts) == 0:
-                            raise ValueError("Empty character load")
+                        fetched.append(sum(counts))
                 complete.append((time.perf_counter_ns() - sent_at) // 1000)
             elapsed = (time.perf_counter_ns() - begin) / 1e9
             reconcile(rows, reload_rows(db))
@@ -281,7 +289,9 @@ def benchmark(db, stack):
                 elapsed_s=round(elapsed, 4), end_to_end_us=distribution(sent),
                 worker_us=distribution(processed), burst_drain_us=distribution(complete),
                 per_character_us={guid: distribution(values) for guid, values in by_guid.items()},
-                calls={guid: len(batches[guid][0]) if batches else len(READS) for guid in guids},
+                rows_read=distribution(fetched),
+                calls={guid: (len(batches[guid][0]) if batches else 0) +
+                       (len(READS) if operation in ("load", "login", "relogin") else 0) for guid in guids},
                 expected=digest(rows), rejected=0, timeouts=0)
     after = counters()
     return dict(seed=SEED, fixture=digest(fixture()), started=start, ended=time.time(),
@@ -299,7 +309,11 @@ def main():
     if not PROBE.is_file():
         parser.error("Build target character_workload in the existing build first")
     run = benchmark if args.suite == "benchmark" else integrity
-    report = dict(suite=args.suite, engine="mysql", trials=[])
+    version, flush, sync = mysql("SELECT VERSION(), @@innodb_flush_log_at_trx_commit, @@sync_binlog")[0].split("\t")
+    report = dict(suite=args.suite, engine="mysql", trials=[], mysql_version=version,
+                  flush_at_commit=flush, sync_binlog=sync, async_threads=1, sync_threads=1,
+                  commits={key: subprocess.check_output(["git", "-C", path, "rev-parse", "HEAD"], text=True).strip()
+                           for key, path in (("core", "."), ("module", "modules/mod-playerbots"))})
     for _ in range(2 if run == benchmark else 1):
         with scratch() as db, ExitStack() as stack:
             result = run(db, stack)
@@ -308,6 +322,9 @@ def main():
         left, right = report["trials"]
         if left["fixture"] != right["fixture"] or left["final_actual"] != right["final_actual"]:
             raise ValueError("Scripted runs diverged")
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    report["child_cpu_seconds"] = round(usage.ru_utime + usage.ru_stime, 3)
+    report["peak_child_kib"] = usage.ru_maxrss
     output = args.output or AC / "stack" / (args.suite + "-characters.json")
     output.write_text(json.dumps(report, indent=2) + "\n")
     print(output)
