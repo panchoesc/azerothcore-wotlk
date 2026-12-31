@@ -1,0 +1,31 @@
+# Database engines
+
+Choose a driver for each pool in the server configuration. Both servers read
+`LoginDatabase.Engine`. Worldserver also reads `WorldDatabase.Engine` and
+`CharacterDatabase.Engine`. The module reads `PlayerbotsDatabase.Engine`.
+Each defaults to `mysql`. Unsupported values fail startup and identify the setting.
+Existing `DatabaseInfo` strings and worker counts still apply.
+
+## Connection lifetime
+
+The pool creates one connection per worker or synchronous slot. The existing
+`MySQLConnection` class keeps its name for module compatibility. It owns the
+worker, lock and statement registration, and delegates to one `DatabaseEngine`.
+The worker stops before the engine releases its handles. Result sets outlive
+the pool lock, so drivers must own buffered values and metadata until the last
+reader releases them.
+
+The MySQL implementation in `src/server/database/Database/MySQL/` owns the native
+client, parameter binding, escaping, version checks and reconnect logic.
+Reconnection runs the owning connection's statement registrations again.
+Each registration returns a parameter count, including zero. A missing count
+means either the other worker type owns that statement or preparation failed.
+A failed preparation prevents startup.
+
+## Adding a driver
+
+Implement `DatabaseEngine`, wire validation and creation together, and restrict
+the driver to pools with matching schemas and queries. Keep client headers
+private. Classify errors for the loader and transaction retry path. A driver
+must distinguish a rollback before commit from a lost commit response, where
+replay could duplicate a write. The existing SQL updater uses the MySQL CLI.
