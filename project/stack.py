@@ -95,7 +95,7 @@ def listening(port):
 
 
 def databases(auth, benchmark):
-    if not subprocess.run(["mysql", "-uroot", "-e", "SELECT 1"], stdout=subprocess.DEVNULL).returncode == 0:
+    if subprocess.run(["mysql", "-uroot", "-e", "SELECT 1"], stdout=subprocess.DEVNULL).returncode:
         subprocess.run(["bash", Path(os.environ["WOW_ENV"]) / "databases.sh", "start"], check=True)
     if auth == "postgres":
         subprocess.run(["bash", "project/postgres.sh", "create"], check=True)
@@ -124,6 +124,7 @@ def database_env(state):
 
 def launch(name, state):
     env = {key: value for key, value in os.environ.items() if not key.startswith("AC_")}
+    env.pop("WOW_AUTH_TIMING_DB", None)
     env.update(database_env(state))
     env.update(AC_LOGS_DIR=str(LIVE), AC_DATA_DIR=str(AC / "data"), AC_BIND_IP="127.0.0.1",
                AC_SOURCE_DIRECTORY=str(ROOT))

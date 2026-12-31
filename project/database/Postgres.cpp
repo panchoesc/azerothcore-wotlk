@@ -160,7 +160,7 @@ namespace
 
         ResultSet* Query(std::string_view sql) override
         {
-            auto result = Read(sql);
+            auto result = Run(sql);
             return result && PQntuples(result.get()) ? new ResultSet(Buffer(result.get())) : nullptr;
         }
 
@@ -270,14 +270,13 @@ namespace
             return !_reset;
         }
 
-        // libpq can report a closed socket only after a request was sent.
-        // Only read operations outside a transaction are safe to repeat.
-        template<typename T>
-        Result Read(T query)
+        // AsyncQuery also carries LOGIN_UPD_LOGONPROOF for its callback.
+        // Only replay known catalogue reads after an ambiguous socket failure.
+        Result Read(PreparedStatementBase* stmt)
         {
-            auto result = Run(query);
-            if (!result && !_transaction && _reset)
-                return Run(query);
+            auto result = Run(stmt);
+            if (!result && !_transaction && _reset && _sql.at(stmt->GetIndex()).starts_with("SELECT "))
+                return Run(stmt);
 
             return result;
         }

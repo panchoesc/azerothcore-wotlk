@@ -9,10 +9,41 @@ from unittest import mock
 with mock.patch.dict(os.environ, AC="/unused"), mock.patch.object(
         sys, "path", [str(Path(__file__).parents[1]), *sys.path]):
     import stack
+    import realm
     import stack_report as reports
 
 
 class StackTest(unittest.TestCase):
+    def test_split_accounts_are_numeric_and_do_not_join_mysql_auth(self):
+        with mock.patch.object(realm, "postgres", return_value="2\n7"):
+            db, join, condition = realm.bot_source("wow_pg")
+            self.assertEqual((db, join, condition), ("wow_pg_characters", "", "c.account IN (2,7)"))
+        with mock.patch.object(realm, "postgres", return_value=""):
+            self.assertEqual(realm.bot_source("wow_pg")[2], "c.account IN (NULL)")
+        with mock.patch.object(realm, "postgres", return_value="1) OR true"):
+            with self.assertRaises(ValueError):
+                realm.bot_source("wow_pg")
+
+    def test_mysql_defaults_do_not_enable_profiling_or_require_postgres(self):
+        state = dict(auth="mysql", benchmark=False)
+        self.assertEqual(stack.database_env(state), {"AC_LOGIN_DATABASE_ENGINE": "mysql"})
+        self.assertEqual(realm.profile(state), "acore")
+        self.assertEqual(realm.profile(dict(auth="postgres", benchmark=True)), "wow_pg")
+        self.assertEqual(realm.profile(dict(auth="mysql", benchmark=True)), "wow_pair")
+
+    def test_timing_report_separates_world_and_preparation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "worldserver.out").write_text(
+                "AUTH_TIME 500 sync 4 110\nAUTH_TIME 1100 async 3 800\nAUTH_TIME 1200 sync 1 105\n")
+            (root / "authserver.out").write_text("AUTH_TIME 1300 sync 0 400\nAUTH_TIME 3000 sync 2 5000\n")
+            times = reports.auth_timings(root, 1, 2)
+            self.assertEqual(times["sample"]["count"], 3)
+            self.assertEqual(times["sample"]["p95_us"], 800)
+            self.assertEqual(times["sample"]["median_us"], 400)
+            self.assertEqual(times["world_sync"]["max_us"], 105)
+            self.assertEqual(times["before_sample"]["max_us"], 110)
+
     def test_zero_bots_disables_login(self):
         self.assertEqual(stack.settings(0)["PLAYERBOTS_RANDOM_BOT_AUTOLOGIN"], 0)
         self.assertEqual(stack.settings(50)["PLAYERBOTS_MIN_RANDOM_BOTS"], 50)
