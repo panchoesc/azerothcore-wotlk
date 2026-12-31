@@ -1,0 +1,68 @@
+[
+  {
+    "reference": {
+      "fixture": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "expected": "ff46f03bd774bd64a365d6247e63757d1714183db01552a5c3d7ea894ec76f0a",
+      "save_us": {
+        "count": 1000,
+        "mean": 1231.796,
+        "max": 44520,
+        "p50": 1075,
+        "p95": 1950,
+        "p99": 3451
+      },
+      "ops_s": 765.81
+    },
+    "delayed": {
+      "fixture": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "expected": "ff46f03bd774bd64a365d6247e63757d1714183db01552a5c3d7ea894ec76f0a",
+      "save_us": {
+        "count": 1000,
+        "mean": 12080.839,
+        "max": 23278,
+        "p50": 11870,
+        "p95": 13590,
+        "p99": 14520
+      },
+      "ops_s": 81.74
+    },
+    "flags": [
+      "save_us.p95",
+      "save_us.p99",
+      "ops_s"
+    ]
+  },
+  {
+    "reference": {
+      "fixture": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "expected": "ff46f03bd774bd64a365d6247e63757d1714183db01552a5c3d7ea894ec76f0a",
+      "save_us": {
+        "count": 1000,
+        "mean": 1087.135,
+        "max": 39939,
+        "p50": 973,
+        "p95": 1482,
+        "p99": 2672
+      },
+      "ops_s": 858.32
+    },
+    "delayed": {
+      "fixture": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "expected": "ff46f03bd774bd64a365d6247e63757d1714183db01552a5c3d7ea894ec76f0a",
+      "save_us": {
+        "count": 1000,
+        "mean": 12036.657,
+        "max": 44027,
+        "p50": 11779,
+        "p95": 13441,
+        "p99": 15263
+      },
+      "ops_s": 82.11
+    },
+    "flags": [
+      "save_us.p95",
+      "save_us.p99",
+      "ops_s"
+    ]
+  }
+]
