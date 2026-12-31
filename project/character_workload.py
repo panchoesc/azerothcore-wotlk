@@ -241,8 +241,11 @@ def save(rows, guid, xp):
 
 
 def counters():
-    result = mysql("SHOW GLOBAL STATUS WHERE Variable_name IN "
-                   "('Innodb_deadlocks','Innodb_row_lock_waits','Innodb_row_lock_time')")
+    result = mysql("SHOW GLOBAL STATUS WHERE Variable_name IN ('Innodb_row_lock_waits','Innodb_row_lock_time');"
+                   "SELECT 'Innodb_deadlocks', COUNT FROM information_schema.INNODB_METRICS "
+                   "WHERE NAME='lock_deadlocks' AND STATUS='enabled'")
+    if len(result) != 3:
+        raise RuntimeError("Incomplete InnoDB lock counters")
     return {key: int(number) for key, number in (line.split("\t") for line in result)}
 
 
