@@ -1,0 +1,4 @@
+constexpr std::pair<uint32, std::string_view> Ids[] = {
+@auth_ids@};
+constexpr std::pair<std::string_view, std::string_view> Files[] = {
+@auth_files_cpp@};

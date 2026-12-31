@@ -17,6 +17,7 @@
 
 #include "AccountMgr.h"
 #include "Common.h"
+#include "AuthQueries.h"
 #include "DatabaseEnv.h"
 #include "Log.h"
 #include "ObjectAccessor.h"
@@ -408,7 +409,7 @@ void AccountMgr::LoadRBAC()
     uint32 count3 = 0;
 
     LOG_DEBUG("rbac", "AccountMgr::LoadRBAC: Loading permissions");
-    QueryResult result = LoginDatabase.Query("SELECT id, name FROM rbac_permissions");
+    PreparedQueryResult result = LoginDatabase.Query(LoginStatement(LOGIN_SEL_PERMISSIONS));
     if (!result)
     {
         LOG_INFO("server.loading", ">> Loaded 0 RBAC permissions. DB table `rbac_permissions` is empty.");
@@ -426,7 +427,7 @@ void AccountMgr::LoadRBAC()
     while (result->NextRow());
 
     LOG_DEBUG("rbac", "AccountMgr::LoadRBAC: Loading linked permissions");
-    result = LoginDatabase.Query("SELECT id, linkedId FROM rbac_linked_permissions ORDER BY id ASC");
+    result = LoginDatabase.Query(LoginStatement(LOGIN_SEL_LINKED_PERMISSIONS));
     if (!result)
     {
         LOG_INFO("server.loading", ">> Loaded {} RBAC permissions", count1);
