@@ -16,6 +16,7 @@ namespace DatabaseTiming
     inline char const* const Auth = std::getenv("WOW_AUTH_TIMING_DB");
     inline bool const Enabled = std::getenv("WOW_DB_TIMING") != nullptr;
     inline bool const MeasureUpdates = std::getenv("WOW_WORLD_TIMING") != nullptr;
+    inline std::string_view const Mode = Enabled ? std::getenv("WOW_DB_TIMING") : "off";
     inline thread_local long long Update = 0;
     inline thread_local long long Acquisition = 0;
 
@@ -42,6 +43,64 @@ namespace DatabaseTiming
             return "playerbots";
 
         return "other";
+    }
+
+    // Avoid a shared output lock for each event. Drain the last partial block
+    // when the server joins its workers. The update timer is identical in every mode.
+    struct TraceBuffer
+    {
+        char Data[16384];
+        std::size_t Used = 0;
+
+        void Flush()
+        {
+            if (Used)
+                std::fwrite(Data, 1, Used, stderr);
+
+            Used = 0;
+        }
+
+        ~TraceBuffer() { Flush(); }
+    };
+
+    struct Totals
+    {
+        long long Events = 0;
+        long long Microseconds = 0;
+
+        ~Totals()
+        {
+            std::fprintf(stderr, "DB_TOTAL %lld %lld\n", Events, Microseconds);
+        }
+    };
+
+    template<typename... Args>
+    inline void Trace(long long elapsed, char const* format, Args... args)
+    {
+        if (Mode == "memory")
+        {
+            static thread_local Totals totals;
+            ++totals.Events;
+            totals.Microseconds += elapsed;
+            return;
+        }
+
+        if (Mode != "buffered")
+        {
+            std::fprintf(stderr, format, args...);
+            return;
+        }
+
+        static thread_local TraceBuffer buffer;
+        if (sizeof(buffer.Data) - buffer.Used < 256)
+            buffer.Flush();
+
+        auto const remaining = sizeof(buffer.Data) - buffer.Used;
+        int const length = std::snprintf(buffer.Data + buffer.Used, remaining, format, args...);
+        if (length > 0 && static_cast<std::size_t>(length) < remaining)
+            buffer.Used += length;
+        else
+            std::fprintf(stderr, format, args...);
     }
 
     struct Arrival
@@ -75,7 +134,7 @@ namespace DatabaseTiming
         }
 
         long long delay = std::chrono::duration_cast<Micros>(now - item.Start).count();
-        std::fprintf(stderr, "DB_QUEUE %lld %s %lld %zu\n", Timestamp(), item.Database, delay, item.Depth);
+        Trace(delay, "DB_QUEUE %lld %s %lld %zu\n", Timestamp(), item.Database, delay, item.Depth);
     }
 
     template<class Call>

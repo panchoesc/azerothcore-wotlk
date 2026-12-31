@@ -139,13 +139,13 @@ namespace
         auto const timestamp = Timestamp();
         if (Enabled)
         {
-            std::fprintf(stderr, "DB_CALL %lld %s %s %d %lld %lld %lld\n", timestamp, Pool(info.database),
+            Trace(elapsed, "DB_CALL %lld %s %s %d %lld %lld %lld\n", timestamp, Pool(info.database),
                 sync ? "sync" : "async", id, elapsed, sync ? Acquisition : 0LL, Update);
             Acquisition = 0;
         }
 
         if (Auth && info.database == Auth)
-            std::fprintf(stderr, "AUTH_TIME %lld %s %d %lld\n", timestamp / 1000, sync ? "sync" : "async", id, elapsed);
+            Trace(elapsed, "AUTH_TIME %lld %s %d %lld\n", timestamp / 1000, sync ? "sync" : "async", id, elapsed);
 
         return value;
     }

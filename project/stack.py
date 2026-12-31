@@ -112,7 +112,7 @@ def database_env(state):
         env["WOW_WORLD_TIMING"] = "1"
         if not state.get("control"):
             env["WOW_AUTH_TIMING_DB"] = mode + "_auth"
-            env["WOW_DB_TIMING"] = "1"
+            env["WOW_DB_TIMING"] = state.get("collector", "1")
     return env
 
 
@@ -167,13 +167,17 @@ def health(state):
             and listening(port) for name, port in state["ports"].items()}
 
 
-def start(state, count, auth="mysql", benchmark=False, console=False, fresh=False, control=False):
+def start(state, count, auth="mysql", benchmark=False, console=False, fresh=False, control=False,
+          *, restored=None, collector="1"):
+    if restored is not None and (not benchmark or fresh or auth != "mysql" or
+                                 profile(dict(benchmark=True, trial=restored)) != restored):
+        raise ValueError("Invalid restored benchmark profile")
     if (fresh and (not benchmark or auth != "mysql")) or (control and not benchmark):
         raise ValueError("Fresh requires a MySQL benchmark and timing controls require --benchmark")
     if count < 0:
         raise ValueError("Bot count must be nonnegative")
     if state and not state.get("stopped") and any(map(running, state["processes"].values())):
-        if (not fresh and state.get("control", False) == control and state["requested"] == count and state.get("auth", "mysql") == auth
+        if (not fresh and not restored and state.get("control", False) == control and state["requested"] == count and state.get("auth", "mysql") == auth
                 and state.get("benchmark", False) == benchmark and state.get("console", False) == console
                 and all(health(state).values()) and len(bots()) == count):
             print("Already running with", count, "bots")
@@ -190,7 +194,7 @@ def start(state, count, auth="mysql", benchmark=False, console=False, fresh=Fals
             sock.bind(("127.0.0.1", port))
     if not all(os.access(BIN / name, os.X_OK) for name in SERVERS):
         raise RuntimeError("Run setup and build first")
-    trial = f"wow_trial_{time.time_ns()}" if fresh else None
+    trial = f"wow_trial_{time.time_ns()}" if fresh else restored
     databases(auth, benchmark, trial)
     sql("SELECT 1")
     preparation = {k: json.loads((STACK / f"{k}.json").read_text()) for k in ("setup", "build")
@@ -203,7 +207,8 @@ def start(state, count, auth="mysql", benchmark=False, console=False, fresh=Fals
         LIVE.rename(STACK / f"run-{state['started']}")
     LIVE.mkdir()
     (LIVE / "status-playerbots.conf").write_text(f"AiPlayerbot.MaxRandomBots = {count}\n")
-    state = dict(auth=auth, benchmark=benchmark, trial=trial, control=control, console=console, requested=count, ports=ports, processes={}, settings=settings(count), machine=machine(AC),
+    state = dict(auth=auth, benchmark=benchmark, trial=trial, control=control, collector=collector,
+                 console=console, requested=count, ports=ports, processes={}, settings=settings(count), machine=machine(AC),
                  preparation=preparation, commits=commits, started=time.time(),
                  ready_seconds=None, all_online_seconds=None)
     if console:

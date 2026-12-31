@@ -56,6 +56,9 @@ build() {
 free_bytes() { df -B1 --output=avail "$AC" | tail -1; }
 
 case ${1:-} in
+  investigate)
+    source project/status/logging.env
+    exec python3 -B project/investigate.py "${@:2}" ;;
   benchmark|integrity) exec python3 -B project/character_workload.py "$@" ;;
   sample) exec python3 -B project/benchmark.py ;;
   compare)
@@ -72,5 +75,5 @@ case ${1:-} in
   start|stop|status|report)
     source project/status/logging.env
     exec python3 -B project/stack.py "$@" ;;
-  *) echo "usage: $0 benchmark characters|integrity characters|compare auth|postgres create|reset|check|setup|build|start [bots] [--auth mysql|postgres] [--benchmark] [--console]|sample|status|stop|report" >&2; exit 2 ;;
+  *) echo "usage: $0 investigate --help|benchmark characters|integrity characters|compare auth|postgres create|reset|check|setup|build|start [bots] [--auth mysql|postgres] [--benchmark] [--console]|sample|status|stop|report" >&2; exit 2 ;;
 esac
