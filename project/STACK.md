@@ -75,3 +75,25 @@ export WOW_PLAYERBOTS_CONF="$AC/stack/live/status-playerbots.conf"
 The last three paths let the page read the run when Linux restricts access to another process's environment.
 A failed readiness check should leave a timestamped error in the startup log and return failure. Check the
 same sequence again after a wake. Do not delete PID files, socket files or databases to force a restart.
+
+### Local PostgreSQL auth
+
+Use the project environment with its peer-authenticated cluster under `$AC/pg`,
+socket under `$AC/run`, libpq headers and ICU-enabled PostgreSQL. Enable once
+with `cmake -S . -B "$AC/build" -DWITH_POSTGRES=ON -DPostgreSQL_ROOT="$AC/root/usr"`
+(adjust the package prefix if needed), then build the servers. OFF is the default.
+Run `project/stack.sh postgres create` to install wow_pg_auth.wow_auth.
+Use `postgres reset` only on an idle test database. It archives the previous
+schema in the same database and installs the snapshot in one transaction.
+No accounts are imported. To use it in both servers set LoginDatabase.Engine
+to "postgres" and LoginDatabaseInfo to the expanded value of
+`$AC/run;5432;$(id -un);;wow_pg_auth`. Other pools stay on mysql.
+
+Run `project/stack.sh postgres check` to detect missing or changed upstream
+updates. Assess each change, port it to schema.sql or seed.sql, and update the
+manifest with sha256sum in C locale filename order. The server skips automatic
+MySQL updates on this pool. Existing clusters need a separate reset or migration.
+Use `python3 project/tests/postgres_auth.py` for SQL checks on a fresh schema.
+On an idle disposable cluster, build target postgres_check and run
+`python3 project/tests/postgres_restart.py` for the driver and restart test.
+This restarts the entire project PostgreSQL cluster.

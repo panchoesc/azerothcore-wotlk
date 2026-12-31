@@ -52,7 +52,7 @@ template <class T>
 DatabaseLoader& DatabaseLoader::AddDatabase(DatabaseWorkerPool<T>& pool, std::string const& name)
 {
     auto const engine = sConfigMgr->GetOption<std::string>(name + "Database.Engine", "mysql", false);
-    bool const updatesEnabledForThis = DBUpdater<T>::IsEnabled(_updateFlags);
+    bool const updatesEnabledForThis = engine == "mysql" && DBUpdater<T>::IsEnabled(_updateFlags);
 
     _open.push([this, name, engine, updatesEnabledForThis, &pool]() -> bool
     {

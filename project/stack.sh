@@ -56,6 +56,7 @@ build() {
 free_bytes() { df -B1 --output=avail "$AC" | tail -1; }
 
 case ${1:-} in
+  postgres) bash project/postgres.sh "${2:-create}" ;;
   setup|build)
     before=$(free_bytes)
     begin=$(date +%s%N)
@@ -65,5 +66,5 @@ case ${1:-} in
   start|stop|status|report)
     source project/status/logging.env
     exec python3 -B project/stack.py "$@" ;;
-  *) echo "Usage: $0 setup|build|start [bots]|status|stop|report" >&2; exit 2 ;;
+  *) echo "usage: $0 postgres create|reset|check|setup|build|start [bots]|status|stop|report" >&2; exit 2 ;;
 esac

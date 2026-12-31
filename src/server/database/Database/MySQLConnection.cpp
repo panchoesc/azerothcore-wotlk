@@ -22,6 +22,10 @@
 #include "Tokenize.h"
 #include "Transaction.h"
 
+#ifdef WITH_POSTGRES
+std::unique_ptr<DatabaseEngine> MakePostgres(MySQLConnectionInfo const& info);
+#endif
+
 MySQLConnectionInfo::MySQLConnectionInfo(std::string_view infoString)
 {
     std::vector<std::string_view> tokens = Acore::Tokenize(infoString, ';', true);
@@ -65,7 +69,12 @@ bool DatabaseEngine::Validate(std::string const& database, std::string const& en
     if (engine == "mysql")
         return true;
 
-    LOG_ERROR("sql.driver", "Unsupported {}Database.Engine '{}'. Expected mysql.", database, engine);
+#ifdef WITH_POSTGRES
+    if (engine == "postgres" && database == "Login")
+        return true;
+#endif
+
+    LOG_ERROR("sql.driver", "Unsupported {}Database.Engine '{}'. Use mysql or enable local postgres for Login.", database, engine);
     return false;
 }
 
@@ -78,6 +87,11 @@ uint32 MySQLConnection::Open()
 {
     if (EngineName() == "mysql")
         _engine = MakeMySQL(*this, m_connectionInfo, m_connectionFlags);
+
+#ifdef WITH_POSTGRES
+    else if (EngineName() == "postgres")
+        _engine = MakePostgres(m_connectionInfo);
+#endif
 
     if (!_engine)
         return DatabaseEngine::UnknownError();
