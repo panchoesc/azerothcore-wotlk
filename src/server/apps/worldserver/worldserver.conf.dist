@@ -124,6 +124,12 @@ LoginDatabaseInfo     = "127.0.0.1;3306;acore;acore;acore_auth"
 WorldDatabaseInfo     = "127.0.0.1;3306;acore;acore;acore_world"
 CharacterDatabaseInfo = "127.0.0.1;3306;acore;acore;acore_characters"
 
+# Database engine for each pool. The server rejects unsupported values at startup.
+# Default: mysql
+LoginDatabase.Engine = "mysql"
+WorldDatabase.Engine = "mysql"
+CharacterDatabase.Engine = "mysql"
+
 #
 #    LoginDatabase.WorkerThreads
 #    WorldDatabase.WorkerThreads

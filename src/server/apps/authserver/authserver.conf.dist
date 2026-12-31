@@ -231,6 +231,10 @@ AllowLoggingIPAddressesInDatabase = 1
 
 LoginDatabaseInfo = "127.0.0.1;3306;acore;acore;acore_auth"
 
+# Database engine for each pool. The server rejects unsupported values at startup.
+# Default: mysql
+LoginDatabase.Engine = "mysql"
+
 #
 #    Database.Reconnect.Seconds
 #    Database.Reconnect.Attempts

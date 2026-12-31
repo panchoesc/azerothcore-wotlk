@@ -187,6 +187,20 @@ ResultSet::~ResultSet()
 
 bool ResultSet::NextRow()
 {
+    if (_buffer)
+    {
+        if (_offset >= _buffer->Values.size())
+            return false;
+
+        for (uint32 i = 0; i < _fieldCount; ++i)
+        {
+            auto const& cell = _buffer->Values[_offset++];
+            _currentRow[i].SetStructuredValue(cell ? cell->data() : nullptr, cell ? cell->size() : 0);
+        }
+
+        return true;
+    }
+
     MYSQL_ROW row;
 
     if (!_result)
@@ -216,7 +230,7 @@ bool ResultSet::NextRow()
 std::string ResultSet::GetFieldName(uint32 index) const
 {
     ASSERT(index < _fieldCount);
-    return _fields[index].name;
+    return _buffer ? _buffer->Columns[index].Alias : _fields[index].name;
 }
 
 void ResultSet::CleanUp()

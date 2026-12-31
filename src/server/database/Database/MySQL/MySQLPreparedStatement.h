@@ -32,7 +32,7 @@ class PreparedStatementBase;
 //- is executed.
 class AC_DATABASE_API MySQLPreparedStatement
 {
-friend class MySQLConnection;
+friend class MySQLEngine;
 friend class PreparedStatementBase;
 
 public:

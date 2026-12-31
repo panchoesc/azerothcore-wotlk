@@ -18,11 +18,10 @@
 #include "DatabaseWorkerPool.h"
 #include "AdhocStatement.h"
 #include "CharacterDatabase.h"
+#include "DatabaseEngine.h"
 #include "Errors.h"
 #include "Log.h"
 #include "LoginDatabase.h"
-#include "MySQLPreparedStatement.h"
-#include "MySQLWorkaround.h"
 #include "PCQueue.h"
 #include "PreparedStatement.h"
 #include "QueryCallback.h"
@@ -32,7 +31,6 @@
 #include "Transaction.h"
 #include "WorldDatabase.h"
 #include <limits>
-#include <mysqld_error.h>
 #include <sstream>
 #include <vector>
 
@@ -47,15 +45,7 @@ DatabaseWorkerPool<T>::DatabaseWorkerPool() :
     _async_threads(0),
     _synch_threads(0)
 {
-    WPFatal(mysql_thread_safe(), "Used MySQL library isn't thread-safe.");
-
-    bool isSupportClientDB = mysql_get_client_version() >= MIN_MYSQL_CLIENT_VERSION;
-    bool isSameClientDB = mysql_get_client_version() == MYSQL_VERSION_ID;
-
-    WPFatal(isSupportClientDB, "AzerothCore does not support MySQL versions below 8.0\n\nFound version: {} / {}. Server compiled with: {}.\nSearch the wiki for ACE00043 in Common Errors (https://www.azerothcore.org/wiki/common-errors#ace00043).",
-        mysql_get_client_info(), mysql_get_client_version(), MYSQL_VERSION_ID);
-    WPFatal(isSameClientDB, "Used MySQL library version ({} id {}) does not match the version id used to compile AzerothCore (id {}).\nSearch the wiki for ACE00046 in Common Errors (https://www.azerothcore.org/wiki/common-errors#ace00046).",
-        mysql_get_client_info(), mysql_get_client_version(), MYSQL_VERSION_ID);
+    DatabaseEngine::CheckClient();
 }
 
 template <class T>
@@ -65,9 +55,11 @@ DatabaseWorkerPool<T>::~DatabaseWorkerPool()
 }
 
 template <class T>
-void DatabaseWorkerPool<T>::SetConnectionInfo(std::string_view infoString, uint8 const asyncThreads, uint8 const synchThreads)
+void DatabaseWorkerPool<T>::SetConnectionInfo(std::string_view infoString, uint8 const asyncThreads, uint8 const synchThreads,
+        std::string_view engine)
 {
     _connectionInfo = std::make_unique<MySQLConnectionInfo>(infoString);
+    _connectionInfo->engine = engine;
 
     _async_threads = asyncThreads;
     _synch_threads = synchThreads;
@@ -156,14 +148,12 @@ bool DatabaseWorkerPool<T>::PrepareStatements()
                 if (_preparedStatementSize[i] > 0)
                     continue;
 
-                if (MySQLPreparedStatement* stmt = connection->m_stmts[i].get())
+                if (auto paramCount = connection->m_stmts[i])
                 {
-                    uint32 const paramCount = stmt->GetParameterCount();
-
                     // WH only supports uint8 indices.
-                    ASSERT(paramCount < std::numeric_limits<uint8>::max());
+                    ASSERT(*paramCount < std::numeric_limits<uint8>::max());
 
-                    _preparedStatementSize[i] = static_cast<uint8>(paramCount);
+                    _preparedStatementSize[i] = static_cast<uint8>(*paramCount);
                 }
             }
         }
@@ -307,7 +297,7 @@ void DatabaseWorkerPool<T>::DirectCommitTransaction(SQLTransaction<T>& transacti
 
     //! Handle MySQL Errno 1213 without extending deadlock to the core itself
     /// @todo More elegant way
-    if (errorCode == ER_LOCK_DEADLOCK)
+    if (DatabaseEngine::Deadlock(errorCode))
     {
         //todo: handle multiple sync threads deadlocking in a similar way as async threads
         uint8 loopBreaker = 5;
@@ -365,50 +355,6 @@ void DatabaseWorkerPool<T>::KeepAlive()
         Enqueue(new PingOperation);
 }
 
-/**
-* @brief Returns true if the version string given is incompatible
-*
-* Intended to be used with mysql_get_server_info()'s output as the source
-*
-* DatabaseIncompatibleVersion("8.0.35") => false
-* DatabaseIncompatibleVersion("5.6.6") => true
-*
-* Adapted from stackoverflow response
-* https://stackoverflow.com/a/2941508
-*
-* @param mysqlVersion The output from GetServerInfo()/mysql_get_server_info()
-* @return Returns true if the Server version is incompatible
-*/
-bool DatabaseIncompatibleVersion(std::string const mysqlVersion)
-{
-    // anon func to turn a version string into an array of uint8
-    // "1.2.3" => [1, 2, 3]
-    auto parse = [](std::string const& input)
-    {
-        std::vector<uint8> result;
-        std::istringstream parser(input);
-        result.push_back(parser.get());
-        for (int i = 1; i < 3; i++)
-        {
-            // Skip period
-            parser.get();
-            // Append int from parser to output
-            result.push_back(parser.get());
-        }
-        return result;
-    };
-
-    // default to values for MySQL
-    uint8 offset = 0;
-    std::string minVersion = MIN_MYSQL_SERVER_VERSION;
-
-    auto parsedMySQLVersion = parse(mysqlVersion.substr(offset));
-    auto parsedMinVersion = parse(minVersion);
-
-    return std::lexicographical_compare(parsedMySQLVersion.begin(), parsedMySQLVersion.end(),
-                                        parsedMinVersion.begin(), parsedMinVersion.end());
-}
-
 template <class T>
 uint32 DatabaseWorkerPool<T>::OpenConnections(InternalIndex type, uint8 numConnections)
 {
@@ -435,10 +381,8 @@ uint32 DatabaseWorkerPool<T>::OpenConnections(InternalIndex type, uint8 numConne
             _connections[type].clear();
             return error;
         }
-        else if (DatabaseIncompatibleVersion(connection->GetServerInfo()))
+        else if (!connection->_engine->Compatible())
         {
-            LOG_ERROR("sql.driver", "AzerothCore does not support MySQL versions below 8.0\n\nFound server version: {}. Server compiled with: {}.",
-                connection->GetServerInfo(), MYSQL_VERSION_ID);
             return 1;
         }
         else

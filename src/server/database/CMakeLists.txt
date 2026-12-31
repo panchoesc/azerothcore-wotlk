@@ -39,6 +39,7 @@ CollectIncludeDirectories(
   ${CMAKE_CURRENT_SOURCE_DIR}
   PUBLIC_INCLUDES
   # Exclude
+  ${CMAKE_CURRENT_SOURCE_DIR}/Database/MySQL
   ${CMAKE_CURRENT_SOURCE_DIR}/PrecompiledHeaders)
 
 target_include_directories(database

@@ -58,7 +58,8 @@ public:
 
     void SetConnectionInfo(std::string_view infoString, uint8 synchThreads);
 
-    void SetConnectionInfo(std::string_view infoString, uint8 asyncThreads, uint8 synchThreads);
+    void SetConnectionInfo(std::string_view infoString, uint8 asyncThreads, uint8 synchThreads,
+        std::string_view engine = "mysql");
 
     uint32 Open();
 
