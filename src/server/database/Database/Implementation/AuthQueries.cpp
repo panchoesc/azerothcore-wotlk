@@ -15,7 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "AuthQueries.h"
+#include "../../../../../project/database/QueryCatalog.h"
 #include <algorithm>
 #include <stdexcept>
 #include <unordered_map>
@@ -34,10 +34,10 @@ namespace
         return value;
     }
 
-    Queries Parse(std::string_view file)
+    Queries Parse(std::span<QueryFile const> files, std::string_view file)
     {
         Queries result;
-        for (auto const& [name, contents] : Files)
+        for (auto const& [name, contents] : files)
         {
             if (name != file)
                 continue;
@@ -50,7 +50,7 @@ namespace
                     continue;
 
                 if (!line.starts_with("-- "))
-                    throw std::runtime_error("Bad auth query header in " + std::string(file));
+                    throw std::runtime_error("Bad query header in " + std::string(file));
 
                 line.remove_prefix(3);
                 auto id = Take(line, " ");
@@ -60,41 +60,59 @@ namespace
 
                 auto flags = line == "ASYNC" ? CONNECTION_ASYNC : line == "SYNCH" ? CONNECTION_SYNCH : CONNECTION_BOTH;
                 if (!result.emplace(id, AuthQuery{id, sql, flags}).second)
-                    throw std::runtime_error("Duplicate auth query " + std::string(id));
+                    throw std::runtime_error("Duplicate query " + std::string(id));
             }
         }
 
         return result;
+    }
+
+    template<std::size_t Size>
+    std::vector<AuthQuery> Read(std::pair<uint32, std::string_view> const (&ids)[Size],
+        std::span<QueryFile const> files, std::string const& database, std::string_view engine)
+    {
+        auto shared = Parse(files, database + ".sql");
+        auto overrides = Parse(files, database + "." + std::string(engine) + ".sql");
+        std::vector<AuthQuery> queries(Size);
+        for (auto const& [index, name] : ids)
+        {
+            auto entry = shared.extract(name);
+            if (!entry)
+                throw std::runtime_error("Missing query " + std::string(name));
+
+            auto& query = queries.at(index);
+            query = entry.mapped();
+            if (auto replacement = overrides.extract(name))
+            {
+                auto const& other = replacement.mapped();
+                if (query.Flags != other.Flags || std::ranges::count(query.Sql, '?') != std::ranges::count(other.Sql, '?'))
+                    throw std::runtime_error("Incompatible query " + std::string(name));
+
+                query = other;
+            }
+        }
+
+        for (auto const* entries : {&shared, &overrides})
+            if (!entries->empty())
+                throw std::runtime_error("Unknown query " + std::string(entries->begin()->first));
+
+        return queries;
     }
 }
 
 std::vector<AuthQuery> ReadAuthQueries(std::string_view engine)
 {
     static_assert(std::size(Ids) == LOGIN_STATEMENT_COUNT);
-    auto shared = Parse("auth.sql");
-    auto overrides = Parse("auth." + std::string(engine) + ".sql");
-    std::vector<AuthQuery> queries(LOGIN_STATEMENT_COUNT);
-    for (auto const& [index, name] : Ids)
-    {
-        auto entry = shared.extract(name);
-        if (!entry)
-            throw std::runtime_error("Missing auth query " + std::string(name));
+    return Read(Ids, Files, "auth", engine);
+}
 
-        auto& query = queries.at(index);
-        query = entry.mapped();
-        if (auto replacement = overrides.extract(name))
-        {
-            auto const& other = replacement.mapped();
-            if (query.Flags != other.Flags || std::ranges::count(query.Sql, '?') != std::ranges::count(other.Sql, '?'))
-                throw std::runtime_error("Incompatible auth query " + std::string(name));
+std::vector<AuthQuery> ParseCharacterQueries(std::span<QueryFile const> files, std::string_view engine)
+{
+    static_assert(std::size(CharacterIds) == MAX_CHARACTERDATABASE_STATEMENTS);
+    return Read(CharacterIds, files, "characters", engine);
+}
 
-            query = other;
-        }
-    }
-
-    for (auto const* entries : {&shared, &overrides})
-        if (!entries->empty())
-            throw std::runtime_error("Unknown auth query " + std::string(entries->begin()->first));
-
-    return queries;
+std::vector<AuthQuery> ReadCharacterQueries(std::string_view engine)
+{
+    return ParseCharacterQueries(Files, engine);
 }

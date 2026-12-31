@@ -16,6 +16,7 @@
  */
 
 #include "AuthQueries.h"
+#include "../database/QueryCatalog.h"
 #include <algorithm>
 #include <gtest/gtest.h>
 
@@ -43,4 +44,36 @@ TEST(AuthQueries, AllNamesHaveSqlAndMatchingBindings)
         EXPECT_EQ(mysql[i].Flags, shared[i].Flags);
         EXPECT_EQ(std::ranges::count(mysql[i].Sql, '?'), std::ranges::count(shared[i].Sql, '?'));
     }
+}
+
+TEST(CharacterQueries, ValidateNamesBeforePreparing)
+{
+    auto const rows = ReadCharacterQueries("mysql");
+    ASSERT_EQ(rows.size(), MAX_CHARACTERDATABASE_STATEMENTS);
+    std::string text;
+    for (auto const& row : rows)
+    {
+        text += "-- ";
+        text += row.Name;
+        text += " BOTH\nSELECT 1\n";
+    }
+
+    auto reject = [](std::string const& input, std::string_view expected)
+    {
+        QueryFile files[] = {{ "characters.sql", input }};
+        try
+        {
+            ParseCharacterQueries(files, "mysql");
+            FAIL() << "Invalid catalogue accepted";
+        }
+        catch (std::runtime_error const& error)
+        {
+            EXPECT_NE(std::string_view(error.what()).find(expected), std::string_view::npos);
+        }
+    };
+
+    auto const first = text.find("-- ", 3);
+    reject(text.substr(first), rows.front().Name);
+    reject(text + text.substr(0, first), rows.front().Name);
+    reject(text + "-- CHAR_UNKNOWN BOTH\nSELECT 1\n", "CHAR_UNKNOWN");
 }
