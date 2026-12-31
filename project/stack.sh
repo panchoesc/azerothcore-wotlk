@@ -56,6 +56,10 @@ build() {
 free_bytes() { df -B1 --output=avail "$AC" | tail -1; }
 
 case ${1:-} in
+  compare)
+    if ! mysql -uroot -e "SELECT 1" &>/dev/null; then bash "$WOW_ENV/databases.sh" start 9>&-; fi
+    bash project/postgres.sh ready
+    exec python3 -B project/compare/run.py "${@:2}" ;;
   postgres) bash project/postgres.sh "${2:-create}" ;;
   setup|build)
     before=$(free_bytes)
@@ -66,5 +70,5 @@ case ${1:-} in
   start|stop|status|report)
     source project/status/logging.env
     exec python3 -B project/stack.py "$@" ;;
-  *) echo "usage: $0 postgres create|reset|check|setup|build|start [bots]|status|stop|report" >&2; exit 2 ;;
+  *) echo "usage: $0 compare auth|postgres create|reset|check|setup|build|start [bots]|status|stop|report" >&2; exit 2 ;;
 esac

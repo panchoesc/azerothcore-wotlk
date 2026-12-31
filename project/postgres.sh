@@ -15,12 +15,13 @@ check_updates() {
 
 check_updates
 [[ $1 == check ]] && exit 0
-[[ $1 == create || $1 == reset ]] || { echo 'Expected postgres create|reset|check' >&2; exit 2; }
+[[ $1 == create || $1 == reset || $1 == ready ]] || { echo 'Expected postgres create|reset|check' >&2; exit 2; }
 if ! pg_isready -q -d postgres; then
   [[ ${PGDATA:-} == "$AC/pg" && -s "$AC/pg/PG_VERSION" ]] || exit 1
   pg_ctl -l "$AC/postgres.log" -o "-k $PGHOST -h 127.0.0.1 -p $PGPORT" -w start 9>&-
 fi
 [[ $(psql -XAt -d postgres -c 'SHOW data_directory') == "$AC/pg" ]] || exit 1
+[[ $1 == ready ]] && exit 0
 if [[ $(psql -XAt -d postgres -c "SELECT 1 FROM pg_database WHERE datname='$db'") != 1 ]]; then
   createdb "$db"
 fi
