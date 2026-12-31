@@ -1,0 +1,630 @@
+[
+  {
+    "commits": {
+      "core": "f57e3dcc25f97f13c4b1b865eef8c4304027a0ab",
+      "module": "43b4ac6485330712854280fb476ba8fbf5188350"
+    },
+    "machine": {
+      "nproc": 5,
+      "cpu_cores": 4.0,
+      "memory_bytes": 17179869184,
+      "disk_bytes": 33770192896,
+      "free_bytes": 29830283264
+    },
+    "ports": {
+      "worldserver": 18085,
+      "authserver": 3724
+    },
+    "settings": {
+      "PLAYERBOTS_MIN_RANDOM_BOTS": 20,
+      "PLAYERBOTS_MAX_RANDOM_BOTS": 20,
+      "PLAYERBOTS_RANDOM_BOT_AUTOLOGIN": 1,
+      "PLAYERBOTS_ADD_CLASS_ACCOUNT_POOL_SIZE": 0,
+      "PLAYERBOTS_BOT_ACTIVE_ALONE": 100,
+      "PLAYERBOTS_BOT_ACTIVE_ALONE_SMART_SCALE": 0,
+      "PLAYERBOTS_RANDOM_BOT_PRINT_STATS_INTERVAL": 60,
+      "WARDEN_ENABLED": 0,
+      "BEEP_AT_START": 0,
+      "CONSOLE_ENABLE": 0,
+      "PLAYER_SAVE_INTERVAL": 60000,
+      "REALMS_STATE_UPDATE_DELAY": 20,
+      "RECORD_UPDATE_TIME_DIFF_INTERVAL": 300000,
+      "MIN_RECORD_UPDATE_TIME_DIFF": 100,
+      "ITEM_DELETE_METHOD": 0,
+      "ITEM_DELETE_VENDOR": 0,
+      "ITEM_DELETE_DISENCHANT": 0
+    },
+    "preparation": {
+      "setup": {
+        "seconds": 7.607,
+        "free_bytes_delta": -631578624
+      },
+      "build": {
+        "seconds": 38.515,
+        "free_bytes_delta": -411004928
+      }
+    },
+    "requested": 20,
+    "ready_seconds": null,
+    "all_online_seconds": null,
+    "started_utc": "2026-12-31T02:22:48+00:00",
+    "world_initialization_seconds": 43,
+    "confirmed_overrides": [
+      "CONSOLE_ENABLE",
+      "PLAYERBOTS_ADD_CLASS_ACCOUNT_POOL_SIZE",
+      "PLAYERBOTS_BOT_ACTIVE_ALONE",
+      "PLAYERBOTS_BOT_ACTIVE_ALONE_SMART_SCALE",
+      "PLAYERBOTS_MAX_RANDOM_BOTS",
+      "PLAYERBOTS_MIN_RANDOM_BOTS",
+      "PLAYERBOTS_RANDOM_BOT_AUTOLOGIN",
+      "PLAYERBOTS_RANDOM_BOT_PRINT_STATS_INTERVAL",
+      "PLAYER_SAVE_INTERVAL",
+      "WARDEN_ENABLED"
+    ],
+    "start": {
+      "levels": {
+        "3": 1,
+        "4": 1,
+        "5": 1,
+        "8": 1,
+        "9": 1,
+        "22": 2,
+        "36": 1,
+        "41": 1,
+        "55": 1,
+        "56": 1,
+        "57": 1,
+        "64": 2,
+        "66": 1,
+        "70": 1,
+        "72": 1,
+        "73": 1,
+        "75": 1,
+        "80": 1
+      },
+      "zones": {
+        "1": 2,
+        "4": 1,
+        "10": 1,
+        "15": 1,
+        "17": 1,
+        "65": 1,
+        "139": 1,
+        "141": 2,
+        "394": 1,
+        "490": 1,
+        "1637": 1,
+        "2817": 1,
+        "3430": 1,
+        "3483": 1,
+        "3519": 1,
+        "3521": 1,
+        "3522": 1,
+        "4080": 1
+      },
+      "states": {
+        "online": 20,
+        "Active": 20,
+        "Moving": 5,
+        "In flight": 1,
+        "On mount": 4,
+        "In combat": 4,
+        "In BG": 0,
+        "In Rest": 1,
+        "Dead": 0
+      }
+    },
+    "sample_start_utc": "2026-12-31T02:33:04+00:00",
+    "peak_rss_kib": 4216924,
+    "average_cpu_pct": 101.34,
+    "free_bytes": 29827547136,
+    "end": {
+      "levels": {
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "8": 1,
+        "9": 1,
+        "22": 2,
+        "36": 1,
+        "41": 1,
+        "55": 1,
+        "56": 1,
+        "57": 1,
+        "64": 2,
+        "66": 1,
+        "70": 1,
+        "72": 1,
+        "73": 1,
+        "75": 1,
+        "80": 1
+      },
+      "zones": {
+        "1": 2,
+        "10": 1,
+        "15": 1,
+        "17": 1,
+        "46": 1,
+        "65": 1,
+        "139": 1,
+        "141": 2,
+        "394": 1,
+        "618": 1,
+        "1637": 1,
+        "2817": 1,
+        "3430": 1,
+        "3483": 1,
+        "3519": 1,
+        "3521": 1,
+        "3522": 1,
+        "4080": 1
+      },
+      "states": {
+        "online": 20,
+        "Active": 20,
+        "Moving": 6,
+        "In flight": 0,
+        "On mount": 5,
+        "In combat": 6,
+        "In BG": 0,
+        "In Rest": 1,
+        "Dead": 1
+      }
+    },
+    "online": 20,
+    "compared": 20,
+    "gained_xp_or_level": 18,
+    "changed_zone": 2,
+    "saved_deaths": 2,
+    "observed_seconds": 921.13,
+    "quests_completed": 19,
+    "quest_turn_ins": 19,
+    "bot_stats_samples": 19,
+    "online_samples": {
+      "20": 90
+    },
+    "online_sample_source": "database",
+    "update_windows": 5,
+    "mean_update_ms": 26.2,
+    "max_update_ms": 480,
+    "issues": {
+      "ERROR": {
+        "playerbots": {
+          "count": 1,
+          "examples": [
+            "No guilds found in database, resetting guild cache"
+          ]
+        },
+        "sql.sql": {
+          "count": 2,
+          "examples": [
+            "WaypointMovementGenerator::DoInitialize: creature Eye of Dar'Khan doesn't have waypoint path id: 0"
+          ]
+        },
+        "server.worldserver": {
+          "count": 1,
+          "examples": [
+            "Can't set process priority class, error: Permission denied"
+          ]
+        }
+      }
+    },
+    "errors": 4,
+    "warnings": null,
+    "unexpected_exits": [],
+    "crashes": 0,
+    "clean_stop": true,
+    "unavailable": {
+      "ready_seconds": "Both ports were checked manually without a stopwatch. World initialization logged 43 s.",
+      "all_online_seconds": "First dashboard observation had 20 online at 02:23:46 UTC. No login timestamps.",
+      "warnings": "The initial run used unlabelled log levels. Error categories were matched against source."
+    },
+    "unit_tests": {
+      "passed": 6604,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 5479,
+      "disabled": 1
+    },
+    "world_exit_code": 0
+  },
+  {
+    "commits": {
+      "core": "f57e3dcc25f97f13c4b1b865eef8c4304027a0ab",
+      "module": "43b4ac6485330712854280fb476ba8fbf5188350"
+    },
+    "machine": {
+      "nproc": 5,
+      "cpu_cores": 4.0,
+      "memory_bytes": 17179869184,
+      "disk_bytes": 33770192896,
+      "free_bytes": 29827350528
+    },
+    "ports": {
+      "worldserver": 18085,
+      "authserver": 3724
+    },
+    "settings": {
+      "PLAYERBOTS_MIN_RANDOM_BOTS": 50,
+      "PLAYERBOTS_MAX_RANDOM_BOTS": 50,
+      "PLAYERBOTS_RANDOM_BOT_AUTOLOGIN": 1,
+      "PLAYERBOTS_ADD_CLASS_ACCOUNT_POOL_SIZE": 0,
+      "PLAYERBOTS_BOT_ACTIVE_ALONE": 100,
+      "PLAYERBOTS_BOT_ACTIVE_ALONE_SMART_SCALE": 0,
+      "PLAYERBOTS_RANDOM_BOT_PRINT_STATS_INTERVAL": 60,
+      "WARDEN_ENABLED": 0,
+      "BEEP_AT_START": 0,
+      "CONSOLE_ENABLE": 0,
+      "PLAYER_SAVE_INTERVAL": 60000,
+      "REALMS_STATE_UPDATE_DELAY": 1,
+      "RECORD_UPDATE_TIME_DIFF_INTERVAL": 10000,
+      "MIN_RECORD_UPDATE_TIME_DIFF": 0,
+      "ITEM_DELETE_METHOD": 1,
+      "ITEM_DELETE_VENDOR": 1,
+      "ITEM_DELETE_DISENCHANT": 1
+    },
+    "preparation": {
+      "setup": {
+        "seconds": 1.2,
+        "free_bytes_delta": -8192
+      },
+      "build": {
+        "seconds": 38.515,
+        "free_bytes_delta": -411004928
+      }
+    },
+    "requested": 50,
+    "ready_seconds": 35.24,
+    "all_online_seconds": 45.57,
+    "started_utc": "2026-12-31T02:48:38+00:00",
+    "world_initialization_seconds": 29,
+    "confirmed_overrides": [
+      "CONSOLE_ENABLE",
+      "ITEM_DELETE_DISENCHANT",
+      "ITEM_DELETE_METHOD",
+      "ITEM_DELETE_VENDOR",
+      "MIN_RECORD_UPDATE_TIME_DIFF",
+      "PLAYERBOTS_ADD_CLASS_ACCOUNT_POOL_SIZE",
+      "PLAYERBOTS_BOT_ACTIVE_ALONE",
+      "PLAYERBOTS_BOT_ACTIVE_ALONE_SMART_SCALE",
+      "PLAYERBOTS_MAX_RANDOM_BOTS",
+      "PLAYERBOTS_MIN_RANDOM_BOTS",
+      "PLAYERBOTS_RANDOM_BOT_AUTOLOGIN",
+      "PLAYERBOTS_RANDOM_BOT_PRINT_STATS_INTERVAL",
+      "PLAYER_SAVE_INTERVAL",
+      "RECORD_UPDATE_TIME_DIFF_INTERVAL",
+      "WARDEN_ENABLED"
+    ],
+    "start": {
+      "levels": {
+        "1": 27,
+        "4": 1,
+        "5": 1,
+        "6": 1,
+        "8": 1,
+        "9": 1,
+        "22": 2,
+        "36": 1,
+        "41": 1,
+        "55": 4,
+        "56": 1,
+        "57": 1,
+        "64": 2,
+        "66": 1,
+        "70": 1,
+        "72": 1,
+        "73": 1,
+        "75": 1,
+        "80": 1
+      },
+      "zones": {
+        "0": 16,
+        "1": 3,
+        "10": 1,
+        "12": 1,
+        "15": 1,
+        "17": 1,
+        "46": 1,
+        "65": 1,
+        "85": 2,
+        "139": 1,
+        "141": 3,
+        "215": 4,
+        "394": 1,
+        "618": 1,
+        "1637": 1,
+        "2817": 1,
+        "3430": 4,
+        "3483": 1,
+        "3519": 1,
+        "3521": 1,
+        "3522": 1,
+        "3524": 1,
+        "4080": 1,
+        "4298": 1
+      },
+      "states": {
+        "online": 50,
+        "Active": 50,
+        "Moving": 10,
+        "In flight": 3,
+        "On mount": 12,
+        "In combat": 10,
+        "In BG": 0,
+        "In Rest": 9,
+        "Dead": 2
+      }
+    },
+    "sample_start_utc": "2026-12-31T02:49:23+00:00",
+    "peak_rss_kib": 4623492,
+    "average_cpu_pct": 103.66,
+    "free_bytes": 29814181888,
+    "end": {
+      "levels": {
+        "3": 3,
+        "4": 1,
+        "6": 1,
+        "7": 3,
+        "8": 1,
+        "9": 1,
+        "15": 1,
+        "19": 2,
+        "21": 1,
+        "22": 2,
+        "34": 1,
+        "36": 1,
+        "40": 1,
+        "41": 1,
+        "44": 1,
+        "47": 1,
+        "48": 2,
+        "49": 1,
+        "50": 1,
+        "52": 2,
+        "55": 1,
+        "56": 1,
+        "57": 1,
+        "58": 1,
+        "64": 2,
+        "66": 2,
+        "69": 1,
+        "70": 1,
+        "71": 1,
+        "72": 2,
+        "73": 1,
+        "75": 2,
+        "77": 1,
+        "80": 5
+      },
+      "zones": {
+        "1": 3,
+        "12": 2,
+        "14": 1,
+        "15": 2,
+        "16": 1,
+        "17": 2,
+        "28": 1,
+        "33": 1,
+        "38": 1,
+        "40": 1,
+        "46": 1,
+        "47": 1,
+        "65": 3,
+        "66": 4,
+        "130": 1,
+        "139": 1,
+        "141": 2,
+        "210": 1,
+        "215": 1,
+        "331": 2,
+        "440": 4,
+        "618": 1,
+        "1519": 1,
+        "2817": 1,
+        "3430": 1,
+        "3483": 1,
+        "3519": 2,
+        "3520": 1,
+        "3522": 3,
+        "3557": 1,
+        "4395": 2
+      },
+      "states": {
+        "online": 50,
+        "Active": 50,
+        "Moving": 18,
+        "In flight": 3,
+        "On mount": 9,
+        "In combat": 6,
+        "In BG": 0,
+        "In Rest": 3,
+        "Dead": 2
+      }
+    },
+    "online": 50,
+    "compared": 50,
+    "gained_xp_or_level": 48,
+    "changed_zone": 34,
+    "saved_deaths": 22,
+    "observed_seconds": 913.05,
+    "quests_completed": 38,
+    "quest_turn_ins": 34,
+    "bot_stats_samples": 12,
+    "online_samples": {
+      "50": 91
+    },
+    "online_sample_source": "database",
+    "update_windows": 92,
+    "mean_update_ms": 55.57,
+    "max_update_ms": 4458,
+    "issues": {
+      "ERROR": {
+        "server.worldserver": {
+          "count": 1,
+          "examples": [
+            "Can't set process priority class, error: Permission denied"
+          ]
+        },
+        "sql.sql": {
+          "count": 2,
+          "examples": [
+            "WaypointMovementGenerator::DoInitialize: creature Eye of Dar'Khan doesn't have waypoint path id: 0"
+          ]
+        }
+      },
+      "WARN": {
+        "server.loading": {
+          "count": 27,
+          "examples": [
+            ">> Loaded 0 module strings. DB table `module_string` is empty.",
+            ">> Loaded 0 module strings locale. DB table `module_string_locale` is empty.",
+            ">> Loaded 0 sparring data. DB table `creature_sparring` is empty.",
+            ">> Loaded 0 Game Event Saves In Game Events. DB Table `game_event_save` Is Empty.",
+            ">> Loaded 0 Game Rvent Prerequisites in Game Events. DB Table `game_event_prerequisite` Is Empty."
+          ]
+        }
+      }
+    },
+    "errors": 3,
+    "warnings": 27,
+    "unexpected_exits": [],
+    "crashes": 0,
+    "clean_stop": true,
+    "unavailable": {},
+    "world_exit_code": 0
+  },
+  {
+    "commits": {
+      "core": "f57e3dcc25f97f13c4b1b865eef8c4304027a0ab",
+      "module": "43b4ac6485330712854280fb476ba8fbf5188350"
+    },
+    "machine": {
+      "nproc": 5,
+      "cpu_cores": 4.0,
+      "memory_bytes": 17179869184,
+      "disk_bytes": 33770192896,
+      "free_bytes": 29813673984
+    },
+    "ports": {
+      "worldserver": 18085,
+      "authserver": 3724
+    },
+    "settings": {
+      "PLAYERBOTS_MIN_RANDOM_BOTS": 0,
+      "PLAYERBOTS_MAX_RANDOM_BOTS": 0,
+      "PLAYERBOTS_RANDOM_BOT_AUTOLOGIN": 0,
+      "PLAYERBOTS_ADD_CLASS_ACCOUNT_POOL_SIZE": 0,
+      "PLAYERBOTS_BOT_ACTIVE_ALONE": 100,
+      "PLAYERBOTS_BOT_ACTIVE_ALONE_SMART_SCALE": 0,
+      "PLAYERBOTS_RANDOM_BOT_PRINT_STATS_INTERVAL": 60,
+      "WARDEN_ENABLED": 0,
+      "BEEP_AT_START": 0,
+      "CONSOLE_ENABLE": 0,
+      "PLAYER_SAVE_INTERVAL": 60000,
+      "REALMS_STATE_UPDATE_DELAY": 1,
+      "RECORD_UPDATE_TIME_DIFF_INTERVAL": 10000,
+      "MIN_RECORD_UPDATE_TIME_DIFF": 0,
+      "ITEM_DELETE_METHOD": 1,
+      "ITEM_DELETE_VENDOR": 1,
+      "ITEM_DELETE_DISENCHANT": 1
+    },
+    "preparation": {
+      "setup": {
+        "seconds": 1.2,
+        "free_bytes_delta": -8192
+      },
+      "build": {
+        "seconds": 38.515,
+        "free_bytes_delta": -411004928
+      }
+    },
+    "requested": 0,
+    "ready_seconds": 39.2,
+    "all_online_seconds": 39.24,
+    "started_utc": "2026-12-31T03:04:44+00:00",
+    "world_initialization_seconds": 33,
+    "confirmed_overrides": [
+      "CONSOLE_ENABLE",
+      "ITEM_DELETE_DISENCHANT",
+      "ITEM_DELETE_METHOD",
+      "ITEM_DELETE_VENDOR",
+      "MIN_RECORD_UPDATE_TIME_DIFF",
+      "PLAYERBOTS_ADD_CLASS_ACCOUNT_POOL_SIZE",
+      "PLAYERBOTS_BOT_ACTIVE_ALONE",
+      "PLAYERBOTS_BOT_ACTIVE_ALONE_SMART_SCALE",
+      "PLAYERBOTS_RANDOM_BOT_PRINT_STATS_INTERVAL",
+      "PLAYER_SAVE_INTERVAL",
+      "RECORD_UPDATE_TIME_DIFF_INTERVAL",
+      "WARDEN_ENABLED"
+    ],
+    "start": {
+      "levels": {},
+      "zones": {},
+      "states": null
+    },
+    "sample_start_utc": "2026-12-31T03:05:24+00:00",
+    "peak_rss_kib": 3085088,
+    "average_cpu_pct": 85.98,
+    "free_bytes": 29684121600,
+    "end": {
+      "levels": {},
+      "zones": {},
+      "states": null
+    },
+    "online": 0,
+    "compared": 0,
+    "gained_xp_or_level": 0,
+    "changed_zone": 0,
+    "saved_deaths": 0,
+    "observed_seconds": 96.18,
+    "quests_completed": null,
+    "quest_turn_ins": 0,
+    "bot_stats_samples": 0,
+    "online_samples": {},
+    "online_sample_source": "bot log",
+    "update_windows": 11,
+    "mean_update_ms": 10.27,
+    "max_update_ms": 682,
+    "issues": {
+      "ERROR": {
+        "server.worldserver": {
+          "count": 1,
+          "examples": [
+            "Can't set process priority class, error: Permission denied"
+          ]
+        }
+      },
+      "WARN": {
+        "server.loading": {
+          "count": 27,
+          "examples": [
+            ">> Loaded 0 module strings. DB table `module_string` is empty.",
+            ">> Loaded 0 module strings locale. DB table `module_string_locale` is empty.",
+            ">> Loaded 0 sparring data. DB table `creature_sparring` is empty.",
+            ">> Loaded 0 Game Event Saves In Game Events. DB Table `game_event_save` Is Empty.",
+            ">> Loaded 0 Game Rvent Prerequisites in Game Events. DB Table `game_event_prerequisite` Is Empty."
+          ]
+        }
+      }
+    },
+    "errors": 1,
+    "warnings": 27,
+    "unexpected_exits": [],
+    "crashes": 0,
+    "clean_stop": true,
+    "unavailable": {
+      "states": "No periodic bot statistics logged.",
+      "quests_completed": "No cumulative RPG quest summary logged."
+    },
+    "smoke": {
+      "command": "make -C e2e e2e-smoke",
+      "exit_code": 0,
+      "seconds": 69,
+      "passed": 8,
+      "failed": 0,
+      "excluded_by_tag": 174,
+      "ok_packages": 40
+    },
+    "world_exit_code": 0
+  }
+]

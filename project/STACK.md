@@ -1,0 +1,77 @@
+# Run a local bot realm
+
+Use a disposable Linux workspace with the core and mod-playerbots checked out side by side. The environment supplies
+the compiler, MySQL 8 with local socket access for root, Python 3.10+, ccache and the other build dependencies.
+Run from the core checkout. The default working directory for builds, client data, logs and local configuration is
+`../ac`. The wrapper sources its `session.sh` when present. Set `AC` or `WOW_BOTS` to override those directories.
+
+```bash
+project/stack.sh setup
+project/stack.sh build
+(cd ../ac/build/src/test && ./unit_tests --gtest_brief=1)
+project/stack.sh start          # default 20
+project/stack.sh status
+project/stack.sh stop
+project/stack.sh start 50
+project/stack.sh stop
+project/stack.sh report
+```
+
+- Setup checks the module link, starts the local database service if needed, adds the four schemas and local
+  grants and checks the client data. Startup runs the core's normal database updates. Stop leaves MySQL running.
+- Set `WorldServerPort` in `$AC/dist/etc/worldserver.conf` if the default port is occupied. The first start creates
+  missing configs from the distribution files and leaves existing ones alone. Both game servers bind to loopback.
+  The runner updates realm 1 to the local address and port. Use that port as `WOW_WORLD_PORT` for the status page.
+- Start waits for both listeners and the requested online count. Repeating it with the same count is safe.
+  Stop before changing the count. Use `start 0` for the existing smoke suite on a disposable database.
+  Warden and the interactive console are disabled for these runs. Never expose these services publicly.
+- Live state and logs are under `$AC/stack/live`. On the next start they move to a separate run directory.
+  Stop checks process identity before SIGTERM, waits up to 120 seconds and checks both shutdown markers.
+- Reports default to `$AC/stack/report`. Use `project/stack.sh report --output PATH` for a different location.
+  The command writes all recorded runs, including the current run. Inspect log examples before publishing.
+  The committed [first run](reports/001/report.md) includes test results and context from the operator.
+
+## Reading the measurements
+
+Level, zone, XP and death counters come from saved random characters. Saves can lag by a minute. Only characters
+present at both ends contribute to deltas. States overlap and come from periodic bot summaries. Quest completions
+use the last cumulative RPG summary. Turn-ins count logged rewards and can include later events.
+
+Worldserver CPU is process time divided by elapsed time through the last sample. Peak RSS comes from Linux VmHWM.
+Update timings summarize the core's logged rolling windows. Their mean averages the reported means and their
+maximum is the largest logged maximum. They do not cover every tick. Setup and build measure the change in free
+filesystem bytes during each command, including concurrent writes. See `run.json` for missing values and reasons.
+
+## Starting a prepared Cloud machine
+
+A saved environment can supply a checkout, binaries and data. Every new machine needs fresh processes.
+Keep the installation recipe separate from the Start skill. Include the merged runner and `project/status/`
+in the prepared checkout. In a setup session, configure the local world port, grant the status reader access
+once as described in [status/README.md](status/README.md), and save the ready configuration. Keep the game
+and database listeners on loopback. Configure only port 8090 for HTTP preview.
+
+For a machine intended to run the realm, have the Start skill perform these checks, in order, once per session.
+
+1. Source `/workspace/ac/session.sh` and check the binaries, data, configs, module link, MySQL system schema
+   and PostgreSQL `PG_VERSION`. If a database directory is incomplete, stop and investigate before running
+   initialization tools. Use a single startup lock to serialize concurrent starts.
+2. Use `bash "$WOW_ENV/start.sh"` for an existing installation. Verify both databases answer SQL.
+   Use the database tools to check readiness. A saved socket or PID file alone proves nothing.
+3. Check for unmanaged listeners before starting the game. For an existing managed run use
+   `project/stack.sh status`. Otherwise run `project/stack.sh start 20`. Verify the requested count,
+   the initialization line in Playerbots.log and both local ports. Investigate any unexpected process
+   before attempting recovery. Keep the failed run directory and logs.
+4. Export the values below, using the configured world port. If port 8090 is free, run
+   `project/status/status.py start`. Reuse a healthy page. Check both `/` and `/api/status` on this machine.
+   Require an up server, no database error and the expected bot count. Get the preview URL for this instance.
+
+```bash
+export WOW_WORLD_PORT=$(awk '$1 == "WorldServerPort" {print $3}' "$AC/dist/etc/worldserver.conf")
+export WOW_STATUS_HOST=0.0.0.0 WOW_STATUS_PORT=8090
+export WOW_DATA_DIR="$AC/data" WOW_LOGS_DIR="$AC/stack/live"
+export WOW_PLAYERBOTS_CONF="$AC/stack/live/status-playerbots.conf"
+```
+
+The last three paths let the page read the run when Linux restricts access to another process's environment.
+A failed readiness check should leave a timestamped error in the startup log and return failure. Check the
+same sequence again after a wake. Do not delete PID files, socket files or databases to force a restart.
