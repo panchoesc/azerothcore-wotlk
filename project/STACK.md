@@ -154,3 +154,18 @@ checks exact refusals for a wrong password and temporary ban, unbans and
 logs in again. After stop and restart with the same options, pass the printed
 CHECK account name to the script to check persistence. Stop the test realm
 and start the original profile when finished.
+
+### PostgreSQL connection faults
+
+Build the `postgres_check` target with PostgreSQL enabled, then run
+`python3 -B project/tests/postgres_outages.py` from the project environment.
+The test creates its own temporary cluster under `$AC`, with a private Unix
+socket and no TCP listener. It deliberately stops that cluster and checks
+the probe process terminates after five failed connection attempts, three
+seconds apart, followed by the same ten-second fatal delay as MySQL.
+
+An unsent write runs on the restored connection. A transaction interrupted
+before COMMIT starts over from BEGIN, up to three attempts in total. A lost
+reply to a standalone write or COMMIT leaves an unknown outcome. The driver
+logs it without replay. Check persisted state before retrying manually.
+The test checks rows and uses a sequence to count attempts across rollbacks.

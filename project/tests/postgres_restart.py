@@ -1,10 +1,19 @@
 """Integration probe. Use only on an idle, project-owned PostgreSQL cluster."""
+import fcntl
 import getpass
 import os
 from pathlib import Path
 import subprocess as sp
 
 root = Path(os.environ["AC"]).resolve()
+# Do not restart between two short-lived connections of stack.sh compare.
+(root / "stack").mkdir(exist_ok=True)
+lock = (root / "stack/lock").open("a")
+try:
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    raise SystemExit("Another stack command is running")
+
 data = root / "pg"
 socket = root / "run"
 port = os.environ.get("PGPORT", "5432")
