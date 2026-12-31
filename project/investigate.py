@@ -163,11 +163,33 @@ def compare(rows):
             for mode, values in means.items() if mode != "off"}
 
 
-def report(folder):
+def saved(folder):
+    if folder is None:
+        plans = sorted(ROOT.glob("*/plan.json"))
+        if not plans:
+            raise ValueError("No saved investigations")
+        folder = plans[-1].parent
+    plan = json.loads((folder / "plan.json").read_text())
     rows = [json.loads(path.read_text()) for path in sorted(folder.glob("trial-*.json"))]
+    for i, row in enumerate(rows):
+        if (i >= len(plan["order"]) or row["mode"] != plan["order"][i] or
+                any(row[k] != plan[k] for k in ("seconds", "bots", "snapshot", "binaries"))):
+            raise ValueError("Trial does not match plan")
+    return folder, plan["order"], rows
+
+
+def progress(folder=None):
+    folder, order, rows = saved(folder)
+    print(folder)
+    print(f"{len(rows)}/{len(order)} completed. Remaining modes", *order[len(rows):])
     for row in rows:
         show(row)
-    if len(rows) != len(json.loads((folder / "plan.json").read_text())["order"]):
+    return order, rows
+
+
+def report(folder):
+    order, rows = progress(folder)
+    if len(rows) != len(order):
         raise ValueError("Incomplete matrix")
     changes = compare(rows)
     for mode, values in changes.items():
@@ -232,7 +254,8 @@ def main():
     launch.add_argument("--warmup", type=int, default=30)
     launch.add_argument("--bots", type=int, default=50)
     launch.add_argument("--modes", choices=MODES, nargs="+", default=list(MODES))
-    commands.add_parser("report", help="compare saved trial summaries").add_argument("folder", type=Path)
+    commands.add_parser("progress", help="show completed trials during a run").add_argument("folder", nargs="?", type=Path)
+    commands.add_parser("report", help="compare saved trial summaries").add_argument("folder", nargs="?", type=Path)
     commands.add_parser("inspect", help="explain a single archived run").add_argument("folder", type=Path)
     args = parser.parse_args()
     if args.command == "sources":
@@ -240,6 +263,8 @@ def main():
             print(entry["trial"], entry["requested"], "bots")
     elif args.command == "inspect":
         show(summarize(args.folder), True)
+    elif args.command == "progress":
+        progress(args.folder)
     elif args.command == "report":
         return report(args.folder)
     else:

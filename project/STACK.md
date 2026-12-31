@@ -224,3 +224,68 @@ bursts. Each worker warms up with ten loads. Worker latency covers submission to
 adapter, end-to-end latency includes transport to the adapter, and burst drain includes thread scheduling.
 Counts of lock waits and deadlocks are changes in server-wide MySQL counters. Run on an otherwise idle
 project server. All fixtures and balances are synthetic. Keep raw logs private.
+
+### Investigate timing overhead
+
+Run from the core checkout with the current authserver and worldserver binaries.
+List archived, cleanly stopped MySQL benchmark realms, then choose a 50-bot source.
+Use the same source for every comparison. The shell below selects the latest eligible
+50-bot archive at the time you run it.
+
+```bash
+project/stack.sh investigate --help
+project/stack.sh investigate sources
+source_id=$(project/stack.sh investigate sources | awk '$2 == 50 {id=$1} END {print id}')
+project/stack.sh investigate run --source "$source_id" --seconds 10 --warmup 2
+```
+
+For a full run, allow about 2 hours plus startup and restore time. The command stops the
+default realm while it holds the stack lock. It restores the default 20-bot realm on exit.
+Each mode runs once in forward order and once in reverse. To narrow the investigation,
+choose two or three modes instead. Run these commands separately.
+
+```bash
+project/stack.sh investigate run --source "$source_id"
+project/stack.sh investigate run --source "$source_id" --modes off memory
+project/stack.sh investigate run --source "$source_id" --modes off buffered direct
+```
+
+| Mode | What remains in the database path |
+| --- | --- |
+| off | Independent world update timer only |
+| memory | Queue tracking and timing with thread-local totals emitted on thread exit |
+| buffered | Detailed event formatting and 16 KiB thread-local output buffers |
+| direct | Original direct trace writes per event |
+
+Compare memory with off to investigate timing and queue bookkeeping. Compare buffered
+with memory for the cost of detailed events, and direct with buffered for the cost of
+frequent writes. The memory collector reports lifetime event totals, without per-statement
+attribution. Buffered traces may arrive out of order. Attribution uses event timestamps
+and world update ids. Only use completed runs.
+
+Each trial restores a temporary dump of auth, characters and playerbots into **new**
+local schemas. The command verifies the restored dumps before launching, including row
+values, keys and defaults. It ignores the redundant character set implied by an explicit
+column collation. It checks the executable hashes before each trial. The world database
+is shared. MySQL trial schemas and archived logs remain local for inspection. Allow disk
+space for one additional copy per trial. Never publish the dumps or raw logs.
+
+Use the printed results folder to compare again without restarting anything. Each trial
+JSON identifies the corresponding archive. To inspect individual minutes, activity,
+slow updates, per-pool waits and the most expensive statements, use the archive directory.
+
+```bash
+project/stack.sh investigate progress    # latest matrix, also works while running
+project/stack.sh investigate report      # latest complete results or error if incomplete
+results=$(project/stack.sh investigate progress | sed -n '1p')
+project/stack.sh investigate report "$results"
+archive=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["archive"])' "$results/trial-00.json")
+project/stack.sh investigate inspect "${AC:-../ac}/stack/$archive"
+```
+
+A complete 50-bot matrix with 900 seconds per trial exits with status 1 when a mode's
+mean differs from off by more than 5% in either direction. Inspect both paired differences.
+Shorter runs are diagnostics only. Population gaps, mismatched snapshots or missing
+measurements are errors. Results are saved after each clean stop. Gameplay still uses
+per-thread random seeds and elapsed wall time. Matching initial state does not guarantee
+the same route, combat or map activity. Check those differences before attributing cost.

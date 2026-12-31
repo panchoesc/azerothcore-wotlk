@@ -10,6 +10,10 @@ fi
 export WOW_BOTS=${WOW_BOTS:-$(dirname "$PWD")/mod-playerbots}
 export CCACHE_DIR=$AC/cache DATAPATH=$AC/data
 mkdir -p "$AC/stack"
+# Progress reads only atomically published results, even while run owns the stack.
+if [[ ${1:-} == investigate && ${2:-} == progress ]]; then
+  exec python3 -B project/investigate.py progress "${@:3}"
+fi
 exec 9>"$AC/stack/lock"
 flock -n 9 || { echo 'Another stack command is running' >&2; exit 1; }
 
