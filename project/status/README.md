@@ -18,7 +18,8 @@ project/status/status.py snapshot -o status.html    # one self-contained file to
 - Other settings (database, data, logs and report paths) are `WOW_*` variables at the top of `status.py`.
 
 For stack.sh runs, source the project session, set WOW_LOGS_DIR to
-`$AC/stack/live` and WOW_WORLD_PORT to 18085. Run setup-sql once per profile
+`$AC/stack/live` and configure the world port in `$AC/dist/etc/worldserver.conf`.
+The page reads that port by default. `WOW_WORLD_PORT` overrides it. Run setup-sql once per profile
 after the tables exist. The page follows the live run.json across restarts.
 With PostgreSQL auth it reads only matching account IDs using a read-only
 transaction on the local project socket, then looks up characters in MySQL.

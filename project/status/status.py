@@ -16,12 +16,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from realm import bot_source, profile
+from realm import bot_source, configured_port, profile
 
 ENV = os.environ.get
 HOST = ENV("WOW_STATUS_HOST", "127.0.0.1")
 PORT = int(ENV("WOW_STATUS_PORT", "8090"))
-WORLD_PORT = int(ENV("WOW_WORLD_PORT", "18085"))
 RUN_DIR = Path(ENV("WOW_STATUS_DIR", "/tmp/wow-status"))
 STATE_FILE = RUN_DIR / "state.json"
 PID_FILE = RUN_DIR / "page.pid"
@@ -36,6 +35,15 @@ DB_PASSWORD = ENV("WOW_STATUS_DB_PASSWORD", "wow_status")  # local test login th
 AUTH_DB = ENV("WOW_AUTH_DB", "acore_auth")
 CHAR_DB = ENV("WOW_CHAR_DB", "acore_characters")
 BOT_PREFIX = ENV("WOW_BOT_PREFIX", "rndbot")
+
+
+def world_port():
+    if ENV("WOW_WORLD_PORT"):
+        return int(ENV("WOW_WORLD_PORT"))
+    config = Path(ENV("AC", HERE.parents[2] / "ac")) / "dist/etc/worldserver.conf"
+    if not config.exists():
+        config = HERE.parents[1] / "src/server/apps/worldserver/worldserver.conf.dist"
+    return configured_port(config, "WorldServerPort")
 
 
 def online_bots_sql(mode="acore"):
@@ -133,7 +141,7 @@ def server_status(state):
     else:
         cpu = 100 * used / uptime  # first sample: average since start
     state["cpu"] = {"pid": pid, "at": boot_uptime, "used": used}
-    out.update(state="up" if listening(WORLD_PORT) else "starting", uptime_seconds=int(uptime),
+    out.update(state="up" if listening(world_port()) else "starting", uptime_seconds=int(uptime),
                memory_mb=int(fields[21]) * os.sysconf("SC_PAGE_SIZE") // (1024 * 1024), cpu_percent=round(cpu, 1))
     env = process_env(pid)
     for key in ("AC_PLAYERBOTS_MAX_RANDOM_BOTS", "AC_LOGS_DIR", "AC_DATA_DIR"):

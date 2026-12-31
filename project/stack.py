@@ -5,7 +5,6 @@ import getpass
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import signal
 import socket
@@ -13,7 +12,7 @@ import subprocess
 import sys
 import time
 
-from realm import bot_source, postgres, profile
+from realm import bot_source, configured_port, postgres, profile
 from stack_report import machine, read, report, snapshot, write_json
 
 ROOT = Path.cwd()
@@ -49,16 +48,8 @@ def config():
     for target, source in files.items():
         if not target.exists():
             shutil.copyfile(source, target)
-    ports = {}
-    for name, key in zip(SERVERS, ("WorldServerPort", "RealmServerPort")):
-        text = (ETC / f"{name}.conf").read_text()
-        port = re.search(rf"^{key}\s*=\s*(\d+)\s*$", text, re.M)
-        if not port or not 0 < int(port[1]) < 65536:
-            raise ValueError(f"Check {key} in {ETC}/{name}.conf")
-        ports[name] = int(port[1])
-    if 8085 in ports.values():
-        raise ValueError("Port 8085 is reserved. Configure WorldServerPort = 18085.")
-    return ports
+    return {"worldserver": configured_port(ETC / "worldserver.conf", "WorldServerPort"),
+            "authserver": configured_port(ETC / "authserver.conf", "RealmServerPort")}
 
 
 def settings(count):

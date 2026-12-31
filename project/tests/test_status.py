@@ -12,6 +12,16 @@ spec.loader.exec_module(status)
 
 
 class StatusTest(unittest.TestCase):
+    def test_world_port_follows_config_unless_overridden(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(status.os.environ, {"AC": tmp}, clear=True):
+            self.assertEqual(status.world_port(), 8085)
+            config = Path(tmp) / "dist/etc/worldserver.conf"
+            config.parent.mkdir(parents=True)
+            config.write_text("WorldServerPort = 12345\n")
+            self.assertEqual(status.world_port(), 12345)
+            status.os.environ["WOW_WORLD_PORT"] = "18085"
+            self.assertEqual(status.world_port(), 18085)
+
     def test_split_status_uses_account_ids_from_postgres(self):
         with mock.patch("realm.postgres", return_value="1\n9"):
             sql = status.online_bots_sql("wow_pg")

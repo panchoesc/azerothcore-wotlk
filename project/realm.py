@@ -6,6 +6,13 @@ import re
 import subprocess
 
 
+def configured_port(path, key):
+    port = re.search(rf"^{key}\s*=\s*(\d+)\s*$", path.read_text(), re.M)
+    if not port or not 0 < int(port[1]) < 65536:
+        raise ValueError(f"Check {key} in {path}")
+    return int(port[1])
+
+
 def profile(state):
     if state.get("auth") == "postgres":
         return "wow_pg"

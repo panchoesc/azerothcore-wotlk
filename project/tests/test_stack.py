@@ -58,6 +58,17 @@ class StackTest(unittest.TestCase):
             self.assertEqual(stack.config()["worldserver"], 12345)
             self.assertEqual(stack.config()["worldserver"], 12345)
 
+    def test_world_port_is_configurable_before_the_bind_check(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(stack, "ETC", Path(tmp)):
+            (Path(tmp) / "modules").mkdir()
+            (Path(tmp) / "modules/playerbots.conf").touch()
+            path = Path(tmp) / "worldserver.conf"
+            path.write_text("WorldServerPort = 8085\n")
+            self.assertEqual(stack.config()["worldserver"], 8085)
+            path.write_text("WorldServerPort = 65536\n")
+            with self.assertRaises(ValueError):
+                stack.config()
+
     def test_pid_reuse_does_not_signal_a_different_process(self):
         info = {"pid": os.getpid(), "start_ticks": "-1"}
         with mock.patch.object(stack.os, "kill") as send:
