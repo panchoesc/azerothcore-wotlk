@@ -7,7 +7,8 @@ Keep the next port on hold until that distinction is resolved and the remaining 
 
 ## Reproduce
 
-Use core `0ff6c5391f8a4f948ce6ce369c081b69885afc9d` and
+Use the core revision containing this report and the plan checker. The replay itself
+used core `0ff6c5391f8a4f948ce6ce369c081b69885afc9d` and
 [module `25a88a67`](https://github.com/panchoesc/mod-playerbots/commit/25a88a672d8170298ab74b6e9dbb1e5e70f1b30f).
 Keep the [original measurements](../016/report.md) and the local MySQL 8 schema available.
 Use the [stack setup](../../STACK.md) and its existing Release build with the module enabled.
