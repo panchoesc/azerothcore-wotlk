@@ -387,3 +387,9 @@ SELECT majorVersion, minorVersion, bugfixVersion, hotfixVersion, build, winCheck
 
 -- LOGIN_SEL_TOTP_SECRETS SYNCH
 SELECT id, totp_secret FROM account
+
+-- LOGIN_GUARD_SESSION_KEY ASYNC REQUIRE_ONE
+SELECT id FROM account WHERE id = ? AND session_key = ? FOR UPDATE
+
+-- LOGIN_GUARD_ONLINE ASYNC REQUIRE_ONE
+SELECT id FROM account WHERE id = ? AND online = ? FOR UPDATE

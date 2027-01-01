@@ -18,6 +18,7 @@
 #pragma once
 
 #include "DatabaseEnv.h"
+#include "MySQLConnection.h"
 #include <span>
 #include <string_view>
 
@@ -44,7 +45,9 @@ enum AdditionalLoginStatements : uint32
     LOGIN_SEL_LATEST_UPDATE,
     LOGIN_SEL_BUILD_INFO,
     LOGIN_SEL_TOTP_SECRETS,
-    LOGIN_STATEMENT_COUNT = 132
+    LOGIN_GUARD_SESSION_KEY = 132,
+    LOGIN_GUARD_ONLINE,
+    LOGIN_STATEMENT_COUNT
 };
 
 template<typename... Args>

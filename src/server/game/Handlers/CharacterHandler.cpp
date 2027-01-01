@@ -22,7 +22,9 @@
 #include "Battleground.h"
 #include "CalendarMgr.h"
 #include "CharacterCache.h"
+#include "AuthQueries.h"
 #include "CharacterPackets.h"
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "Common.h"
 #include "DatabaseEnv.h"
@@ -838,6 +840,30 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPacket& recvData)
     });
 }
 
+namespace
+{
+    // Called on the world thread. Headless login callers consume GetPlayer()
+    // immediately on return. Keep the player private until both commits finish.
+    bool ConfirmOnline(uint32 account, ObjectGuid guid)
+    {
+        auto login = LoginDatabase.BeginTransaction();
+        login->Append(LoginStatement(LOGIN_UPD_ACCOUNT_ONLINE, realm.Id.Realm, account));
+        login->Append(LoginStatement(LOGIN_GUARD_ONLINE, account, realm.Id.Realm));
+        if (!LoginDatabase.AsyncCommitTransaction(login).m_future.get())
+            return false;
+
+        if (sToCloud9Sidecar->ClusterModeEnabled())
+            return true;
+
+        auto transaction = CharacterDatabase.BeginTransaction();
+        auto* online = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_ONLINE);
+        online->SetData(0, guid.GetCounter());
+        transaction->Append(online);
+        transaction->Append(CharacterStatement(CHAR_GUARD_ONLINE, guid.GetCounter(), account));
+        return CharacterDatabase.AsyncCommitTransaction(transaction).m_future.get();
+    }
+}
+
 void WorldSession::HandlePlayerLoginFromDB(LoginQueryHolder const& holder)
 {
     m_playerLoading = true; // Set here for direct callers.
@@ -853,6 +879,15 @@ void WorldSession::HandlePlayerLoginFromDB(LoginQueryHolder const& holder)
         SetPlayer(nullptr);
         KickPlayer("WorldSession::HandlePlayerLogin Player::LoadFromDB failed"); // disconnect client, player no set to session and it will not deleted or saved at kick
         delete pCurrChar; // delete it manually
+        m_playerLoading = false;
+        return;
+    }
+
+    if (!ConfirmOnline(GetAccountId(), playerGuid))
+    {
+        SetPlayer(nullptr);
+        KickPlayer("Character login persistence failed");
+        delete pCurrChar;
         m_playerLoading = false;
         return;
     }
@@ -960,18 +995,6 @@ void WorldSession::HandlePlayerLoginFromDB(LoginQueryHolder const& holder)
     }
 
     pCurrChar->SendInitialPacketsAfterAddToMap();
-
-    if (!sToCloud9Sidecar->ClusterModeEnabled())
-    {
-        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_ONLINE);
-        stmt->SetData(0, pCurrChar->GetGUID().GetCounter());
-        CharacterDatabase.Execute(stmt);
-    }
-
-    LoginDatabasePreparedStatement* loginStmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_ACCOUNT_ONLINE);
-    loginStmt->SetData(0, realm.Id.Realm);
-    loginStmt->SetData(1, GetAccountId());
-    LoginDatabase.Execute(loginStmt);
 
     pCurrChar->SetInGameTime(GameTime::GetGameTimeMS().count());
 
@@ -1183,6 +1206,13 @@ void WorldSession::HandlePlayerLoginToCharInWorld(Player* pCurrChar)
 {
     ChatHandler chH = ChatHandler(this);
     m_playerLoading = true;
+
+    if (!ConfirmOnline(GetAccountId(), pCurrChar->GetGUID()))
+    {
+        m_playerLoading = false;
+        KickPlayer("Character reconnect persistence failed");
+        return;
+    }
 
     // Exit vehicle on reconnect - the client has fully reset so
     // the player can no longer control the vehicle. Without this

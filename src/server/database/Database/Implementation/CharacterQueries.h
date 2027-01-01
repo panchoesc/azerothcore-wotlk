@@ -146,6 +146,7 @@ enum AdditionalCharacterStatements : uint32
     CHAR_DEBIT_GUILD,
     CHAR_CREDIT_GUILD,
     CHAR_GUARD_GUILD_CAP,
+    CHAR_GUARD_ONLINE,
     CHAR_STATEMENT_COUNT
 };
 

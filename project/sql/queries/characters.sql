@@ -1839,3 +1839,6 @@ UPDATE guild SET BankMoney = BankMoney + ? WHERE guildid = ?
 
 -- CHAR_GUARD_GUILD_CAP ASYNC REQUIRE_ONE
 SELECT 1 FROM guild WHERE guildid = ? AND BankMoney <= ? FOR UPDATE
+
+-- CHAR_GUARD_ONLINE ASYNC REQUIRE_ONE
+SELECT guid FROM characters WHERE guid = ? AND account = ? AND online = 1 FOR UPDATE

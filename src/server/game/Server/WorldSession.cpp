@@ -160,7 +160,6 @@ WorldSession::WorldSession(uint32 id, std::string&& name, uint32 accountFlags, s
     {
         m_Address = sock->GetRemoteIpAddress().to_string();
         ResetTimeOutTime(false);
-        LoginDatabase.Execute(LoginStatement(LOGIN_UPD_ACCOUNT_ONLINE, 1, GetAccountId())); // One-time query
     }
     else
         m_Address = "headless";
