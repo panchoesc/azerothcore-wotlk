@@ -1860,3 +1860,6 @@ SELECT g.BankMoney, c.money, COALESCE(w.money, 0) FROM guild g JOIN characters c
 
 -- CHAR_SEL_AUCTION_OUTCOME SYNCH
 SELECT c.money, a.id, a.buyguid, a.lastbid, i.owner_guid FROM characters c LEFT JOIN auctionhouse a ON a.id = ? LEFT JOIN item_instance i ON i.guid = ? WHERE c.guid = ?
+
+-- CHAR_SEL_TRANSFER_BANK SYNCH
+SELECT ii.creatorGuid, ii.giftCreatorGuid, ii.count, ii.duration, ii.charges, ii.flags, ii.enchantments, ii.randomPropertyId, ii.durability, ii.playedTime, ii.text, g.guildid, b.TabId, b.SlotId, b.item_guid, ii.itemEntry, w.tab0, w.tab1, w.tab2, w.tab3, w.tab4, w.tab5 FROM guild g LEFT JOIN guild_bank_item b ON b.guildid = g.guildid LEFT JOIN item_instance ii ON ii.guid = b.item_guid LEFT JOIN guild_member_withdraw w ON w.guid = ? WHERE g.guildid = ?

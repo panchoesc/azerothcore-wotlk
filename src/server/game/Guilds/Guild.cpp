@@ -34,6 +34,7 @@
 #include "Opcodes.h"
 #include "Player.h"
 #include "../../../../project/game/GoldChange.h"
+#include "../../../../project/game/WorldTransfer.h"
 #include "RBAC.h"
 #include "ScriptMgr.h"
 #include "SocialMgr.h"
@@ -388,7 +389,7 @@ void Guild::BankTab::LoadFromDB(Field* fields)
     m_text = fields[4].Get<std::string>();
 }
 
-bool Guild::BankTab::LoadItemFromDB(Field* fields)
+bool Guild::BankTab::LoadItemFromDB(Field* fields, bool repair)
 {
     uint8 slotId = fields[13].Get<uint8>();
     ObjectGuid::LowType itemGuid = fields[14].Get<uint32>();
@@ -409,6 +410,11 @@ bool Guild::BankTab::LoadItemFromDB(Field* fields)
     Item* pItem = NewItemOrBag(proto);
     if (!pItem->LoadFromDB(itemGuid, ObjectGuid::Empty, fields, itemEntry))
     {
+        if (!repair)
+        {
+            delete pItem;
+            return false;
+        }
         LOG_ERROR("guild", "Item (GUID {}, id: {}) not found in item_instance, deleting from guild bank!", itemGuid, itemEntry);
 
         CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_NONEXISTENT_GUILD_BANK_ITEM);
@@ -436,7 +442,7 @@ void Guild::BankTab::Delete(CharacterDatabaseTransaction trans, bool removeItems
             if (removeItemsFromDB)
                 pItem->DeleteFromDB(trans);
             delete pItem;
-            pItem = nullptr;
+            m_items[slotId] = nullptr;
         }
 }
 
@@ -1745,7 +1751,6 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount)
             player->GetName(), session->GetAccountId(), amount, GetName(), GetId());
     }
 
-
     if (amount > 10 * GOLD)     // receiver_acc = Guild id, receiver_name = Guild name
         CharacterDatabase.Execute(
             CharacterStatement(CHAR_INS_MONEY_LOG,
@@ -2589,7 +2594,7 @@ bool Guild::_CommitBankMoney(Player* player, uint32 amount, GuildBankEventLogTyp
         auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_BANK_BALANCES, guid, m_id));
         if (!snapshot)
         {
-            player->GetSession()->KickPlayer("Cannot confirm bank balances");
+            player->GetSession()->RequireTransferReload();
             return false;
         }
 
@@ -2811,8 +2816,41 @@ inline void Guild::_RemoveItem(CharacterDatabaseTransaction trans, uint8 tabId, 
         pTab->SetItem(trans, slotId, nullptr);
 }
 
+bool Guild::_ReloadBankItems(Member& member)
+{
+    // This is an in-memory reload only. A partial read must never delete
+    // durable items or let the next transfer overwrite an unknown slot.
+    for (auto& tab : m_bankTabs)
+        tab.Delete(nullptr, false);
+
+    auto rows = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_TRANSFER_BANK, member.GetGUID().GetCounter(), m_id));
+    if (!rows)
+        return false;
+
+    do
+    {
+        auto* fields = rows->Fetch();
+        for (uint8 i = 0; i < GUILD_BANK_MAX_TABS; ++i)
+            member.m_bankWithdraw[i] = fields[16 + i].IsNull() ? 0 : fields[16 + i].Get<uint32>();
+
+        if (fields[14].IsNull())
+            continue;
+
+        BankTab* tab = GetBankTab(fields[12].Get<uint8>());
+        if (!tab || fields[15].IsNull() || !tab->LoadItemFromDB(fields, false))
+            return false;
+    } while (rows->NextRow());
+
+    return true;
+}
+
 void Guild::_MoveItems(MoveItemData* pSrc, MoveItemData* pDest, uint32 splitedAmount)
 {
+    Player* player = pSrc->GetPlayer();
+    Member* member = GetMember(player->GetGUID());
+    if (!_bankItemsAvailable || !member || player->GetSession()->NeedsTransferReload())
+        return;
+
     // 1. Initialize source item
     if (!pSrc->InitItem())
         return; // No source item
@@ -2828,6 +2866,9 @@ void Guild::_MoveItems(MoveItemData* pSrc, MoveItemData* pDest, uint32 splitedAm
     // 4. Check source withdraw rights
     if (!pSrc->HasWithdrawRights(pDest))
         return; // Player has no rights to withdraw items from source
+
+    if ((!pSrc->IsBank() || !pDest->IsBank()) && !Acore::WorldTransfer::Checkpoint(player))
+        return;
 
     // 5. Check split
     if (splitedAmount)
@@ -2861,7 +2902,8 @@ void Guild::_MoveItems(MoveItemData* pSrc, MoveItemData* pDest, uint32 splitedAm
         }
     }
     // 7. Send changes
-    _SendBankContentUpdate(pSrc, pDest);
+    if (_bankItemsAvailable && !player->GetSession()->NeedsTransferReload())
+        _SendBankContentUpdate(pSrc, pDest);
 }
 
 bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError, uint32 splitedAmount)
@@ -2884,6 +2926,7 @@ bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError
     if (swap)
         pSrc->LogAction(pDest);
 
+    auto history = m_bankEventLog;
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
     // 3. Log bank events
     pDest->LogBankEvent(trans, pSrc, pSrcItem->GetCount());
@@ -2904,7 +2947,22 @@ bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError
     if (swap)
         pSrc->StoreItem(trans, pDestItem);
 
-    CharacterDatabase.CommitTransaction(trans);
+    if (!CharacterDatabase.AsyncCommitTransaction(trans).m_future.get())
+    {
+        // A failed commit is terminal for this move. Returning false would
+        // retry the same pointers as a swap, even after a merge deleted them.
+        for (std::size_t i = 0; i < history.size(); ++i)
+        {
+            m_bankEventLog[i].m_log.swap(history[i].m_log);
+            m_bankEventLog[i].m_nextGUID = history[i].m_nextGUID;
+        }
+        Player* player = pSrc->GetPlayer();
+        Member* member = GetMember(player->GetGUID());
+        _bankItemsAvailable = member && _ReloadBankItems(*member);
+        if (!_bankItemsAvailable)
+            LOG_ERROR("guild", "Bank item moves disabled for guild {} pending reload", m_id);
+        player->GetSession()->RequireTransferReload();
+    }
     return true;
 }
 

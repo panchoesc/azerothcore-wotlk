@@ -503,7 +503,7 @@ private:
         std::list<Entry> const& GetGuildLog() const { return m_log; }
 
     private:
-        uint32 m_guildId;
+        uint32 m_guildId = 0;
         friend class Guild;
         std::list<Entry> m_log;
         uint32 const m_maxRecords;
@@ -566,7 +566,7 @@ private:
         }
 
         void LoadFromDB(Field* fields);
-        bool LoadItemFromDB(Field* fields);
+        bool LoadItemFromDB(Field* fields, bool repair = true);
         void Delete(CharacterDatabaseTransaction trans, bool removeItemsFromDB = false);
 
         void SetInfo(std::string_view name, std::string_view icon);
@@ -622,6 +622,7 @@ private:
         // Copy slots id from position vector
         void CopySlots(SlotIds& ids) const;
 
+        Player* GetPlayer() const { return m_pPlayer; }
         Item* GetItem(bool isCloned = false) const { return isCloned ? m_pClonedItem : m_pItem; }
         uint8 GetContainer() const { return m_container; }
         uint8 GetSlotId() const { return m_slotId; }
@@ -808,6 +809,8 @@ protected:
 
     std::vector<RankInfo> m_ranks;
     std::unordered_map<uint32, Member> m_members;
+    bool _ReloadBankItems(Member& member);
+    bool _bankItemsAvailable = true;
     std::vector<BankTab> m_bankTabs;
 
     // These are actually ordered lists. The first element is the oldest entry.
