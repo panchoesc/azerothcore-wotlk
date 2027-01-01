@@ -16,12 +16,10 @@
  */
 
 #include "LoginDatabase.h"
-#include "MySQLPreparedStatement.h"
 
 void LoginDatabaseConnection::DoPrepareStatements()
 {
-    if (!m_reconnecting)
-        m_stmts.resize(MAX_LOGINDATABASE_STATEMENTS);
+    m_stmts.resize(MAX_LOGINDATABASE_STATEMENTS);
 
     PrepareStatement(LOGIN_SEL_LOGONCHALLENGE,
         "SELECT a.id, a.username, a.locked, a.lock_country, a.last_ip, a.Flags, a.failed_logins, "

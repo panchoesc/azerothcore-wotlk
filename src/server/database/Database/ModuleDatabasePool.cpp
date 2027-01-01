@@ -17,19 +17,17 @@
 
 #include "ModuleDatabasePool.h"
 #include "AdhocStatement.h"
+#include "DatabaseEngine.h"
 #include "Errors.h"
 #include "Log.h"
 #include "MySQLConnection.h"
-#include "MySQLPreparedStatement.h"
 #include "PCQueue.h"
 #include "QueryCallback.h"
 #include "QueryHolder.h"
 #include "QueryResult.h"
 #include "SQLOperation.h"
 #include "Transaction.h"
-#include <errmsg.h>
 #include <limits>
-#include <mysqld_error.h>
 #include <string>
 #include <thread>
 
@@ -64,9 +62,11 @@ void ModuleDatabasePool::SetConnectionInfo(std::string_view infoString, uint8 sy
     SetConnectionInfo(infoString, 0, synchThreads);
 }
 
-void ModuleDatabasePool::SetConnectionInfo(std::string_view infoString, uint8 asyncThreads, uint8 synchThreads)
+void ModuleDatabasePool::SetConnectionInfo(std::string_view infoString, uint8 asyncThreads, uint8 synchThreads,
+        std::string_view engine)
 {
     _connectionInfo = MySQLConnectionInfo(infoString);
+    _connectionInfo.engine = engine;
     _asyncThreads = asyncThreads;
     _synchThreads = synchThreads;
 }
@@ -83,7 +83,7 @@ uint32 ModuleDatabasePool::Open()
     {
         LOG_ERROR("sql.driver", "ModuleDatabasePool: database `{}` was configured with 0 synchronous connections, "
             "at least one is required.", _connectionInfo.database);
-        return CR_UNKNOWN_ERROR;
+        return DatabaseEngine::UnknownError();
     }
 
     LOG_INFO("sql.driver", "Opening DatabasePool '{}'. Asynchronous connections: {}, synchronous connections: {}.",
@@ -133,7 +133,7 @@ uint32 ModuleDatabasePool::OpenConnections(InternalIndex type, uint8 numConnecti
 
             _queue->Cancel();
             _connections[type].clear();
-            return CR_UNKNOWN_ERROR;
+            return DatabaseEngine::UnknownError();
         }
 
         if (type == IDX_ASYNC && conn->m_queue != _queue.get())
@@ -144,7 +144,7 @@ uint32 ModuleDatabasePool::OpenConnections(InternalIndex type, uint8 numConnecti
 
             _queue->Cancel();
             _connections[type].clear();
-            return CR_UNKNOWN_ERROR;
+            return DatabaseEngine::UnknownError();
         }
 
         uint32 result = conn->Open();
@@ -190,14 +190,12 @@ bool ModuleDatabasePool::PrepareStatements()
                 if (_preparedStatementSize[i] > 0)
                     continue;
 
-                if (MySQLPreparedStatement* stmt = conn->m_stmts[i].get())
+                if (auto paramCount = conn->m_stmts[i])
                 {
-                    uint32 const paramCount = stmt->GetParameterCount();
-
                     // Only uint8 indices are supported.
-                    ASSERT(paramCount < std::numeric_limits<uint8>::max());
+                    ASSERT(*paramCount < std::numeric_limits<uint8>::max());
 
-                    _preparedStatementSize[i] = static_cast<uint8>(paramCount);
+                    _preparedStatementSize[i] = static_cast<uint8>(*paramCount);
                 }
             }
         }
@@ -476,7 +474,7 @@ bool ModuleDatabasePool::TryDirectCommitTransaction(std::shared_ptr<TransactionB
     bool committed = false;
 
     //! Handle MySQL Errno 1213 without extending deadlock to the core itself
-    if (errorCode == ER_LOCK_DEADLOCK)
+    if (DatabaseEngine::Deadlock(errorCode))
     {
         uint8 constexpr loopBreaker = 5;
         for (uint8 i = 0; i < loopBreaker; ++i)

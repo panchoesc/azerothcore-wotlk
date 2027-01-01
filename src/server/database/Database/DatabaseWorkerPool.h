@@ -26,18 +26,6 @@
 
 /** @file DatabaseWorkerPool.h */
 
-/**
-* @def MIN_MYSQL_CLIENT_VERSION
-* The minimum MySQL Client Version
-*/
-#define MIN_MYSQL_CLIENT_VERSION 80000u
-
-/**
-* @def MIN_MYSQL_SERVER_VERSION
-* The minimum MySQL Server Version
-*/
-#define MIN_MYSQL_SERVER_VERSION "8.0.0"
-
 template <typename T>
 class ProducerConsumerQueue;
 
@@ -60,7 +48,8 @@ public:
     DatabaseWorkerPool();
     ~DatabaseWorkerPool();
 
-    void SetConnectionInfo(std::string_view infoString, uint8 const asyncThreads, uint8 const synchThreads);
+    void SetConnectionInfo(std::string_view infoString, uint8 const asyncThreads, uint8 const synchThreads,
+        std::string_view engine = "mysql");
 
     uint32 Open();
     void Close();

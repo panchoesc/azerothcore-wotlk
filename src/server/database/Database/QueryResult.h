@@ -21,6 +21,7 @@
 #include "DatabaseEnvFwd.h"
 #include "Define.h"
 #include "Field.h"
+#include <optional>
 #include <tuple>
 #include <vector>
 
@@ -45,10 +46,18 @@ private:
     pointer _ptr;
 };
 
+// Owned, row-major values for drivers returning text and binary columns.
+struct BufferedRows
+{
+    std::vector<QueryResultFieldMetadata> Columns;
+    std::vector<std::optional<std::string>> Values;
+};
+
 class AC_DATABASE_API ResultSet
 {
 public:
     ResultSet(MySQLResult* result, MySQLField* fields, uint64 rowCount, uint32 fieldCount);
+    explicit ResultSet(BufferedRows rows);
     ~ResultSet();
 
     bool NextRow();
@@ -88,6 +97,8 @@ private:
     void CleanUp();
     void AssertRows(std::size_t sizeRows);
 
+    std::unique_ptr<BufferedRows> _buffer;
+    std::size_t _offset = 0;
     MySQLResult* _result;
     MySQLField* _fields;
 
@@ -99,6 +110,7 @@ class AC_DATABASE_API PreparedResultSet
 {
 public:
     PreparedResultSet(MySQLStmt* stmt, MySQLResult* result, uint64 rowCount, uint32 fieldCount);
+    explicit PreparedResultSet(BufferedRows rows);
     ~PreparedResultSet();
 
     bool NextRow();
@@ -135,6 +147,7 @@ protected:
     uint32 m_fieldCount;
 
 private:
+    std::unique_ptr<BufferedRows> _buffer;
     MySQLBind* m_rBind;
     MySQLStmt* m_stmt;
     MySQLResult* m_metadataResult;    ///< Field metadata, returned by mysql_stmt_result_metadata

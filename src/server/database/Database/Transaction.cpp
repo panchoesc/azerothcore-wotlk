@@ -16,12 +16,12 @@
  */
 
 #include "Transaction.h"
+#include "DatabaseEngine.h"
 #include "Errors.h"
 #include "Log.h"
 #include "MySQLConnection.h"
 #include "PreparedStatement.h"
 #include "Timer.h"
-#include <mysqld_error.h>
 #include <sstream>
 #include <thread>
 
@@ -100,7 +100,7 @@ bool TransactionTask::Execute()
     if (!errorCode)
         return true;
 
-    if (errorCode == ER_LOCK_DEADLOCK)
+    if (DatabaseEngine::Deadlock(errorCode))
     {
         std::ostringstream threadIdStream;
         threadIdStream << std::this_thread::get_id();
@@ -147,7 +147,7 @@ bool TransactionWithResultTask::Execute()
         return true;
     }
 
-    if (errorCode == ER_LOCK_DEADLOCK)
+    if (DatabaseEngine::Deadlock(errorCode))
     {
         std::ostringstream threadIdStream;
         threadIdStream << std::this_thread::get_id();

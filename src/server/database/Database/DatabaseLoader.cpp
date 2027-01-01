@@ -18,13 +18,12 @@
 #include "DatabaseLoader.h"
 #include "Config.h"
 #include "DBUpdater.h"
+#include "DatabaseEngine.h"
 #include "DatabaseEnv.h"
 #include "Duration.h"
 #include "Log.h"
-#include <errmsg.h>
-#include <mysqld_error.h>
-#include <thread>
 #include <string_view>
+#include <thread>
 namespace
 {
     std::string const EMPTY_DATABASE_INFO;
@@ -52,10 +51,14 @@ DatabaseLoader::DatabaseLoader(std::string const& logger, uint32 const defaultUp
 template <class T>
 DatabaseLoader& DatabaseLoader::AddDatabase(DatabaseWorkerPool<T>& pool, std::string const& name)
 {
+    auto const engine = sConfigMgr->GetOption<std::string>(name + "Database.Engine", "mysql", false);
     bool const updatesEnabledForThis = DBUpdater<T>::IsEnabled(_updateFlags);
 
-    _open.push([this, name, updatesEnabledForThis, &pool]() -> bool
+    _open.push([this, name, engine, updatesEnabledForThis, &pool]() -> bool
     {
+        if (!DatabaseEngine::Validate(name, engine))
+            return false;
+
         std::string const& defaultDatabaseInfo = GetDefaultDatabaseInfo(name);
         std::string const dbString = sConfigMgr->GetOption<std::string>(name + "DatabaseInfo", defaultDatabaseInfo);
         if (dbString.empty())
@@ -74,12 +77,12 @@ DatabaseLoader& DatabaseLoader::AddDatabase(DatabaseWorkerPool<T>& pool, std::st
 
         uint8 const synchThreads = sConfigMgr->GetOption<uint8>(name + "Database.SynchThreads", 1);
 
-        pool.SetConnectionInfo(dbString, asyncThreads, synchThreads);
+        pool.SetConnectionInfo(dbString, asyncThreads, synchThreads, engine);
 
         if (uint32 error = pool.Open())
         {
             // Try reconnect
-            if (error == CR_CONNECTION_ERROR)
+            if (DatabaseEngine::ConnectionFailed(error))
             {
                 uint8 const attempts = sConfigMgr->GetOption<uint8>("Database.Reconnect.Attempts", 20);
                 Seconds reconnectSeconds = Seconds(sConfigMgr->GetOption<uint8>("Database.Reconnect.Seconds", 15));
@@ -91,7 +94,7 @@ DatabaseLoader& DatabaseLoader::AddDatabase(DatabaseWorkerPool<T>& pool, std::st
                     std::this_thread::sleep_for(reconnectSeconds);
                     error = pool.Open();
 
-                    if (error == CR_CONNECTION_ERROR)
+                    if (DatabaseEngine::ConnectionFailed(error))
                     {
                         reconnectCount++;
                     }
@@ -103,7 +106,7 @@ DatabaseLoader& DatabaseLoader::AddDatabase(DatabaseWorkerPool<T>& pool, std::st
             }
 
             // Database does not exist
-            if ((error == ER_BAD_DB_ERROR) && updatesEnabledForThis && _autoSetup)
+            if ((DatabaseEngine::MissingDatabase(error)) && updatesEnabledForThis && _autoSetup)
             {
                 // Try to create the database and connect again if auto setup is enabled
                 if (DBUpdater<T>::Create(pool) && (!pool.Open()))
@@ -115,7 +118,7 @@ DatabaseLoader& DatabaseLoader::AddDatabase(DatabaseWorkerPool<T>& pool, std::st
             // If the error wasn't handled quit
             if (error)
             {
-                LOG_ERROR(_logger, "DatabasePool {} NOT opened. There were errors opening the MySQL connections. "
+                LOG_ERROR(_logger, "DatabasePool {} NOT opened. There were errors opening the database connections. "
                           "Check your log file for specific errors", name);
 
                 return false;
