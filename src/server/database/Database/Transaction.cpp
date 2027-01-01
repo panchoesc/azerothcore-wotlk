@@ -17,13 +17,12 @@
 
 #include "Transaction.h"
 #include "DatabaseEngine.h"
+#include "../../../../project/database/TransactionRetry.h"
 #include "Errors.h"
 #include "Log.h"
 #include "MySQLConnection.h"
 #include "PreparedStatement.h"
 #include "Timer.h"
-#include <sstream>
-#include <thread>
 
 std::mutex TransactionTask::_deadlockLock;
 
@@ -102,24 +101,15 @@ bool TransactionTask::Execute()
 
     if (DatabaseEngine::Deadlock(errorCode))
     {
-        std::ostringstream threadIdStream;
-        threadIdStream << std::this_thread::get_id();
-        std::string threadId = threadIdStream.str();
+        std::lock_guard<std::mutex> lock(_deadlockLock);
+        auto const start = GetTimeMS();
+        errorCode = Acore::RetryTransaction(errorCode, DatabaseEngine::Deadlock,
+            [start] { return GetMSTimeDiffToNow(start) <= DEADLOCK_MAX_RETRY_TIME_MS; },
+            [this] { return TryExecute(); });
+        if (!errorCode)
+            return true;
 
-        {
-            // Make sure only 1 async thread retries a transaction so they don't keep dead-locking each other
-            std::lock_guard<std::mutex> lock(_deadlockLock);
-
-            for (Milliseconds loopDuration{}, startMSTime = GetTimeMS(); loopDuration <= DEADLOCK_MAX_RETRY_TIME_MS; loopDuration = GetMSTimeDiffToNow(startMSTime))
-            {
-                if (!TryExecute())
-                    return true;
-
-                LOG_WARN("sql.sql", "Deadlocked SQL Transaction, retrying. Loop timer: {} ms, Thread Id: {}", loopDuration.count(), threadId);
-            }
-        }
-
-        LOG_ERROR("sql.sql", "Fatal deadlocked SQL Transaction, it will not be retried anymore. Thread Id: {}", threadId);
+        LOG_ERROR("sql.sql", "Transaction retry stopped with error {}", errorCode);
     }
 
     // Clean up now.
@@ -140,43 +130,9 @@ void TransactionTask::CleanupOnFailure()
 
 bool TransactionWithResultTask::Execute()
 {
-    int errorCode = TryExecute();
-    if (!errorCode)
-    {
-        m_result.set_value(true);
-        return true;
-    }
-
-    if (DatabaseEngine::Deadlock(errorCode))
-    {
-        std::ostringstream threadIdStream;
-        threadIdStream << std::this_thread::get_id();
-        std::string threadId = threadIdStream.str();
-
-        {
-            // Make sure only 1 async thread retries a transaction so they don't keep dead-locking each other
-            std::lock_guard<std::mutex> lock(_deadlockLock);
-
-            for (Milliseconds loopDuration{}, startMSTime = GetTimeMS(); loopDuration <= DEADLOCK_MAX_RETRY_TIME_MS; loopDuration = GetMSTimeDiffToNow(startMSTime))
-            {
-                if (!TryExecute())
-                {
-                    m_result.set_value(true);
-                    return true;
-                }
-
-                LOG_WARN("sql.sql", "Deadlocked SQL Transaction, retrying. Loop timer: {} ms, Thread Id: {}", loopDuration.count(), threadId);
-            }
-        }
-
-        LOG_ERROR("sql.sql", "Fatal deadlocked SQL Transaction, it will not be retried anymore. Thread Id: {}", threadId);
-    }
-
-    // Clean up now.
-    CleanupOnFailure();
-    m_result.set_value(false);
-
-    return false;
+    bool const success = TransactionTask::Execute();
+    m_result.set_value(success);
+    return success;
 }
 
 bool TransactionCallback::InvokeIfReady()

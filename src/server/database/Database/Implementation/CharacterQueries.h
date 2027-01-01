@@ -208,6 +208,7 @@ enum AdditionalCharacterStatements : uint32
     CHAR_GUARD_ITEM,
     CHAR_DEBIT_GUILD,
     CHAR_CREDIT_GUILD,
+    CHAR_GUARD_GUILD_CAP,
     CHAR_STATEMENT_COUNT
 };
 

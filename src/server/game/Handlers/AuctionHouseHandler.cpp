@@ -547,6 +547,7 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
 
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
 
+    AuctionEntry receipt{};
     trans->Append(CharacterStatement(CHAR_GUARD_AUCTION, auction->Id, auction->bidder.GetCounter(), auction->bid));
     if (price < auction->buyout || auction->buyout == 0)
     {
@@ -577,7 +578,8 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
         stmt->SetData(2, auction->Id);
         trans->Append(stmt);
 
-        SendAuctionCommandResult(auction, AUCTION_PLACE_BID, ERR_AUCTION_OK);
+        receipt.Id = auction->Id;
+        receipt.bid = auction->bid;
 
         if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
         {
@@ -611,7 +613,8 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
         sAuctionMgr->SendAuctionWonMail(auction, trans);
         sScriptMgr->OnAuctionSuccessful(auctionHouse, auction);
 
-        SendAuctionCommandResult(auction, AUCTION_PLACE_BID, ERR_AUCTION_OK);
+        receipt.Id = auction->Id;
+        receipt.bid = auction->bid;
 
         if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
         {
@@ -630,7 +633,11 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
         auctionHouse->RemoveAuction(auction);
     }
     player->SaveInventoryAndGoldToDB(trans);
-    CharacterDatabase.CommitTransaction(trans);
+    AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete([this, guid = player->GetGUID(), receipt](bool committed)
+    {
+        if (GetPlayer() && GetPlayer()->GetGUID() == guid)
+            SendAuctionCommandResult(&receipt, AUCTION_PLACE_BID, committed ? ERR_AUCTION_OK : ERR_AUCTION_DATABASE_ERROR);
+    });
 }
 
 //this void is called when auction_owner cancels his auction

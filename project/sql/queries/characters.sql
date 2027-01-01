@@ -2025,3 +2025,6 @@ UPDATE guild SET BankMoney = BankMoney - ? WHERE guildid = ?
 
 -- CHAR_CREDIT_GUILD ASYNC
 UPDATE guild SET BankMoney = BankMoney + ? WHERE guildid = ?
+
+-- CHAR_GUARD_GUILD_CAP ASYNC
+SELECT 1 AS ac_required FROM guild WHERE guildid = ? AND BankMoney <= ? FOR UPDATE

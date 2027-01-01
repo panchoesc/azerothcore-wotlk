@@ -76,9 +76,6 @@ def callers(extra):
                 arg = match[1].split(")", 1)[0]
                 if '"' in arg or re.search(r'\b(?:str|c_str|StringFormat)\(', arg):
                     raise ValueError(f"Inline database call in {path}: {match[0][:100]}")
-    # The full-snapshot adapter writes unchanged stacks as well as dirty ones.
-    if '("GUARD_ITEM",' in (ROOT / "project/character_faults.py").read_text():
-        used.add("CHAR_GUARD_ITEM")
     if unused := extra.keys() - used:
         raise ValueError(f"Unused character statements: {sorted(unused)}")
     print(f"{len(extra)} additional named statements. No inline calls or transaction literals in core or module.")

@@ -356,6 +356,39 @@ def interruptions(server):
 
 
 
+def guild_preconditions(server):
+    """Every invalid guard must also undo the write preceding it."""
+    cap = 0x7FFFFFFFFFFFF
+    start = fixture()
+    start["guild"][0][1] = cap - 400
+    server.reset(start)
+    probes = [
+        ("over-cap", ("GUARD_GUILD_CAP", 1, cap - 401)),
+        ("insufficient", ("GUARD_GUILD_FUNDS", 1, cap - 399)),
+        ("missing", ("GUARD_GUILD_CAP", 2, cap)),
+        ("wrong-slot", ("GUARD_GUILD_SLOT", 1, 0, 1, 502)),
+        ("wrong-owner", ("GUARD_ITEM", 502, 1, 7)),
+        ("wrong-size", ("GUARD_ITEM", 502, 0, 8)),
+    ]
+    evidence = {}
+    with Probe(server) as worker:
+        for name, precondition in probes:
+            worker.send([("UDP_CHAR_MONEY_ACCUMULATIVE", -1, 1), precondition, ("CREDIT_GUILD", 1, 1)])
+            result = worker.result()
+            require(not result["worker_success"] and result["trace"][-1][0] == "rollback", name)
+            reconcile(start, reload_rows(server.db))
+            evidence[name] = result
+        worker.send([("GUARD_GUILD_CAP", 1, cap - 400), ("CREDIT_GUILD", 400, 1),
+                     ("UDP_CHAR_MONEY_ACCUMULATIVE", -400, 1),
+                     ("GUARD_GUILD_SLOT", 1, 0, 0, 502), ("GUARD_ITEM", 502, 0, 7)])
+        evidence["exact-cap"] = worker.result()
+        require(evidence["exact-cap"]["worker_success"], "Valid deposit rejected")
+        start["guild"][0][1] = cap
+        start["characters"][0][5] -= 400
+        reconcile(start, reload_rows(server.db))
+    return evidence
+
+
 def competing_actions(server, *, guarded=True):
     """Force both orderings of stale submissions. The adapter bypasses gameplay preconditions."""
     trace = list(actions())
@@ -473,9 +506,10 @@ def main():
     args = parser.parse_args()
     if args.concurrency_only:
         with sandbox() as server:
+            bank = guild_preconditions(server)
             guarded = competing_actions(server)
             control = competing_actions(server, guarded=False)
-        args.output.write_text(json.dumps(dict(seed=SEED, control=control, guarded=guarded), indent=2) + "\n")
+        args.output.write_text(json.dumps(dict(seed=SEED, control=control, guarded=guarded, bank=bank), indent=2) + "\n")
         if any(not row["safe"] for row in guarded):
             raise SystemExit("Concurrency check failed")
         return
@@ -486,6 +520,7 @@ def main():
         for name, run in [("interruptions", interruptions), ("cleanups", cleanups), ("faults", faults),
                           ("transactions", transactions), ("additional", lambda db: transactions(db, extra_actions)),
                           ("corruptions", corruptions), ("deadlock", deadlock),
+                          ("bank", guild_preconditions),
                           ("unguarded_controls", lambda db: competing_actions(db, guarded=False)),
                           ("races", competing_actions)]:
             report[name] = run(server)

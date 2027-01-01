@@ -629,9 +629,12 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
 
         player->SaveInventoryAndGoldToDB(trans);
         player->_SaveMail(trans);
-        CharacterDatabase.CommitTransaction(trans);
-
-        player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_OK, 0, itemLowGuid, count);
+        AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete(
+            [this, guid = player->GetGUID(), mailId, itemLowGuid, count](bool committed)
+        {
+            if (GetPlayer() && GetPlayer()->GetGUID() == guid)
+                GetPlayer()->SendMailResult(mailId, MAIL_ITEM_TAKEN, committed ? MAIL_OK : MAIL_ERR_INTERNAL_ERROR, 0, itemLowGuid, count);
+        });
 
         sScriptMgr->OnPlayerAfterTakeItemFromMail(player, stored, count);
     }
@@ -675,14 +678,16 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
     m->state = MAIL_STATE_CHANGED;
     player->m_mailsUpdated = true;
 
-    player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_OK);
-
     // save money and mail to prevent cheating
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
     trans->Append(CharacterStatement(CHAR_GUARD_MAIL_MONEY, mailId, player->GetGUID().GetCounter(), taken));
     player->SaveGoldToDB(trans);
     player->_SaveMail(trans);
-    CharacterDatabase.CommitTransaction(trans);
+    AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete([this, guid = player->GetGUID(), mailId](bool committed)
+    {
+        if (GetPlayer() && GetPlayer()->GetGUID() == guid)
+            GetPlayer()->SendMailResult(mailId, MAIL_MONEY_TAKEN, committed ? MAIL_OK : MAIL_ERR_INTERNAL_ERROR);
+    });
 }
 
 //called when player lists his received mails

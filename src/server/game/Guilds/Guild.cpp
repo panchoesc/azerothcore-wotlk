@@ -857,6 +857,8 @@ void Guild::BankMoveItemData::RemoveItem(CharacterDatabaseTransaction trans, Mov
     ASSERT(m_pItem);
     if (splitedAmount)
     {
+        trans->Append(CharacterStatement(CHAR_GUARD_GUILD_SLOT, m_pGuild->GetId(), m_container, m_slotId, m_pItem->GetGUID().GetCounter()));
+        trans->Append(CharacterStatement(CHAR_GUARD_ITEM, m_pItem->GetGUID().GetCounter(), m_pItem->GetOwnerGUID().GetCounter(), m_pItem->GetCount()));
         m_pItem->SetCount(m_pItem->GetCount() - splitedAmount);
         m_pItem->FSetState(ITEM_CHANGED);
         m_pItem->SaveToDB(trans);
@@ -924,6 +926,8 @@ Item* Guild::BankMoveItemData::_StoreItem(CharacterDatabaseTransaction trans, Ba
     uint32 count = pos.count;
     if (Item* pItemDest = pTab->GetItem(slotId))
     {
+        trans->Append(CharacterStatement(CHAR_GUARD_GUILD_SLOT, m_pGuild->GetId(), m_container, slotId, pItemDest->GetGUID().GetCounter()));
+        trans->Append(CharacterStatement(CHAR_GUARD_ITEM, pItemDest->GetGUID().GetCounter(), pItemDest->GetOwnerGUID().GetCounter(), pItemDest->GetCount()));
         pItemDest->SetCount(pItemDest->GetCount() + count);
         pItemDest->FSetState(ITEM_CHANGED);
         pItemDest->SaveToDB(trans);
@@ -1738,7 +1742,15 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount)
     player->SaveGoldToDB(trans);
     _LogBankEvent(trans, GUILD_BANK_LOG_DEPOSIT_MONEY, uint8(0), player->GetGUID(), amount);
 
-    CharacterDatabase.CommitTransaction(trans);
+    session->AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete([id = GetId()](bool committed)
+    {
+        if (committed)
+            if (Guild* guild = sGuildMgr->GetGuildById(id))
+            {
+                std::string aux = Acore::Impl::ByteArrayToHexStr(reinterpret_cast<uint8*>(&guild->m_bankMoney), 8, true);
+                guild->_BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());
+            }
+    });
 
     if (session->HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
     {
@@ -1746,8 +1758,6 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount)
             player->GetName(), session->GetAccountId(), amount, GetName(), GetId());
     }
 
-    std::string aux = Acore::Impl::ByteArrayToHexStr(reinterpret_cast<uint8*>(&m_bankMoney), 8, true);
-    _BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());
 
     if (amount > 10 * GOLD)     // receiver_acc = Guild id, receiver_name = Guild name
         CharacterDatabase.Execute(
@@ -1806,7 +1816,15 @@ bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool
 
     // Log guild bank event
     _LogBankEvent(trans, repair ? GUILD_BANK_LOG_REPAIR_MONEY : GUILD_BANK_LOG_WITHDRAW_MONEY, uint8(0), player->GetGUID(), amount);
-    CharacterDatabase.CommitTransaction(trans);
+    session->AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete([id = GetId()](bool committed)
+    {
+        if (committed)
+            if (Guild* guild = sGuildMgr->GetGuildById(id))
+            {
+                std::string aux = Acore::Impl::ByteArrayToHexStr(reinterpret_cast<uint8*>(&guild->m_bankMoney), 8, true);
+                guild->_BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());
+            }
+    });
 
     if (session->HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
     {
@@ -1822,8 +1840,6 @@ bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool
                     "(guild, members: {}, new amount: {}, leader guid low: {}, withdrawer level: {})",
                     GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel()), 4));
 
-    std::string aux = Acore::Impl::ByteArrayToHexStr(reinterpret_cast<uint8*>(&m_bankMoney), 8, true);
-    _BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());
     return true;
 }
 
@@ -2581,7 +2597,9 @@ bool Guild::_ModifyBankMoney(CharacterDatabaseTransaction trans, uint64 amount, 
         m_bankMoney -= amount;
     }
 
-    if (!add)
+    if (add)
+        trans->Append(CharacterStatement(CHAR_GUARD_GUILD_CAP, m_id, GUILD_BANK_MONEY_LIMIT - amount));
+    else
         trans->Append(CharacterStatement(CHAR_GUARD_GUILD_FUNDS, m_id, amount));
     trans->Append(CharacterStatement(add ? CHAR_CREDIT_GUILD : CHAR_DEBIT_GUILD, amount, m_id));
     return true;

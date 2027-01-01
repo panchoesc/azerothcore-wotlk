@@ -716,7 +716,17 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
             CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
             _player->SaveInventoryAndGoldToDB(trans);
             trader->SaveInventoryAndGoldToDB(trans);
-            CharacterDatabase.CommitTransaction(trans);
+            AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete(
+                [this, guid = _player->GetGUID(), partner = trader->GetGUID()](bool committed)
+            {
+                TradeStatusInfo result;
+                result.Status = committed ? TRADE_STATUS_TRADE_COMPLETE : TRADE_STATUS_TRADE_CANCELED;
+                if (Player* other = ObjectAccessor::FindConnectedPlayer(partner))
+                    other->GetSession()->SendTradeStatus(result);
+                if (GetPlayer() && GetPlayer()->GetGUID() == guid)
+                    SendTradeStatus(result);
+            });
+            return;
         }
 
         info.Status = TRADE_STATUS_TRADE_COMPLETE;
