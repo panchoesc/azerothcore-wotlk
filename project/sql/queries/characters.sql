@@ -1842,3 +1842,9 @@ SELECT 1 FROM guild WHERE guildid = ? AND BankMoney <= ? FOR UPDATE
 
 -- CHAR_GUARD_ONLINE ASYNC REQUIRE_ONE
 SELECT guid FROM characters WHERE guid = ? AND account = ? AND online = 1 FOR UPDATE
+
+-- CHAR_CLEAR_MAIL_MONEY ASYNC
+UPDATE mail SET money = 0 WHERE id = ? AND receiver = ?
+
+-- CHAR_SEL_MAIL_BALANCES SYNCH
+SELECT c.money, COALESCE(m.money, 0) FROM characters c LEFT JOIN mail m ON m.receiver = c.guid AND m.id = ? WHERE c.guid = ?

@@ -31,6 +31,7 @@
 #include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "Player.h"
+#include "../../../../project/game/GoldChange.h"
 #include "ScriptMgr.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -662,32 +663,48 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
     }
 
     uint32 const taken = m->money;
-    if (!taken || !player->ModifyMoney(taken, false))
+    auto next = taken && taken <= MAX_MONEY_AMOUNT ? Acore::GoldAfterChange(*player, taken, false) : std::nullopt;
+    if (!next)
     {
         player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_EQUIP_ERROR, EQUIP_ERR_TOO_MUCH_GOLD);
         return;
     }
 
-    if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
+    // This opcode runs on the world thread. Do not expose spendable gold, clear
+    // the attachment or flush unrelated dirty mail before the guarded commit.
+    auto const guid = player->GetGUID().GetCounter();
+    auto trans = CharacterDatabase.BeginTransaction();
+    trans->Append(CharacterStatement(CHAR_GUARD_MAIL_MONEY, mailId, guid, taken));
+    trans->Append(CharacterStatement(CHAR_CLEAR_MAIL_MONEY, mailId, guid));
+    auto* gold = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
+    gold->SetArguments(*next, guid);
+    trans->Append(gold);
+    auto result = CharacterDatabase.AsyncCommitTransaction(trans).m_future.get();
+    if (!result)
     {
-        LOG_GM(GetAccountId(), "GM {} (Account: {}) took mail money: {} from mailbox",
-            player->GetName(), GetAccountId(), m->money);
+        auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAIL_BALANCES, mailId, guid));
+        if (snapshot)
+        {
+            auto fields = snapshot->Fetch();
+            m->money = fields[1].Get<uint32>();
+            if (result.status == TransactionResult::Unknown)
+                player->SetMoney(fields[0].Get<uint32>());
+        }
+        else
+            KickPlayer("Cannot confirm mail balances");
+
+        player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_INTERNAL_ERROR);
+        return;
     }
 
     m->money = 0;
-    m->state = MAIL_STATE_CHANGED;
-    player->m_mailsUpdated = true;
-
-    // save money and mail to prevent cheating
-    CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-    trans->Append(CharacterStatement(CHAR_GUARD_MAIL_MONEY, mailId, player->GetGUID().GetCounter(), taken));
-    player->SaveGoldToDB(trans);
-    player->_SaveMail(trans);
-    AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete([this, guid = player->GetGUID(), mailId](bool committed)
+    player->SetMoney(*next);
+    if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
     {
-        if (GetPlayer() && GetPlayer()->GetGUID() == guid)
-            GetPlayer()->SendMailResult(mailId, MAIL_MONEY_TAKEN, committed ? MAIL_OK : MAIL_ERR_INTERNAL_ERROR);
-    });
+        LOG_GM(GetAccountId(), "GM {} (Account: {}) took mail money: {} from mailbox",
+            player->GetName(), GetAccountId(), taken);
+    }
+    player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_OK);
 }
 
 //called when player lists his received mails

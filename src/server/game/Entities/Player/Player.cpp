@@ -16,6 +16,7 @@
  */
 
 #include "Player.h"
+#include "../../../../../project/game/GoldChange.h"
 #include "AccountMgr.h"
 #include "AchievementMgr.h"
 #include "AreaDefines.h"
@@ -11579,33 +11580,11 @@ bool Player::ModifyMoney(int32 amount, bool sendError /*= true*/)
     if (!amount)
         return true;
 
-    sScriptMgr->OnPlayerMoneyChanged(this, amount);
+    auto next = Acore::GoldAfterChange(*this, amount, sendError);
+    if (!next)
+        return false;
 
-    if (amount < 0)
-        SetMoney (GetMoney() > uint32(-amount) ? GetMoney() + amount : 0);
-    else
-    {
-        // Trial account money cap (0 disables the cap)
-        if (uint32 trialMoneyCap = sWorld->getIntConfig(CONFIG_TRIAL_MONEY_CAP))
-        {
-            if (GetSession()->IsTrialAccount() && GetMoney() + uint32(amount) > trialMoneyCap)
-            {
-                if (sendError)
-                    SendEquipError(EQUIP_ERR_TOO_MUCH_GOLD, nullptr, nullptr);
-                return false;
-            }
-        }
-
-        if (GetMoney() < uint32(MAX_MONEY_AMOUNT - amount))
-            SetMoney(GetMoney() + amount);
-        else
-        {
-            if (sendError)
-                SendEquipError(EQUIP_ERR_TOO_MUCH_GOLD, nullptr, nullptr);
-            return false;
-        }
-    }
-
+    SetMoney(*next);
     return true;
 }
 
