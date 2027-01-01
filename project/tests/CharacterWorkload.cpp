@@ -87,6 +87,11 @@ namespace
                 counts << ' ' << (rows ? rows->GetRowCount() : 0);
             }
         }
+        else if (line.front() == 'D')
+        {
+            for (auto& query : batch)
+                CharacterDatabase.DirectExecute(query.release());
+        }
         else if (line.front() == 'T')
         {
             auto transaction = CharacterDatabase.BeginTransaction();
