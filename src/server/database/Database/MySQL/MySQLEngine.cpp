@@ -247,11 +247,15 @@ bool MySQLEngine::Execute(std::string_view sql)
         {
             uint32 lErrno = mysql_errno(m_Mysql);
 
-            LOG_INFO("sql.sql", "SQL: {}", sql);
-            LOG_ERROR("sql.sql", "[{}] {}", lErrno, mysql_error(m_Mysql));
+            LOG_ERROR("sql.sql", "MySQL execution failed with error {}", lErrno);
+            if (_HandleMySQLErrno(lErrno, mysql_error(m_Mysql)))
+            {
+                // A new connection can start a transaction. It cannot tell whether a write committed.
+                if (sql == "START TRANSACTION")
+                    return Execute(sql);
 
-            if (_HandleMySQLErrno(lErrno, mysql_error(m_Mysql)))  // If it returns true, an error was handled successfully (i.e. reconnection)
-                return Execute(sql);       // Try again
+                LOG_ERROR("sql.sql", "MySQL write outcome unknown. Statement will not be replayed.");
+            }
 
             return false;
         }
@@ -302,10 +306,12 @@ bool MySQLEngine::Execute(PreparedStatementBase* stmt)
     if (mysql_stmt_execute(msql_STMT))
     {
         uint32 lErrno = mysql_errno(m_Mysql);
-        LOG_ERROR("sql.sql", "SQL(p): {}\n [ERROR]: [{}] {}", m_mStmt->getQueryString(), lErrno, mysql_stmt_error(msql_STMT));
-
-        if (_HandleMySQLErrno(lErrno, mysql_stmt_error(msql_STMT)))  // If it returns true, an error was handled successfully (i.e. reconnection)
-            return Execute(stmt);       // Try again
+        LOG_ERROR("sql.sql", "MySQL statement {} failed with error {}", index, lErrno);
+        if (_HandleMySQLErrno(lErrno, mysql_stmt_error(msql_STMT)))
+        {
+            LOG_ERROR("sql.sql", "MySQL write outcome unknown. Statement {} will not be replayed.", index);
+            return false;
+        }
 
         // Reconnected inside a transaction: m_mStmt was replaced by the new connection's statements
         if (m_lostTransactionError)
@@ -540,8 +546,7 @@ int MySQLEngine::ExecuteTransactionAttempt(std::vector<SQLElementData> const& qu
 
     if (m_lostTransactionError)
     {
-        LOG_ERROR("sql.sql", "Lost the connection during COMMIT. The transaction may or may not have been written, "
-            "so it is not run again.");
+        LOG_ERROR("sql.sql", "MySQL COMMIT outcome unknown. Transaction will not be replayed.");
         return std::exchange(m_lostTransactionError, 0);
     }
 
@@ -657,6 +662,7 @@ bool MySQLEngine::_HandleMySQLErrno(uint32 errNo, char const* err, uint8 attempt
             }
             [[fallthrough]];
         }
+        case CR_CONNECTION_ERROR: // local socket unavailable
         case CR_CONN_HOST_ERROR:
         {
             LOG_INFO("sql.sql", "Attempting to reconnect to the MySQL server...");
@@ -707,7 +713,7 @@ bool MySQLEngine::_HandleMySQLErrno(uint32 errNo, char const* err, uint8 attempt
                 // It's possible this attempted reconnect throws 2006 at us.
                 // To prevent crazy recursive calls, sleep here.
                 std::this_thread::sleep_for(3s); // Sleep 3 seconds
-                return _HandleMySQLErrno(lErrno, mysql_error(m_Mysql), attempts); // Call self (recursive)
+                return _HandleMySQLErrno(lErrno, "MySQL reconnect failed", attempts);
             }
             [[fallthrough]];
         }

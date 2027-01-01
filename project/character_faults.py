@@ -1,0 +1,442 @@
+"""Exercise the MySQL character driver against a disposable, socket-only instance."""
+import argparse
+from contextlib import contextmanager
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import resource
+import shutil
+import signal
+import subprocess as sp
+import tempfile
+import time
+import uuid
+
+import character_workload as workload
+from character_ledger import SEED, actions, digest, fixture, mail, reconcile
+from character_workload import AC, encode, mysql, reload_rows, save, seed
+
+PROBE = AC / "build/src/server/database/character_faults"
+
+
+def require(ok, reason):
+    if not ok:
+        raise RuntimeError(reason)
+
+
+class Instance:
+    def __init__(self, directory):
+        self.directory = directory
+        self.db = "wow_workload_" + uuid.uuid4().hex
+        self.socket = directory / "fault.sock"
+        prefix = Path(shutil.which("mysqld")).resolve().parents[1]
+        self.server = ["mysqld", "--no-defaults", f"--basedir={prefix}",
+                       f"--datadir={directory}/data", f"--socket={self.socket}",
+                       f"--pid-file={directory}/pid", f"--log-error={directory}/mysql.log",
+                       "--secure-file-priv=NULL", f"--plugin-dir={prefix}/lib/mysql/plugin",
+                       f"--lc-messages-dir={prefix}/share/mysql", "--skip-networking", "--mysqlx=OFF",
+                       "--skip-log-bin", "--innodb-buffer-pool-size=64M"]
+        self.process = None
+
+    def start(self):
+        self.process = sp.Popen(self.server, cwd=self.directory)
+        for _ in range(600):
+            require(self.process.poll() is None, "Disposable MySQL could not start")
+            if self.socket.exists() and sp.run(["mysqladmin", *workload.CLIENT, "ping"],
+                                                stdout=sp.DEVNULL, stderr=sp.DEVNULL).returncode == 0:
+                require(mysql("SELECT @@datadir, @@socket") == [f"{self.directory}/data/\t{self.socket}"],
+                        "Unexpected instance")
+                return
+            time.sleep(.1)
+        raise TimeoutError("Disposable MySQL startup timed out")
+
+    def stop(self):
+        if self.process and self.process.poll() is None:
+            self.process.terminate()
+            self.process.wait(timeout=60)
+
+    def sql(self, text):
+        return mysql(text, self.db)
+
+    def reset(self, expected):
+        self.sql(";".join(f"DELETE FROM `{table}`" for table in expected) + ";DELETE FROM recovery_item")
+        seed(self.db, expected)
+
+
+@contextmanager
+def sandbox():
+    # Read schema only from the installed stack. All writes and shutdowns use our own process and socket.
+    schema = sp.check_output(["mysqldump", *workload.CLIENT, "--no-data", "--no-tablespaces",
+                              "--skip-lock-tables", "--skip-add-drop-table", "--set-gtid-purged=OFF",
+                              "acore_characters"], text=True, timeout=90)
+    with tempfile.TemporaryDirectory(dir=AC, prefix="mysql-fault-") as path:
+        server = Instance(Path(path))
+        original = workload.CLIENT
+        workload.CLIENT = ["--no-defaults", "--protocol=socket", "-S", str(server.socket), "-uroot"]
+        try:
+            sp.run(server.server + ["--initialize-insecure"], check=True, timeout=120)
+            server.start()
+            mysql(f"CREATE DATABASE {server.db} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+                  "CREATE USER 'acore'@'localhost' IDENTIFIED BY 'acore';"
+                  f"GRANT SELECT, INSERT, UPDATE, DELETE ON {server.db}.* TO 'acore'@'localhost'")
+            server.sql(schema)
+            yield server
+        finally:
+            server.stop()
+            workload.CLIENT = original
+
+
+class Probe:
+    def __init__(self, server, scenario="normal"):
+        self.unknown = False
+        self.events = []
+        self.process = sp.Popen([PROBE, server.db], cwd=server.directory, env=dict(os.environ, WOW_FAULT=scenario),
+                                stdin=sp.PIPE, stdout=sp.PIPE, stderr=sp.STDOUT, text=True, bufsize=1)
+        self.read("READY")
+
+    def read(self, marker):
+        for line in self.process.stdout:
+            if "outcome unknown" in line:
+                self.unknown = True
+            if line.startswith("TRACE "):
+                event, attempt, writes = line.split()[1:]
+                self.events.append([event, int(attempt), int(writes)])
+            if line.startswith(marker):
+                return line.strip()
+        raise RuntimeError(f"Probe exited before {marker}: {self.process.poll()}, {self.events[-4:]}")
+
+    def send(self, batch, mode="T"):
+        self.unknown = False
+        self.events = []
+        print(mode + ";".join(map(encode, batch)), file=self.process.stdin, flush=True)
+
+    def resume(self):
+        print("continue", file=self.process.stdin, flush=True)
+
+    def result(self):
+        ok = bool(int(self.read("RESULT ").split()[1]))
+        return dict(worker_success=ok, attempts=sum(e[0] in ("begin", "standalone") for e in self.events),
+                    unknown_logged=self.unknown, trace=self.events)
+
+    def close(self):
+        if self.process.poll() is None:
+            self.process.stdin.close()
+            self.process.wait(timeout=60)
+        self.process.stdout.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        if exc[0] and self.process.poll() is None:
+            self.process.kill()
+        self.close()
+
+
+def transactions(server):
+    before = fixture()
+    cases = []
+    duplicate = mail(1, 1, 4, 100)
+    trace = list(actions())
+    server.reset(before)
+    with Probe(server) as probe:
+        for action in trace:
+            batch = action.statements
+            if action.name == "character.save":
+                batch = save(action.after, 1, action.after["characters"][0][4])
+            for label, pos in [("first", 1), ("middle", max(1, len(batch) // 2)), ("last", len(batch)),
+                               ("success", None)]:
+                expected = before if pos else action.after
+                probe.send(batch[:pos] + [duplicate] + batch[pos:] if pos else batch)
+                result = probe.result()
+                actual = reload_rows(server.db)
+                reconcile(expected, actual)
+                require(result["worker_success"] == (pos is None), action.name)
+                if pos:
+                    require(["sql-error", result["trace"][0][1], pos + 1] in result["trace"] and result["trace"][-1][0] == "rollback",
+                            "Missing rollback")
+                cases.append(dict(action=action.name, injection=label, writes_before_error=pos,
+                                  expected=digest(expected), actual=digest(actual), **result))
+            before = action.after
+    server.stop()
+    server.start()
+    reconcile(before, reload_rows(server.db))
+    return cases
+
+
+def faults(server):
+    results = {}
+    batch = [("UDP_CHAR_MONEY_ACCUMULATIVE", 1, 1), ("UPD_XP_ACCUMULATIVE", 5, 1)]
+    for case, attempts, durable in [("disconnect", 2, True), ("exhaust", 3, False),
+                                    ("commit.absent", 1, False), ("commit.durable", 1, True),
+                                    ("write.absent", 1, False), ("write.durable", 1, True)]:
+        before = fixture()
+        server.reset(before)
+        standalone = case.startswith("write.")
+        expected = deepcopy(before)
+        if durable and not standalone:
+            expected["characters"][0][4:6] = [5, 100001]
+        with Probe(server, case) as probe:
+            if standalone:
+                probe.send([("INS_RECOVERY_ITEM", 1, 2589, 100, 1, 1, 0, 0, "", 0, 0)], "D")
+            else:
+                probe.send(batch)
+            result = probe.result()
+        actual = reload_rows(server.db)
+        copies = int(server.sql("SELECT COUNT(*) FROM recovery_item")[0])
+        require(any(e[0] in ("discarded-reply", "before-send", "precommit") for e in result["trace"]), case)
+        safe = (digest(actual) == digest(expected) and result["attempts"] == attempts and
+                copies == int(standalone and durable) and
+                result["unknown_logged"] == case.startswith(("commit.", "write.")) and
+                (standalone or result["worker_success"] == (case == "disconnect")))
+        results[case] = dict(expected=digest(expected), actual=digest(actual), expected_attempts=attempts,
+                             expected_copies=int(standalone and durable), copies=copies, safe=safe,
+                             outcome=("void" if standalone else "success" if result["worker_success"] else "failure"),
+                             **result)
+    return results
+
+
+
+def cleanups(server):
+    """Use the production statements on synthetic data. Compare exact ids and row multiplicity."""
+    import re
+
+    root = Path(__file__).resolve().parents[1]
+    bots = root / "modules/mod-playerbots/src"
+    factory = (bots / "Bot/Factory/RandomPlayerbotFactory.cpp").read_text()
+    size = int(re.search(r"CleanupBatchSize = (\d+);", factory)[1])
+    source = (bots / "Db/PlayerbotsDatabase.cpp").read_text()
+    catalog = (root / "project/sql/queries/characters.sql").read_text()
+    missing = re.search(r"-- CHAR_SEL_MISSING_BOT_OWNERS SYNCH\n([^\n]+)", catalog)[1]
+
+    def statement(name):
+        match = re.search(r"PrepareStatement\(PLAYERBOTS_" + name + r",(.*?), CONNECTION_SYNCH\);", source, re.S)
+        return "".join(re.findall(r'"([^"]+)"', match[1]))
+
+    def execute(sql, values):
+        require(sql.count("?") == 1, "Expected one array")
+        return server.sql("PREPARE job FROM '" + sql.replace("'", "''") + "';"
+                          f"SET @ids='{json.dumps(values)}'; EXECUTE job USING @ids")
+
+    results = []
+    for table, field, suffix in [("playerbots_guild_tasks", "owner", "TASK_OWNERS"),
+                                 ("playerbots_db_store", "guid", "STORE_OWNERS")]:
+        server.sql(f"CREATE TABLE {table}(id INT PRIMARY KEY, {field} INT UNSIGNED)")
+        for count in (0, size, size + 1, size * 3 + 9):
+            server.sql(f"DELETE FROM {table}; DELETE FROM characters")
+            ids = list(range(1, count + 1))
+            owners = ids + ids[::9]
+            live = ids[::3]
+            if owners:
+                server.sql(f"INSERT INTO {table} VALUES " + ",".join(f"({i},{v})" for i, v in enumerate(owners)))
+                server.sql("INSERT INTO characters(guid,account,name,taximask,innTriggerId,race,class) VALUES " +
+                           ",".join(f"({v},{v},'C{v}','',0,1,1)" for v in live))
+            # The account deletes complete before these two filters. All remaining owners are non-bots.
+            reference = server.sql(f"SELECT id FROM {table} WHERE {field} IN (SELECT guid FROM characters) ORDER BY id")
+            candidates = list(map(int, server.sql(statement("SEL_" + suffix))))
+            require(len(candidates) == count, "Unexpected distinct owner count")
+            for i in range(0, count, size):
+                orphans = list(map(int, execute(missing, candidates[i:i + size])))
+                if orphans:
+                    execute(statement("DEL_" + suffix), orphans)
+            survivors = server.sql(f"SELECT id FROM {table} ORDER BY id")
+            require(reference == survivors == [str(i) for i, owner in enumerate(owners) if owner in live], table)
+            results.append(dict(table=table, distinct=count, rows=len(owners), batch_size=size,
+                                survivor_ids=list(map(int, survivors)), exact_match=True))
+    return results
+
+
+def corruptions(server):
+    checks = {}
+    expected = fixture()
+    server.reset(expected)
+    for kind, query, repair in [
+        ("duplicate", "INSERT INTO mail_items VALUES(1,100,4)", "DELETE FROM mail_items WHERE item_guid=100"),
+        ("orphan", "DELETE FROM character_inventory WHERE item=100",
+         "INSERT INTO character_inventory(item,guid,bag,slot) VALUES(100,1,0,23)"),
+        ("owner", "UPDATE item_instance SET owner_guid=2 WHERE guid=100",
+         "UPDATE item_instance SET owner_guid=1 WHERE guid=100"),
+        ("offset", "UPDATE characters SET money=money+IF(guid=1,1,-1) WHERE guid IN (1,2)",
+         "UPDATE characters SET money=100000 WHERE guid IN (1,2)"),
+        ("stack", "UPDATE item_instance SET count=21 WHERE guid=100",
+         "UPDATE item_instance SET count=10 WHERE guid=100"),
+        ("character", "DELETE FROM characters WHERE guid=3", None)]:
+        server.sql(query)
+        try:
+            reconcile(expected, reload_rows(server.db))
+        except ValueError as error:
+            checks[kind] = str(error)
+        else:
+            raise ValueError("Undetected corruption " + kind)
+        if repair:
+            server.sql(repair)
+            reconcile(expected, reload_rows(server.db))
+    return checks
+
+
+def wait_for_lock(server):
+    for _ in range(100):
+        if server.sql("SELECT COUNT(*) FROM performance_schema.data_lock_waits") != ["0"]:
+            return
+        time.sleep(.05)
+    raise TimeoutError("No overlapping row lock observed")
+
+
+def deadlock(server):
+    expected = fixture()
+    server.reset(expected)
+    with Probe(server, "pause") as worker, Probe(server, "pause") as peer:
+        worker.send([("UDP_CHAR_MONEY_ACCUMULATIVE", 1, 1), ("UPD_XP_ACCUMULATIVE", 1, 2)])
+        peer.send([("UDP_CHAR_MONEY_ACCUMULATIVE", 1, 2), ("UPD_XP_ACCUMULATIVE", 1, 1)])
+        for client in (worker, peer):
+            client.read("TRACE paused")
+        worker.resume()
+        wait_for_lock(server)
+        peer.resume()
+        runs = [worker.result(), peer.result()]
+        require(sorted(row["attempts"] for row in runs) == [1, 2] and
+                all(row["worker_success"] for row in runs), "Expected exactly one deadlock retry")
+    for row in expected["characters"][:2]:
+        row[4] += 1
+        row[5] += 1
+    reconcile(expected, reload_rows(server.db))
+    return runs
+
+
+def interruptions(server):
+    batch = [("UDP_CHAR_MONEY_ACCUMULATIVE", 1, 1), ("UPD_XP_ACCUMULATIVE", 1, 1)]
+    results = {}
+    for mode in ("in_flight", "acknowledged", "short", "long"):
+        expected = fixture()
+        server.reset(expected)
+        with Probe(server, "pause") as worker:
+            worker.send(batch)
+            worker.read("TRACE paused")
+            if mode in ("short", "long"):
+                server.stop()
+                worker.resume()
+                if mode == "short":
+                    worker.read("TRACE sql-error")
+                    server.start()
+                    result = worker.result()
+                else:
+                    fatal = False
+                    reconnect_errors = 0
+                    for line in worker.process.stdout:
+                        if line.startswith("TRACE "):
+                            event, attempt, writes = line.split()[1:]
+                            worker.events.append([event, int(attempt), int(writes)])
+                        reconnect_errors += "Could not connect to MySQL database" in line
+                        fatal |= "Failed to reconnect to the MySQL server" in line
+                    result = dict(exit_code=worker.process.wait(timeout=45), trace=worker.events,
+                                  fatal_logged=fatal, failed_reconnects=reconnect_errors)
+                    server.start()
+            else:
+                if mode == "acknowledged":
+                    worker.resume()
+                    result = worker.result()
+                    require(result["worker_success"], "No acknowledgement")
+                else:
+                    result = dict(trace=worker.events)
+                worker.process.kill()
+                worker.process.wait(timeout=10)
+                server.stop()
+                server.start()
+        if mode in ("acknowledged", "short"):
+            expected["characters"][0][4:6] = [1, 100001]
+        actual = reload_rows(server.db)
+        results[mode] = dict(expected=digest(expected), actual=digest(actual), safe=(
+            digest(actual) == digest(expected) and (mode != "short" or result["attempts"] == 2) and
+            (mode != "long" or (result["exit_code"] == -signal.SIGABRT and result["fatal_logged"]
+                                 and result["failed_reconnects"] == 5))), **result)
+    return results
+
+
+
+def competing_actions(server):
+    """Force both orderings of stale submissions. The adapter bypasses gameplay preconditions."""
+    trace = list(actions())
+    steps = {a.name: a for a in trace}
+    before = {a.name: previous for a, previous in zip(trace, [fixture()] + [a.after for a in trace])}
+
+    def cases():
+        for name in ("mail.collect", "bank.withdraw", "auction.settle"):
+            act = steps[name]
+            yield name, before[name], act.statements, act.statements, act.after, True
+
+        # Simultaneous withdrawals of the same amount by two members must debit the bank twice.
+        start = before["bank.withdraw"]
+        wanted = deepcopy(start)
+        wanted["guild"][0][1] -= 800
+        for index in (0, 1):
+            wanted["characters"][index][5] += 400
+        withdraw = [("UPD_GUILD_BANK_MONEY", 25000, 1)]
+        yield "bank.balance", start, withdraw + [("UDP_CHAR_MONEY_ACCUMULATIVE", 400, 1)], (
+            withdraw + [("UDP_CHAR_MONEY_ACCUMULATIVE", 400, 2)]), wanted, False
+
+        # A later bidder must leave the other bidder's original balance intact (refund included).
+        start = before["auction.bid"]
+        wanted = deepcopy(start)
+        wanted["characters"][2][5] -= 1300
+        wanted["auctionhouse"][-1][3:5] = [3, 1300]
+        yield "auction.bid", start, steps["auction.bid"].statements, [
+            ("UDP_CHAR_MONEY", 98700, 3), ("UPD_AUCTION_BID", 3, 1300, 2)], wanted, False
+
+        for name in ("trade.exchange", "inventory.split"):
+            start = before[name]
+            yield name + ".autosave", start, steps[name].statements, save(start, 1, 0), steps[name].after, False
+
+    results = []
+    for name, start, left, right, wanted, single in cases():
+        for order in ("left", "right"):
+            first, second = (left, right) if order == "left" else (right, left)
+            for repetition in range(2):
+                server.reset(start)
+                with Probe(server, "pause") as one, Probe(server) as two:
+                    # Take an InnoDB row lock without changing copper. Confirm overlap before releasing it.
+                    lock = [("UDP_CHAR_MONEY_ACCUMULATIVE", 0, 1)]
+                    one.send(lock + first)
+                    one.read("TRACE paused")
+                    two.send(lock + second)
+                    wait_for_lock(server)
+                    one.resume()
+                    runs = [one.result(), two.result()]
+                actual = reload_rows(server.db)
+                diff = None
+                try:
+                    reconcile(wanted, actual)
+                except ValueError as error:
+                    diff = str(error)
+                commits = sum(run["worker_success"] for run in runs)
+                results.append(dict(action=name, first=order, repetition=repetition, lock_wait=True,
+                                    attempts=[run["attempts"] for run in runs], completions=commits,
+                                    initial=digest(start), expected=digest(wanted), actual=digest(actual),
+                                    difference=diff, safe=diff is None and (not single or commits == 1)))
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("database", choices=["characters"])
+    parser.add_argument("--output", required=True, type=Path)
+    args = parser.parse_args()
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    report = dict(seed=SEED, engine="mysql", fixture=digest(fixture()), path="core driver, synthetic actions")
+    with sandbox() as server:
+        report["version"] = server.sql("SELECT VERSION()")[0]
+        for name, run in [("interruptions", interruptions), ("cleanups", cleanups), ("faults", faults),
+                          ("transactions", transactions), ("corruptions", corruptions), ("deadlock", deadlock),
+                          ("races", competing_actions)]:
+            report[name] = run(server)
+            args.output.write_text(json.dumps(report, indent=2) + "\n")
+            print(name, len(report[name]), flush=True)
+    failures = [case for case, row in report["faults"].items() if not row["safe"]]
+    failures.extend(k for k, row in report["interruptions"].items() if not row["safe"])
+    failures.extend(sorted({row["action"] for row in report["races"] if not row["safe"]}))
+    if failures:
+        raise SystemExit(f"Unsafe or unconfirmed outcomes: {failures}")
+
+
+if __name__ == "__main__":
+    main()

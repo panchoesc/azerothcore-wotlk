@@ -1,0 +1,197 @@
+{
+  "seed": 16,
+  "engine": "mysql",
+  "fixture": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+  "path": "core driver, synthetic actions",
+  "version": "8.0.46-0ubuntu0.24.04.6",
+  "faults": {
+    "disconnect": {
+      "expected": "5514687125e0b6e5c2f8b1f5fb936e32732d95992bea6490e2b6e4eab9254e1c",
+      "actual": "5514687125e0b6e5c2f8b1f5fb936e32732d95992bea6490e2b6e4eab9254e1c",
+      "expected_attempts": 2,
+      "expected_copies": 0,
+      "copies": 0,
+      "safe": true,
+      "outcome": "success",
+      "worker_success": true,
+      "attempts": 2,
+      "trace": [
+        [
+          "begin",
+          1,
+          0
+        ],
+        [
+          "precommit",
+          1,
+          1
+        ],
+        [
+          "begin",
+          2,
+          0
+        ],
+        [
+          "commit",
+          2,
+          2
+        ]
+      ]
+    },
+    "exhaust": {
+      "expected": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "actual": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "expected_attempts": 3,
+      "expected_copies": 0,
+      "copies": 0,
+      "safe": true,
+      "outcome": "failure",
+      "worker_success": false,
+      "attempts": 3,
+      "trace": [
+        [
+          "begin",
+          1,
+          0
+        ],
+        [
+          "precommit",
+          1,
+          1
+        ],
+        [
+          "begin",
+          2,
+          0
+        ],
+        [
+          "precommit",
+          2,
+          1
+        ],
+        [
+          "begin",
+          3,
+          0
+        ],
+        [
+          "precommit",
+          3,
+          1
+        ]
+      ]
+    },
+    "commit.absent": {
+      "expected": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "actual": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "expected_attempts": 1,
+      "expected_copies": 0,
+      "copies": 0,
+      "safe": true,
+      "outcome": "failure",
+      "worker_success": false,
+      "attempts": 1,
+      "trace": [
+        [
+          "begin",
+          1,
+          0
+        ],
+        [
+          "commit",
+          1,
+          2
+        ],
+        [
+          "before-send",
+          1,
+          2
+        ]
+      ]
+    },
+    "commit.durable": {
+      "expected": "5514687125e0b6e5c2f8b1f5fb936e32732d95992bea6490e2b6e4eab9254e1c",
+      "actual": "5514687125e0b6e5c2f8b1f5fb936e32732d95992bea6490e2b6e4eab9254e1c",
+      "expected_attempts": 1,
+      "expected_copies": 0,
+      "copies": 0,
+      "safe": true,
+      "outcome": "failure",
+      "worker_success": false,
+      "attempts": 1,
+      "trace": [
+        [
+          "begin",
+          1,
+          0
+        ],
+        [
+          "commit",
+          1,
+          2
+        ],
+        [
+          "discarded-reply",
+          1,
+          2
+        ]
+      ]
+    },
+    "write.absent": {
+      "expected": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "actual": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "expected_attempts": 1,
+      "expected_copies": 0,
+      "copies": 1,
+      "safe": false,
+      "outcome": "void",
+      "worker_success": true,
+      "attempts": 2,
+      "trace": [
+        [
+          "standalone",
+          1,
+          1
+        ],
+        [
+          "before-send",
+          1,
+          1
+        ],
+        [
+          "standalone",
+          2,
+          2
+        ]
+      ]
+    },
+    "write.durable": {
+      "expected": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "actual": "ec61282eaf984b29ea0f0833f47ab0bd1e6f1f961476b4c92d2be79d8b2b49fb",
+      "expected_attempts": 1,
+      "expected_copies": 1,
+      "copies": 2,
+      "safe": false,
+      "outcome": "void",
+      "worker_success": true,
+      "attempts": 2,
+      "trace": [
+        [
+          "standalone",
+          1,
+          1
+        ],
+        [
+          "discarded-reply",
+          1,
+          1
+        ],
+        [
+          "standalone",
+          2,
+          2
+        ]
+      ]
+    }
+  }
+}
