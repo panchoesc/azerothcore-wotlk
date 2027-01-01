@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "Pet.h"
 #include "AreaDefines.h"
 #include "ArenaSpectator.h"
@@ -2126,40 +2127,8 @@ void Pet::resetTalentsForAllPetsOf(Player* owner, Pet* onlinePet /*= nullptr*/)
         return;
     }
 
-    bool need_comma = false;
-    std::ostringstream ss;
-    ss << "DELETE FROM pet_spell WHERE guid IN (";
-
-    for (uint32 id : petIds)
-    {
-        if (need_comma)
-        {
-            ss << ',';
-        }
-
-        ss << id;
-
-        need_comma = true;
-    }
-
-    ss << ") AND spell IN (";
-
-    need_comma = false;
-    for (uint32 spell : sPetTalentSpells)
-    {
-        if (need_comma)
-        {
-            ss << ',';
-        }
-
-        ss << spell;
-
-        need_comma = true;
-    }
-
-    ss << ')';
-
-    CharacterDatabase.Execute(ss.str().c_str());
+    CharacterDatabase.Execute(
+        CharacterStatement(CHAR_DEL_PET_TALENTS, CharacterIdArray(petIds), CharacterIdArray(sPetTalentSpells)));
 }
 
 void Pet::InitTalentForLevel()

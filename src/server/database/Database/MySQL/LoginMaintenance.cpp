@@ -16,9 +16,16 @@
  */
 
 #include "AuthQueries.h"
+#include "CharacterQueries.h"
 
 void LoginMaintenance(LoginAction action)
 {
     if (LoginDatabase.GetConnectionInfo()->engine == "mysql")
         LoginDatabase.Execute(action == LoginAction::Commit ? "COMMIT" : "FLUSH TABLES");
+}
+
+void CharacterMaintenance(CharacterAction action)
+{
+    if (CharacterDatabase.GetConnectionInfo()->engine == "mysql")
+        CharacterDatabase.DirectExecute(action == CharacterAction::Commit ? "COMMIT" : "FLUSH TABLES");
 }

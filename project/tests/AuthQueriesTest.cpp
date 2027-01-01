@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AuthQueries.h"
 #include "../database/QueryCatalog.h"
 #include <algorithm>
@@ -49,7 +50,7 @@ TEST(AuthQueries, AllNamesHaveSqlAndMatchingBindings)
 TEST(CharacterQueries, ValidateNamesBeforePreparing)
 {
     auto const rows = ReadCharacterQueries("mysql");
-    ASSERT_EQ(rows.size(), MAX_CHARACTERDATABASE_STATEMENTS);
+    ASSERT_EQ(rows.size(), CHAR_STATEMENT_COUNT);
     std::string text;
     for (auto const& row : rows)
     {

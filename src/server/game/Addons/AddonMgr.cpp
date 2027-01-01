@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AddonMgr.h"
 #include "ByteBuffer.h"
 #include "CryptoHash.h"
@@ -52,7 +53,7 @@ namespace AddonMgr
             m_knownAddonsLimitLogged = false;
         }
 
-        QueryResult result = CharacterDatabase.Query("SELECT name, crc FROM addons");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_ADDONS));
         if (!result)
         {
             LOG_WARN("server.loading", ">> Loaded 0 known addons. DB table `addons` is empty!");
@@ -98,7 +99,7 @@ namespace AddonMgr
         LOG_INFO("server.loading", " ");
 
         oldMSTime = getMSTime();
-        result = CharacterDatabase.Query("SELECT id, name, version, UNIX_TIMESTAMP(timestamp) FROM banned_addons");
+        result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_BANNED_ADDONS));
 
         if (result)
         {

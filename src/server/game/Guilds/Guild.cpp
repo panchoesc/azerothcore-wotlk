@@ -15,6 +15,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
+#include "StringFormat.h"
 #include "Guild.h"
 #include "Bag.h"
 #include "CalendarMgr.h"
@@ -1745,8 +1747,12 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount)
     _BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());
 
     if (amount > 10 * GOLD)     // receiver_acc = Guild id, receiver_name = Guild name
-        CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"(guild members: {}, new amount: {}, leader guid low: {}, sender level: {})\", NOW(), {})",
-            session->GetAccountId(), player->GetGUID().GetCounter(), player->GetName(), session->GetRemoteAddress(), GetId(), GetName(), amount, GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel(), 3);
+        CharacterDatabase.Execute(
+            CharacterStatement(CHAR_INS_MONEY_LOG,
+                session->GetAccountId(), player->GetGUID().GetCounter(), player->GetName(),
+                    session->GetRemoteAddress(), GetId(), GetName(), amount, Acore::StringFormat(
+                    "(guild members: {}, new amount: {}, leader guid low: {}, sender level: {})", GetMemberCount(),
+                    GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel()), 3));
 }
 
 bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool repair)
@@ -1806,8 +1812,12 @@ bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool
     }
 
     if (amount > 10 * GOLD)     // sender_acc = 0 (guild has no account), sender_guid = Guild id, sender_name = Guild name
-        CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"(guild, members: {}, new amount: {}, leader guid low: {}, withdrawer level: {})\", NOW(), {})",
-            0, GetId(), GetName(), session->GetRemoteAddress(), session->GetAccountId(), player->GetName(), amount, GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel(), 4);
+        CharacterDatabase.Execute(
+            CharacterStatement(CHAR_INS_MONEY_LOG,
+                0, GetId(), GetName(), session->GetRemoteAddress(), session->GetAccountId(), player->GetName(), amount,
+                    Acore::StringFormat(
+                    "(guild, members: {}, new amount: {}, leader guid low: {}, withdrawer level: {})",
+                    GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel()), 4));
 
     std::string aux = Acore::Impl::ByteArrayToHexStr(reinterpret_cast<uint8*>(&m_bankMoney), 8, true);
     _BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());

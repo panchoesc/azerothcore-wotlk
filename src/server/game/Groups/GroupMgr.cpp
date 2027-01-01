@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "GroupMgr.h"
 #include "Common.h"
 #include "DBCStores.h"
@@ -43,7 +44,7 @@ void GroupMgr::InitGroupIds()
 {
     _nextGroupId = 1;
 
-    QueryResult result = CharacterDatabase.Query("SELECT MAX(guid) FROM `groups`");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_GROUP_ID));
     if (result)
     {
         uint32 maxId = (*result)[0].Get<uint32>();
@@ -132,24 +133,20 @@ void GroupMgr::LoadGroups()
         uint32 oldMSTime = getMSTime();
 
         // Delete all groups whose leader does not exist
-        CharacterDatabase.DirectExecute("DELETE FROM `groups` WHERE leaderGuid NOT IN (SELECT guid FROM characters)");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_LEADERLESS_GROUPS));
 
         // Delete all groups with less than 2 members
-        CharacterDatabase.DirectExecute("DELETE FROM `groups` WHERE guid NOT IN (SELECT guid FROM group_member GROUP BY guid HAVING COUNT(guid) > 1)");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_EMPTY_GROUPS));
 
         // Delete invalid lfg_data. GROUPTYPE_LFG (8) is a flag: premade Dungeon Finder groups are saved
         // without GROUPTYPE_LFG_RESTRICTED (4), so matching exactly 12 dropped their dungeon on restart.
-        CharacterDatabase.DirectExecute("DELETE lfg_data FROM lfg_data "
-                                        "LEFT JOIN `groups` ON lfg_data.guid = groups.guid "
-                                        "WHERE groups.guid IS NULL OR (groups.groupType & 8) = 0");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_LFG));
         // CharacterDatabase.DirectExecute("DELETE `groups` FROM `groups` LEFT JOIN lfg_data ON groups.guid = lfg_data.guid WHERE groups.groupType=12 AND lfg_data.guid IS NULL"); // group should be left so binds are cleared when disbanded
 
         InitGroupIds();
 
         //                                                        0              1           2             3                 4      5          6      7         8       9
-        QueryResult result = CharacterDatabase.Query("SELECT g.leaderGuid, g.lootMethod, g.looterGuid, g.lootThreshold, g.icon1, g.icon2, g.icon3, g.icon4, g.icon5, g.icon6"
-                             //  10         11          12         13              14                  15            16        17          18
-                             ", g.icon7, g.icon8, g.groupType, g.difficulty, g.raidDifficulty, g.masterLooterGuid, g.guid, lfg.dungeon, lfg.state FROM `groups` g LEFT JOIN lfg_data lfg ON lfg.guid = g.guid ORDER BY g.guid ASC");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_GROUPS));
 
         if (!result)
         {
@@ -185,12 +182,12 @@ void GroupMgr::LoadGroups()
         uint32 oldMSTime = getMSTime();
 
         // Delete all rows from group_member with no group
-        CharacterDatabase.DirectExecute("DELETE FROM group_member WHERE guid NOT IN (SELECT guid FROM `groups`)");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_UNGROUPED_MEMBERS));
         // Delete all members that does not exist
-        CharacterDatabase.DirectExecute("DELETE FROM group_member WHERE memberGuid NOT IN (SELECT guid FROM characters)");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_MISSING_GROUP_MEMBERS));
 
         //                                                    0        1           2            3       4
-        QueryResult result = CharacterDatabase.Query("SELECT guid, memberGuid, memberFlags, subgroup, roles FROM group_member ORDER BY guid");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_GROUP_MEMBERS));
         if (!result)
         {
             LOG_WARN("server.loading", ">> Loaded 0 group members. DB table `group_member` is empty!");

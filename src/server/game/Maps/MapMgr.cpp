@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "MapMgr.h"
 #include "Chat.h"
 #include "DatabaseEnv.h"
@@ -385,7 +386,7 @@ void MapMgr::InitInstanceIds()
 {
     _nextInstanceId = 1;
 
-    QueryResult result = CharacterDatabase.Query("SELECT MAX(id) FROM instance");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_INSTANCE_ID));
     if (result)
     {
         uint32 maxId = (*result)[0].Get<uint32>();

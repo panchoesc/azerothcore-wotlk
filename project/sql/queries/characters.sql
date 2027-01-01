@@ -1467,3 +1467,537 @@ REPLACE INTO world_state (Id, Data) VALUES(?, ?)
 
 -- CHAR_NO_OP_PROVIDE_REALM_CONTEXT ASYNC
 SELECT ? AS no_op
+
+-- CHAR_SEL_MAX_PLAYER_GUID SYNCH
+SELECT GREATEST(COALESCE((SELECT MAX(guid) FROM characters), 0), COALESCE((SELECT MAX(guid) FROM character_achievement), 0))
+
+-- CHAR_SEL_MAX_ITEM_GUID SYNCH
+SELECT MAX(guid) FROM item_instance
+
+-- CHAR_SEL_MISSING_BOT_OWNERS SYNCH
+SELECT ids.id FROM JSON_TABLE(?, '$[*]' COLUMNS(id INT UNSIGNED PATH '$')) ids LEFT JOIN characters c ON c.guid = ids.id WHERE c.guid IS NULL
+
+-- CHAR_UPD_CLEAR_ONLINE SYNCH
+UPDATE characters SET online = 0 WHERE online <> 0
+
+-- CHAR_SEL_ACHIEVEMENT_IDS SYNCH
+SELECT achievement FROM character_achievement GROUP BY achievement
+
+-- CHAR_SEL_ALL_ADDONS SYNCH
+SELECT name, crc FROM addons
+
+-- CHAR_SEL_BANNED_ADDONS SYNCH
+SELECT id, name, version, UNIX_TIMESTAMP(timestamp) FROM banned_addons
+
+-- CHAR_INS_MONEY_LOG ASYNC
+INSERT INTO log_money VALUES(?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)
+
+-- CHAR_SEL_ACTIVE_SEASON SYNCH
+SELECT season_id, season_state FROM active_arena_season
+
+-- CHAR_UPD_CHANGE_SEASON ASYNC
+UPDATE active_arena_season SET season_id = ?, season_state = ?
+
+-- CHAR_UPD_SEASON_STATE ASYNC
+UPDATE active_arena_season SET season_state = ?
+
+-- CHAR_DEL_ALL_ARENA_MEMBERS ASYNC
+DELETE FROM arena_team_member
+
+-- CHAR_DEL_ALL_ARENA_TEAMS ASYNC
+DELETE FROM arena_team
+
+-- CHAR_DEL_ALL_ARENA_STATS ASYNC
+DELETE FROM character_arena_stats
+
+-- CHAR_DEL_ORPHAN_ARENA_MEMBERS ASYNC
+DELETE FROM arena_team_member WHERE arenaTeamId NOT IN (SELECT arenaTeamId FROM arena_team)
+
+-- CHAR_SEL_ARENA_TEAMS SYNCH
+SELECT arenaTeamId, name, captainGuid, type, backgroundColor, emblemStyle, emblemColor, borderStyle, borderColor, rating, weekGames, weekWins, seasonGames, seasonWins, `rank` FROM arena_team ORDER BY arenaTeamId ASC
+
+-- CHAR_SEL_ARENA_MEMBERS SYNCH
+SELECT arenaTeamId, atm.guid, atm.weekGames, atm.weekWins, atm.seasonGames, atm.seasonWins, c.name, class, personalRating, matchMakerRating, maxMMR FROM arena_team_member atm INNER JOIN arena_team ate USING (arenaTeamId) LEFT JOIN characters AS c ON atm.guid = c.guid LEFT JOIN character_arena_stats AS cas ON c.guid = cas.guid AND (cas.slot = 0 AND ate.type = 2 OR cas.slot = 1 AND ate.type = 3 OR cas.slot = 2 AND ate.type = 5) ORDER BY atm.arenateamid ASC
+
+-- CHAR_SEL_CHARACTER_CACHE SYNCH
+SELECT guid, name, account, race, gender, class, level FROM characters
+
+-- CHAR_SEL_CHARACTER_CACHE_ENTRY SYNCH
+SELECT guid, name, account, race, gender, class, level FROM characters WHERE guid = ?
+
+-- CHAR_SEL_CALENDAR_EVENTS SYNCH
+SELECT id, creator, title, description, type, dungeon, eventtime, flags, time2 FROM calendar_events
+
+-- CHAR_SEL_CALENDAR_INVITES SYNCH
+SELECT id, event, invitee, sender, status, statustime, `rank`, text FROM calendar_invites
+
+-- CHAR_SEL_ALL_CHANNELS SYNCH
+SELECT channelId, name, team, announce, ownership, password FROM channels ORDER BY channelId ASC
+
+-- CHAR_SEL_CHANNEL_BANS SYNCH
+SELECT playerGUID, banTime FROM channels_bans WHERE channelId = ?
+
+-- CHAR_SEL_CHANNEL_RIGHTS SYNCH
+SELECT name, flags, speakdelay, joinmessage, delaymessage, moderators FROM channels_rights
+
+-- CHAR_DEL_PET_TALENTS ASYNC
+DELETE FROM pet_spell WHERE guid IN (SELECT id FROM JSON_TABLE(?, '$[*]' COLUMNS(id INT UNSIGNED PATH '$')) ids) AND spell IN (SELECT id FROM JSON_TABLE(?, '$[*]' COLUMNS(id INT UNSIGNED PATH '$')) ids)
+
+-- CHAR_DEL_INVALID_INVENTORY ASYNC
+DELETE FROM character_inventory WHERE item >= ?
+
+-- CHAR_DEL_INVALID_MAIL_ITEMS ASYNC
+DELETE FROM mail_items WHERE item_guid >= ?
+
+-- CHAR_DEL_INVALID_AUCTIONS ASYNC
+DELETE FROM auctionhouse WHERE itemguid >= ?
+
+-- CHAR_DEL_INVALID_BANK_ITEMS ASYNC
+DELETE FROM guild_bank_item WHERE item_guid >= ?
+
+-- CHAR_SEL_MAX_AUCTION_ID SYNCH
+SELECT MAX(id) FROM auctionhouse
+
+-- CHAR_SEL_MAX_MAIL_ID SYNCH
+SELECT MAX(id) FROM mail
+
+-- CHAR_SEL_MAX_TEAM_ID SYNCH
+SELECT MAX(arenateamid) FROM arena_team
+
+-- CHAR_SEL_MAX_FIGHT_ID SYNCH
+SELECT MAX(fight_id) FROM log_arena_fights
+
+-- CHAR_SEL_MAX_SET_ID SYNCH
+SELECT MAX(setguid) FROM character_equipmentsets
+
+-- CHAR_SEL_MAX_GUILD_ID SYNCH
+SELECT MAX(guildId) FROM guild
+
+-- CHAR_SEL_MAX_PET_ID SYNCH
+SELECT MAX(id) FROM character_pet
+
+-- CHAR_SEL_RESERVED_NAMES SYNCH
+SELECT name FROM reserved_name
+
+-- CHAR_SEL_PROFANITY_NAMES SYNCH
+SELECT name FROM profanity_name
+
+-- CHAR_SEL_MAX_GROUP_ID SYNCH
+SELECT MAX(guid) FROM `groups`
+
+-- CHAR_DEL_LEADERLESS_GROUPS SYNCH
+DELETE FROM `groups` WHERE leaderGuid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_EMPTY_GROUPS SYNCH
+DELETE FROM `groups` WHERE guid NOT IN (SELECT guid FROM group_member GROUP BY guid HAVING COUNT(guid) > 1)
+
+-- CHAR_DEL_ORPHAN_LFG SYNCH
+DELETE lfg_data FROM lfg_data LEFT JOIN `groups` ON lfg_data.guid = groups.guid WHERE groups.guid IS NULL OR (groups.groupType & 8) = 0
+
+-- CHAR_SEL_ALL_GROUPS SYNCH
+SELECT g.leaderGuid, g.lootMethod, g.looterGuid, g.lootThreshold, g.icon1, g.icon2, g.icon3, g.icon4, g.icon5, g.icon6, g.icon7, g.icon8, g.groupType, g.difficulty, g.raidDifficulty, g.masterLooterGuid, g.guid, lfg.dungeon, lfg.state FROM `groups` g LEFT JOIN lfg_data lfg ON lfg.guid = g.guid ORDER BY g.guid ASC
+
+-- CHAR_DEL_UNGROUPED_MEMBERS SYNCH
+DELETE FROM group_member WHERE guid NOT IN (SELECT guid FROM `groups`)
+
+-- CHAR_DEL_MISSING_GROUP_MEMBERS SYNCH
+DELETE FROM group_member WHERE memberGuid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_SEL_ALL_GROUP_MEMBERS SYNCH
+SELECT guid, memberGuid, memberFlags, subgroup, roles FROM group_member ORDER BY guid
+
+-- CHAR_DEL_EMPTY_GUILDS SYNCH
+DELETE g FROM guild g LEFT JOIN guild_member gm ON g.guildid = gm.guildid WHERE gm.guildid IS NULL
+
+-- CHAR_SEL_ALL_GUILDS SYNCH
+SELECT g.guildid, g.name, g.leaderguid, g.EmblemStyle, g.EmblemColor, g.BorderStyle, g.BorderColor, g.BackgroundColor, g.info, g.motd, g.createdate, g.BankMoney, COUNT(gbt.guildid) FROM guild g LEFT JOIN guild_bank_tab gbt ON g.guildid = gbt.guildid GROUP BY g.guildid ORDER BY g.guildid ASC
+
+-- CHAR_DEL_ORPHAN_RANKS SYNCH
+DELETE gr FROM guild_rank gr LEFT JOIN guild g ON gr.guildId = g.guildId WHERE g.guildId IS NULL
+
+-- CHAR_SEL_ALL_RANKS SYNCH
+SELECT guildid, rid, rname, rights, BankMoneyPerDay FROM guild_rank ORDER BY guildid ASC, rid ASC
+
+-- CHAR_DEL_ORPHAN_GUILD_MEMBERS SYNCH
+DELETE gm FROM guild_member gm LEFT JOIN guild g ON gm.guildId = g.guildId WHERE g.guildId IS NULL
+
+-- CHAR_DEL_ORPHAN_WITHDRAWALS SYNCH
+DELETE gm FROM guild_member_withdraw gm LEFT JOIN guild_member g ON gm.guid = g.guid WHERE g.guid IS NULL
+
+-- CHAR_SEL_ALL_GUILD_MEMBERS SYNCH
+SELECT guildid, gm.guid, `rank`, pnote, offnote, w.tab0, w.tab1, w.tab2, w.tab3, w.tab4, w.tab5, w.money, c.name, c.level, c.class, c.gender, c.zone, c.account, c.logout_time FROM guild_member gm LEFT JOIN guild_member_withdraw w ON gm.guid = w.guid LEFT JOIN characters c ON c.guid = gm.guid ORDER BY guildid ASC
+
+-- CHAR_DEL_ORPHAN_BANK_RIGHTS SYNCH
+DELETE gbr FROM guild_bank_right gbr LEFT JOIN guild g ON gbr.guildId = g.guildId WHERE g.guildId IS NULL
+
+-- CHAR_SEL_ALL_BANK_RIGHTS SYNCH
+SELECT guildid, TabId, rid, gbright, SlotPerDay FROM guild_bank_right ORDER BY guildid ASC, TabId ASC
+
+-- CHAR_DEL_EXCESS_GUILD_EVENTS SYNCH
+DELETE FROM guild_eventlog WHERE LogGuid > ?
+
+-- CHAR_SEL_ALL_GUILD_EVENTS SYNCH
+SELECT guildid, LogGuid, EventType, PlayerGuid1, PlayerGuid2, NewRank, TimeStamp FROM guild_eventlog ORDER BY TimeStamp DESC, LogGuid DESC
+
+-- CHAR_DEL_EXCESS_BANK_EVENTS SYNCH
+DELETE FROM guild_bank_eventlog WHERE LogGuid > ?
+
+-- CHAR_SEL_ALL_BANK_EVENTS SYNCH
+SELECT guildid, TabId, LogGuid, EventType, PlayerGuid, ItemOrMoney, ItemStackCount, DestTabId, TimeStamp FROM guild_bank_eventlog ORDER BY TimeStamp DESC, LogGuid DESC
+
+-- CHAR_DEL_ORPHAN_BANK_TABS SYNCH
+DELETE gbt FROM guild_bank_tab gbt LEFT JOIN guild g ON gbt.guildId = g.guildId WHERE g.guildId IS NULL
+
+-- CHAR_SEL_ALL_BANK_TABS SYNCH
+SELECT guildid, TabId, TabName, TabIcon, TabText FROM guild_bank_tab ORDER BY guildid ASC, TabId ASC
+
+-- CHAR_DEL_ORPHAN_BANK_ITEMS SYNCH
+DELETE gbi FROM guild_bank_item gbi LEFT JOIN guild g ON gbi.guildId = g.guildId WHERE g.guildId IS NULL
+
+-- CHAR_SEL_ALL_BANK_ITEMS SYNCH
+SELECT creatorGuid, giftCreatorGuid, count, duration, charges, flags, enchantments, randomPropertyId, durability, playedTime, text, guildid, TabId, SlotId, item_guid, itemEntry FROM guild_bank_item gbi INNER JOIN item_instance ii ON gbi.item_guid = ii.guid
+
+-- CHAR_TRU_WITHDRAWALS SYNCH
+TRUNCATE guild_member_withdraw
+
+-- CHAR_SEL_SOCIAL_FLAGS SYNCH
+SELECT flags FROM character_social WHERE guid = ? AND friend = ?
+
+-- CHAR_DEL_BY_PETITION ASYNC
+DELETE FROM petition WHERE petitionguid = ?
+
+-- CHAR_DEL_BY_PETITION_SIGN ASYNC
+DELETE FROM petition_sign WHERE petitionguid = ?
+
+-- CHAR_DEL_BINDS_WITHOUT_OWNER SYNCH
+DELETE ci.* FROM character_instance AS ci LEFT JOIN characters AS c ON ci.guid = c.guid WHERE c.guid IS NULL
+
+-- CHAR_DEL_EXPIRED_INSTANCES SYNCH
+DELETE FROM instance WHERE resettime > 0 AND resettime < UNIX_TIMESTAMP()
+
+-- CHAR_DEL_UNBOUND_INSTANCES SYNCH
+DELETE i.* FROM instance AS i LEFT JOIN character_instance AS ci ON i.id = ci.instance WHERE ci.guid IS NULL
+
+-- CHAR_DEL_ORPHAN_CREATURE_RESPAWNS SYNCH
+DELETE FROM creature_respawn WHERE instanceId > 0 AND instanceId NOT IN (SELECT id FROM instance)
+
+-- CHAR_DEL_ORPHAN_OBJECT_RESPAWNS SYNCH
+DELETE FROM gameobject_respawn WHERE instanceId > 0 AND instanceId NOT IN (SELECT id FROM instance)
+
+-- CHAR_DEL_ORPHAN_BINDS SYNCH
+DELETE tmp.* FROM character_instance AS tmp LEFT JOIN instance ON tmp.instance = instance.id WHERE tmp.instance > 0 AND instance.id IS NULL
+
+-- CHAR_UPD_CORPSE_INSTANCE SYNCH
+UPDATE corpse SET instanceId = 0 WHERE instanceId > 0 AND instanceId NOT IN (SELECT id FROM instance)
+
+-- CHAR_UPD_PLAYER_INSTANCE SYNCH
+UPDATE characters AS tmp LEFT JOIN instance ON tmp.instance_id = instance.id SET tmp.instance_id = 0 WHERE tmp.instance_id > 0 AND instance.id IS NULL
+
+-- CHAR_SEL_RESET_TIMES SYNCH
+SELECT mapid, difficulty, resettime FROM instance_reset
+
+-- CHAR_DEL_RESET_TIME SYNCH
+DELETE FROM instance_reset WHERE mapid = ? AND difficulty = ?
+
+-- CHAR_INS_RESET_TIME SYNCH
+INSERT INTO instance_reset VALUES (?, ?, ?)
+
+-- CHAR_SEL_ALL_INSTANCES SYNCH
+SELECT id, map, resettime, difficulty, completedEncounters, data FROM instance ORDER BY id ASC
+
+-- CHAR_SEL_ALL_BINDS SYNCH
+SELECT guid, instance, permanent, extended FROM character_instance
+
+-- CHAR_SEL_MAP_INSTANCES SYNCH
+SELECT id, map, resettime, difficulty, completedEncounters, data FROM instance WHERE map IN (SELECT id FROM JSON_TABLE(?, '$[*]' COLUMNS(id INT UNSIGNED PATH '$')) ids) ORDER BY id ASC
+
+-- CHAR_SEL_MAP_BINDS SYNCH
+SELECT guid, instance, permanent, extended FROM character_instance WHERE instance IN (SELECT id FROM instance WHERE map IN (SELECT id FROM JSON_TABLE(?, '$[*]' COLUMNS(id INT UNSIGNED PATH '$')) ids))
+
+-- CHAR_SEL_MAIL_COUNTS SYNCH
+SELECT receiver, COUNT(receiver) FROM mail GROUP BY receiver
+
+-- CHAR_SEL_RECEIVER_MAIL_COUNT SYNCH
+SELECT COUNT(*) FROM mail WHERE receiver = ?
+
+-- CHAR_SEL_SERVER_MAIL SYNCH
+SELECT `id`, `senderEntry`, `moneyA`, `moneyH`, `subject`, `body`, `active` FROM `mail_server_template`
+
+-- CHAR_SEL_SERVER_MAIL_ITEMS SYNCH
+SELECT `templateID`, `faction`, `item`, `itemCount` FROM `mail_server_template_items`
+
+-- CHAR_SEL_SERVER_MAIL_CONDITIONS SYNCH
+SELECT `templateID`, `conditionType`, `conditionValue`, `conditionState` FROM `mail_server_template_conditions`
+
+-- CHAR_INS_ENCOUNTER_LOG ASYNC
+INSERT INTO log_encounter VALUES(NOW(), ?, ?, ?, ?, ?)
+
+-- CHAR_SEL_MAX_INSTANCE_ID SYNCH
+SELECT MAX(id) FROM instance
+
+-- CHAR_SEL_ALL_PETITIONS SYNCH
+SELECT ownerguid, petitionguid, name, type, petition_id FROM petition
+
+-- CHAR_SEL_ALL_SIGNATURES SYNCH
+SELECT petition_id, playerguid, player_account FROM petition_sign
+
+-- CHAR_SEL_MAX_SURVEY_ID SYNCH
+SELECT MAX(surveyId) FROM gm_survey
+
+-- CHAR_SEL_WARDEN_ACTIONS SYNCH
+SELECT wardenId, action FROM warden_action
+
+-- CHAR_DEL_MISSING_MAIL_ITEMS ASYNC
+DELETE mi FROM mail_items mi LEFT JOIN item_instance ii ON mi.item_guid = ii.guid WHERE ii.guid IS NULL
+
+-- CHAR_DEL_ORPHAN_MAIL_ITEMS ASYNC
+DELETE mi FROM mail_items mi LEFT JOIN mail m ON mi.mail_id = m.id WHERE m.id IS NULL
+
+-- CHAR_UPD_EMPTY_MAIL ASYNC
+UPDATE mail m LEFT JOIN mail_items mi ON m.id = mi.mail_id SET m.has_items=0 WHERE m.has_items<>0 AND mi.mail_id IS NULL
+
+-- CHAR_SEL_WORLD_STATES SYNCH
+SELECT entry, value FROM worldstates
+
+-- CHAR_SEL_HIGH_LEVEL_PLAYERS SYNCH
+SELECT guid FROM characters WHERE level >= 50
+
+-- CHAR_UPD_TRANSFER_ACCOUNT BOTH
+UPDATE characters SET account = ? WHERE guid = ?
+
+-- CHAR_SEL_DESERTER_DURATION SYNCH
+SELECT remainTime FROM character_aura WHERE guid = ? AND spell = ?
+
+-- CHAR_DEL_DESERTER_AURA BOTH
+DELETE FROM character_aura WHERE guid = ? AND spell = ?
+
+-- CHAR_SEL_SHORT_DESERTERS SYNCH
+SELECT COUNT(guid) FROM character_aura WHERE spell = ? AND remainTime <= ?
+
+-- CHAR_SEL_ALL_DESERTERS SYNCH
+SELECT COUNT(guid) FROM character_aura WHERE spell = ?
+
+-- CHAR_DEL_SHORT_DESERTERS ASYNC
+DELETE FROM character_aura WHERE spell = ? AND remainTime <= ?
+
+-- CHAR_DEL_ALL_DESERTERS ASYNC
+DELETE FROM character_aura WHERE spell = ?
+
+-- CHAR_SEL_GUILD_RANK_NAMES SYNCH
+SELECT rid, rname FROM guild_rank WHERE guildid = ?
+
+-- CHAR_SEL_DELIVERED_MAIL SYNCH
+SELECT id, messageType, sender, receiver, subject, body, expire_time, deliver_time, money, cod, checked, stationery, mailTemplateId FROM mail WHERE receiver = ? AND deliver_time <= ? ORDER BY id DESC
+
+-- CHAR_SEL_MAIL_DETAIL SYNCH
+SELECT messageType, sender, receiver, subject, body, money, mailTemplateId, checked, deliver_time FROM mail WHERE id = ?
+
+-- CHAR_SEL_MAIL_ATTACHMENTS SYNCH
+SELECT creatorGuid, giftCreatorGuid, count, duration, charges, flags, enchantments, randomPropertyId, durability, playedTime, text, mi.item_guid, itemEntry, ii.owner_guid FROM mail_items mi LEFT JOIN item_instance ii ON mi.item_guid = ii.guid WHERE mi.mail_id = ?
+
+-- CHAR_SEL_PET_SUMMARY SYNCH
+SELECT entry, name FROM character_pet WHERE id = ? AND owner = ?
+
+-- CHAR_SEL_OWNER_PETS SYNCH
+SELECT id, entry, level, slot, name, PetType FROM character_pet WHERE owner = ? ORDER BY slot, id
+
+-- CHAR_SEL_PET_NAME SYNCH
+SELECT name FROM character_pet WHERE id = ? AND owner = ?
+
+-- CHAR_SEL_QUEST_EXISTS SYNCH
+SELECT 1 FROM character_queststatus WHERE guid = ? AND quest = ?
+
+-- CHAR_SEL_QUEST_COMPLETE SYNCH
+SELECT 1 FROM character_queststatus WHERE guid = ? AND quest = ? AND status = 1
+
+-- CHAR_SEL_LATEST_UPDATE SYNCH
+SELECT name FROM updates ORDER BY name DESC LIMIT 1
+
+-- CHAR_SEL_POOL_QUEST SYNCH
+SELECT `quest_id` FROM `pool_quest_save` WHERE `pool_id` = ?
+
+-- CHAR_SEL_ACCOUNT_SIGNATURE SYNCH
+SELECT playerguid FROM petition_sign WHERE player_account = ? AND petitionguid = ?
+
+-- CHAR_SEL_PETITION_SIGNERS SYNCH
+SELECT playerguid FROM petition_sign WHERE petitionguid = ?
+
+-- CHAR_SEL_ACCOUNT_COUNT SYNCH
+SELECT COUNT(*) FROM characters WHERE account = ?
+
+-- CHAR_SEL_PETITION_TYPE SYNCH
+SELECT `type` FROM `petition` WHERE `petitionguid` = ?
+
+-- CHAR_SEL_PET_IDS SYNCH
+SELECT id FROM character_pet WHERE owner = ?
+
+-- CHAR_SEL_BOT_UNUSED_NAME SYNCH
+SELECT n.name FROM playerbots_names n LEFT OUTER JOIN characters c ON c.name = n.name WHERE c.guid IS NULL and n.gender = ? ORDER BY RAND() LIMIT 1
+
+-- CHAR_DEL_BOT_ACCOUNTS SYNCH
+DELETE FROM characters WHERE account IN (SELECT id FROM JSON_TABLE(?, '$[*]' COLUMNS(id INT UNSIGNED PATH '$')) ids)
+
+-- CHAR_DEL_BOT_ORPHAN_ARENA_TEAM_MEMBER SYNCH
+DELETE FROM arena_team_member WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_ARENA_TEAM SYNCH
+DELETE FROM arena_team WHERE arenaTeamId NOT IN (SELECT arenaTeamId FROM arena_team_member)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_ACCOUNT_DATA SYNCH
+DELETE FROM character_account_data WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_ACHIEVEMENT SYNCH
+DELETE FROM character_achievement WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_ACHIEVEMENT_PROGRESS SYNCH
+DELETE FROM character_achievement_progress WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_ACTION SYNCH
+DELETE FROM character_action WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_ARENA_STATS SYNCH
+DELETE FROM character_arena_stats WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_AURA SYNCH
+DELETE FROM character_aura WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_ENTRY_POINT SYNCH
+DELETE FROM character_entry_point WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_GLYPHS SYNCH
+DELETE FROM character_glyphs WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_HOMEBIND SYNCH
+DELETE FROM character_homebind WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_INVENTORY SYNCH
+DELETE FROM character_inventory WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_ITEM_INSTANCE SYNCH
+DELETE FROM item_instance WHERE owner_guid NOT IN (SELECT guid FROM characters) AND owner_guid > 0
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_PET SYNCH
+DELETE FROM character_pet WHERE owner NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_PET_AURA BOTH
+DELETE FROM pet_aura WHERE guid NOT IN (SELECT id FROM character_pet)
+
+-- CHAR_DEL_BOT_ORPHAN_PET_SPELL BOTH
+DELETE FROM pet_spell WHERE guid NOT IN (SELECT id FROM character_pet)
+
+-- CHAR_DEL_BOT_ORPHAN_PET_SPELL_COOLDOWN BOTH
+DELETE FROM pet_spell_cooldown WHERE guid NOT IN (SELECT id FROM character_pet)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_QUESTSTATUS SYNCH
+DELETE FROM character_queststatus WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_QUESTSTATUS_REWARDED SYNCH
+DELETE FROM character_queststatus_rewarded WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_REPUTATION SYNCH
+DELETE FROM character_reputation WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_SKILLS SYNCH
+DELETE FROM character_skills WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_SOCIAL SYNCH
+DELETE FROM character_social WHERE friend NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_SPELL SYNCH
+DELETE FROM character_spell WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_SPELL_COOLDOWN SYNCH
+DELETE FROM character_spell_cooldown WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CHARACTER_TALENT SYNCH
+DELETE FROM character_talent WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_CORPSE SYNCH
+DELETE FROM corpse WHERE guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_GROUPS SYNCH
+DELETE FROM `groups` WHERE leaderGuid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_GROUP_MEMBER SYNCH
+DELETE FROM group_member WHERE memberGuid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_MAIL SYNCH
+DELETE FROM mail WHERE receiver NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_MAIL_ITEMS SYNCH
+DELETE FROM mail_items WHERE receiver NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_GUILD SYNCH
+DELETE FROM guild WHERE leaderguid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_GUILD_BANK_EVENTLOG SYNCH
+DELETE FROM guild_bank_eventlog WHERE guildid NOT IN (SELECT guildid FROM guild)
+
+-- CHAR_DEL_BOT_ORPHAN_GUILD_MEMBER SYNCH
+DELETE FROM guild_member WHERE guildid NOT IN (SELECT guildid FROM guild) OR guid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_GUILD_RANK SYNCH
+DELETE FROM guild_rank WHERE guildid NOT IN (SELECT guildid FROM guild)
+
+-- CHAR_DEL_BOT_ORPHAN_PETITION SYNCH
+DELETE FROM petition WHERE ownerguid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_DEL_BOT_ORPHAN_PETITION_SIGN SYNCH
+DELETE FROM petition_sign WHERE ownerguid NOT IN (SELECT guid FROM characters) OR playerguid NOT IN (SELECT guid FROM characters)
+
+-- CHAR_SEL_BOT_NAMES SYNCH
+SELECT name, gender FROM playerbots_names
+
+-- CHAR_SEL_BOT_MAX_GUILD_NAME SYNCH
+SELECT MAX(name_id) FROM playerbots_guild_names
+
+-- CHAR_SEL_BOT_GUILD_NAME SYNCH
+SELECT candidate FROM (SELECT COALESCE(NULLIF(CASE ? WHEN 'koKR' THEN n.name_koKR WHEN 'frFR' THEN n.name_frFR WHEN 'deDE' THEN n.name_deDE WHEN 'zhCN' THEN n.name_zhCN WHEN 'zhTW' THEN n.name_zhTW WHEN 'esES' THEN n.name_esES WHEN 'esMX' THEN n.name_esMX WHEN 'ruRU' THEN n.name_ruRU END, ''), n.name) AS candidate, n.name_id FROM playerbots_guild_names n) names LEFT OUTER JOIN guild e ON e.name = names.candidate WHERE e.guildid IS NULL AND names.name_id >= ? LIMIT 1
+
+-- CHAR_SEL_BOT_ARENA_NAMES SYNCH
+SELECT candidate FROM (SELECT COALESCE(NULLIF(CASE ? WHEN 'koKR' THEN n.name_koKR WHEN 'frFR' THEN n.name_frFR WHEN 'deDE' THEN n.name_deDE WHEN 'zhCN' THEN n.name_zhCN WHEN 'zhTW' THEN n.name_zhTW WHEN 'esES' THEN n.name_esES WHEN 'esMX' THEN n.name_esMX WHEN 'ruRU' THEN n.name_ruRU END, ''), n.name) AS candidate, n.name_id FROM playerbots_arena_team_names n) names LEFT OUTER JOIN arena_team e ON e.name = names.candidate WHERE e.arenateamid IS NULL
+
+-- CHAR_SEL_PLAYER_GENDER SYNCH
+SELECT gender FROM characters WHERE guid = ?
+
+-- CHAR_SEL_ACCOUNT_NAMES SYNCH
+SELECT name FROM characters WHERE account = ?
+
+-- CHAR_SEL_CHARACTER_ACCOUNT SYNCH
+SELECT account FROM characters WHERE guid = ?
+
+-- CHAR_SEL_ACCOUNT_CLASSES SYNCH
+SELECT class, name FROM characters WHERE account = ?
+
+-- CHAR_SEL_FRIEND_IDS SYNCH
+SELECT friend FROM character_social WHERE flags = 1
+
+-- CHAR_SEL_OFFLINE_BY_CLASS SYNCH
+SELECT guid, race FROM characters WHERE account = ? AND class = ? AND online = 0
+
+-- CHAR_SEL_ACCOUNT_NAME_MATCH SYNCH
+SELECT guid FROM characters WHERE account = ? AND name like ?
+
+-- CHAR_SEL_GUILD_TASK_MAIL SYNCH
+SELECT id, receiver FROM mail WHERE subject LIKE 'Guild Task%%' AND deliver_time <= ?
+
+-- CHAR_DEL_GUILD_TASK_MAIL ASYNC
+DELETE FROM mail WHERE subject LIKE 'Guild Task%%' AND deliver_time <= ?
+
+-- CHAR_SEL_DUPLICATE_TASK_MAIL SYNCH
+SELECT m.id, m.receiver FROM (SELECT MAX(id) AS id, subject, receiver FROM mail WHERE subject LIKE 'Guild Task%%' AND deliver_time <= ? GROUP BY subject, receiver) q JOIN mail m ON m.subject = q.subject WHERE m.id <> q.id AND m.deliver_time <= ?
+
+-- CHAR_DEL_TASK_MAIL_IDS ASYNC
+DELETE FROM mail WHERE id IN (SELECT id FROM JSON_TABLE(?, '$[*]' COLUMNS(id INT UNSIGNED PATH '$')) ids)
+
+-- CHAR_SEL_ACCOUNT_CHARACTERS SYNCH
+SELECT guid, name FROM characters WHERE account = ?
+
+-- CHAR_SEL_BOT_GUILD_NAMES SYNCH
+SELECT COALESCE(NULLIF(CASE ? WHEN 'koKR' THEN n.name_koKR WHEN 'frFR' THEN n.name_frFR WHEN 'deDE' THEN n.name_deDE WHEN 'zhCN' THEN n.name_zhCN WHEN 'zhTW' THEN n.name_zhTW WHEN 'esES' THEN n.name_esES WHEN 'esMX' THEN n.name_esMX WHEN 'ruRU' THEN n.name_ruRU END, ''), n.name) FROM playerbots_guild_names n
+
+-- CHAR_SEL_GUILD_NAMES SYNCH
+SELECT guildid, name FROM guild
+
+-- CHAR_SEL_GUILD_LEADERS SYNCH
+SELECT guildid, leaderguid FROM guild

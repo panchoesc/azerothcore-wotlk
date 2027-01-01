@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "Item.h"
 #include "Language.h"
@@ -629,13 +630,18 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
         // logging money
         if (my_trade->GetMoney() >= 10 * GOLD )
         {
-            CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"goods\", NOW(), {})",
-                GetAccountId(), _player->GetGUID().GetCounter(), _player->GetName(), GetRemoteAddress(), trader->GetSession()->GetAccountId(), trader->GetName(), my_trade->GetMoney(), 6);
+            CharacterDatabase.Execute(
+                CharacterStatement(CHAR_INS_MONEY_LOG,
+                    GetAccountId(), _player->GetGUID().GetCounter(), _player->GetName(), GetRemoteAddress(),
+                        trader->GetSession()->GetAccountId(), trader->GetName(), my_trade->GetMoney(), "goods", 6));
         }
         if (his_trade->GetMoney() >= 10 * GOLD )
         {
-            CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"goods\", NOW(), {})",
-                trader->GetSession()->GetAccountId(), trader->GetGUID().GetCounter(), trader->GetName(), trader->GetSession()->GetRemoteAddress(), GetAccountId(), _player->GetName(), his_trade->GetMoney(), 6);
+            CharacterDatabase.Execute(
+                CharacterStatement(CHAR_INS_MONEY_LOG,
+                    trader->GetSession()->GetAccountId(), trader->GetGUID().GetCounter(), trader->GetName(),
+                        trader->GetSession()->GetRemoteAddress(), GetAccountId(), _player->GetName(),
+                        his_trade->GetMoney(), "goods", 6));
         }
 
         // update money

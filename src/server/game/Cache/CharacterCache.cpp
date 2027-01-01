@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "CharacterCache.h"
 #include "ArenaTeam.h"
 #include "DatabaseEnv.h"
@@ -68,7 +69,7 @@ void CharacterCache::LoadCharacterCacheStorage()
     _characterCacheStore.clear();
     uint32 oldMSTime = getMSTime();
 
-    QueryResult result = CharacterDatabase.Query("SELECT guid, name, account, race, gender, class, level FROM characters");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_CHARACTER_CACHE));
     if (!result)
     {
         LOG_INFO("server.loading", "No character name data loaded, empty query!");
@@ -90,7 +91,7 @@ void CharacterCache::LoadCharacterCacheStorage()
 
 void CharacterCache::RefreshCacheEntry(uint32 lowGuid)
 {
-    QueryResult result = CharacterDatabase.Query("SELECT guid, name, account, race, gender, class, level FROM characters WHERE guid = {}", lowGuid);
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_CHARACTER_CACHE_ENTRY, lowGuid));
     if (!result)
     {
         return;

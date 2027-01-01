@@ -16,6 +16,7 @@
  */
 
 #include "../../../../../project/database/QueryCatalog.h"
+#include "CharacterQueries.h"
 #include <algorithm>
 #include <stdexcept>
 #include <unordered_map>
@@ -108,7 +109,7 @@ std::vector<AuthQuery> ReadAuthQueries(std::string_view engine)
 
 std::vector<AuthQuery> ParseCharacterQueries(std::span<QueryFile const> files, std::string_view engine)
 {
-    static_assert(std::size(CharacterIds) == MAX_CHARACTERDATABASE_STATEMENTS);
+    static_assert(std::size(CharacterIds) == CHAR_STATEMENT_COUNT);
     return Read(CharacterIds, files, "characters", engine);
 }
 

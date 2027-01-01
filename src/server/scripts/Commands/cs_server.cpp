@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "AuthQueries.h"
 #include "CommandScript.h"
@@ -232,7 +233,7 @@ public:
             lldb = fields[0].Get<std::string>();
         }
         std::string lcdb = "No updates found!";
-        if (QueryResult resC = CharacterDatabase.Query("SELECT name FROM updates ORDER BY name DESC LIMIT 1"))
+        if (PreparedQueryResult resC = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_LATEST_UPDATE)))
         {
             Field* fields = resC->Fetch();
             lcdb = fields[0].Get<std::string>();

@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AccountMgr.h"
 #include "Chat.h"
 #include "RBAC.h"
@@ -353,8 +354,10 @@ void WorldSession::HandleSendMail(WorldPacket& recvData)
         if (money >= 10 * GOLD)
         {
             CleanStringForMysqlQuery(subject);
-            CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"{}\", NOW(), {})",
-                GetAccountId(), player->GetGUID().GetCounter(), player->GetName(), player->GetSession()->GetRemoteAddress(), rc_account, receiver, money, subject, 5);
+            CharacterDatabase.Execute(
+                CharacterStatement(CHAR_INS_MONEY_LOG,
+                    GetAccountId(), player->GetGUID().GetCounter(), player->GetName(),
+                        player->GetSession()->GetRemoteAddress(), rc_account, receiver, money, subject, 5));
         }
     }
 
@@ -595,8 +598,10 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
                     }
                     std::string subj = m->subject;
                     CleanStringForMysqlQuery(subj);
-                    CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"{}\", NOW(), {})",
-                        GetAccountId(), player->GetGUID().GetCounter(), player->GetName(), player->GetSession()->GetRemoteAddress(), sender_accId, senderName, m->COD, subj, 1);
+                    CharacterDatabase.Execute(
+                        CharacterStatement(CHAR_INS_MONEY_LOG,
+                            GetAccountId(), player->GetGUID().GetCounter(), player->GetName(),
+                                player->GetSession()->GetRemoteAddress(), sender_accId, senderName, m->COD, subj, 1));
                 }
             }
 

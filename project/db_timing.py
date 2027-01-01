@@ -37,7 +37,7 @@ def regressions(before, after, *, metrics=("world_us", "wait_us", "load_us", "sa
 
 def names():
     directory = ROOT / "src/server/database/Database/Implementation"
-    files = {"characters": [directory / "CharacterDatabase.h"],
+    files = {"characters": [directory / "CharacterDatabase.h", directory / "CharacterQueries.h"],
              "auth": [directory / "LoginDatabase.h", directory / "AuthQueries.h"],
              "world": [directory / "WorldDatabase.h"],
              "playerbots": [ROOT / "modules/mod-playerbots/src/Db/PlayerbotsDatabase.h"]}

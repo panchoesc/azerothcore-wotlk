@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AreaDefines.h"
 #include "CreatureAIImpl.h"
 #include "GameEventMgr.h"
@@ -139,7 +140,7 @@ void WorldState::LoadWorldStates()
 {
     uint32 oldMSTime = getMSTime();
 
-    QueryResult result = CharacterDatabase.Query("SELECT entry, value FROM worldstates");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_WORLD_STATES));
 
     if (!result)
     {
@@ -1269,7 +1270,7 @@ void WorldState::SetScourgeInvasionState(SIState state)
 
 void WorldState::SendScourgeInvasionMail()
 {
-    QueryResult result = CharacterDatabase.Query("SELECT guid FROM characters WHERE level >= 50");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_HIGH_LEVEL_PLAYERS));
     if (result)
     {
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();

@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "DatabaseEnv.h"
 #include "Guild.h"
 #include "IntegrationTestFixture.h"
@@ -106,7 +107,7 @@ protected:
         WithdrawMoneyHookCapture::Calls.clear();
         WithdrawMoneyHookCapture::Capturing = true;
 
-        CharacterDatabase.InitPreparedStatementSizesForTest(MAX_CHARACTERDATABASE_STATEMENTS, 32);
+        CharacterDatabase.InitPreparedStatementSizesForTest(CHAR_STATEMENT_COUNT, 32);
         DrainQueuedCharacterOperations();
 
         ON_CALL(*GetWorldMock(), getIntConfig(CONFIG_GUILD_BANK_EVENT_LOG_COUNT))

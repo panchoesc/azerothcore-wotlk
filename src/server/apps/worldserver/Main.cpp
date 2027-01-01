@@ -19,6 +19,7 @@
 /// @{
 /// \file
 
+#include "CharacterQueries.h"
 #include "../../../../project/database/Timing.h"
 #include "ACSoap.h"
 #include "AppenderDB.h"
@@ -521,7 +522,7 @@ void ClearOnlineAccounts()
     LoginDatabase.DirectExecute(LoginStatement(LOGIN_UPD_CLEAR_ONLINE, realm.Id.Realm));
 
     // Reset online status for all characters
-    CharacterDatabase.DirectExecute("UPDATE characters SET online = 0 WHERE online <> 0");
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_UPD_CLEAR_ONLINE));
 }
 
 void ShutdownCLIThread(std::thread* cliThread)

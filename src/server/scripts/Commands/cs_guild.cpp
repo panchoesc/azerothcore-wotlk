@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "CommandScript.h"
 #include "Guild.h"
@@ -251,14 +252,15 @@ public:
         handler->PSendSysMessage(LANG_GUILD_INFO_MOTD, guild->GetMOTD()); // Message of the Day
         handler->PSendSysMessage(LANG_GUILD_INFO_EXTRA_INFO, guild->GetInfo()); // Extra Information
 
-        QueryResult result = CharacterDatabase.Query("SELECT rid, rname FROM guild_rank WHERE guildid = {}", guild->GetId());
+        PreparedQueryResult result = CharacterDatabase.Query(
+            CharacterStatement(CHAR_SEL_GUILD_RANK_NAMES, guild->GetId()));
         if (result)
         {
             handler->PSendSysMessage(LANG_GUILD_INFO_RANKS);
             do
             {
                 Field* fields = result->Fetch();
-                uint32 rid = fields[0].Get<uint32>();
+                uint32 rid = fields[0].Get<uint8>();
                 std::string rname = fields[1].Get<std::string>();
 
                 handler->PSendSysMessage(LANG_GUILD_INFO_RANKS_LIST, rid, rname);

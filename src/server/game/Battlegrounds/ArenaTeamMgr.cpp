@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "ArenaTeamMgr.h"
 #include "Chat.h"
 #include "DatabaseEnv.h"
@@ -138,9 +139,9 @@ void ArenaTeamMgr::DeleteAllArenaTeams()
     ArenaTeamStore.clear();
 
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-    trans->Append("DELETE FROM arena_team_member");
-    trans->Append("DELETE FROM arena_team");
-    trans->Append("DELETE FROM character_arena_stats");
+    trans->Append(CharacterStatement(CHAR_DEL_ALL_ARENA_MEMBERS));
+    trans->Append(CharacterStatement(CHAR_DEL_ALL_ARENA_TEAMS));
+    trans->Append(CharacterStatement(CHAR_DEL_ALL_ARENA_STATS));
     CharacterDatabase.CommitTransaction(trans);
 
     NextArenaTeamId = 1;
@@ -170,12 +171,10 @@ void ArenaTeamMgr::LoadArenaTeams()
     uint32 oldMSTime = getMSTime();
 
     // Clean out the trash before loading anything
-    CharacterDatabase.Execute("DELETE FROM arena_team_member WHERE arenaTeamId NOT IN (SELECT arenaTeamId FROM arena_team)");       // One-time query
+    CharacterDatabase.Execute(CharacterStatement(CHAR_DEL_ORPHAN_ARENA_MEMBERS));       // One-time query
 
     //                                                        0        1         2         3          4              5            6            7           8
-    QueryResult result = CharacterDatabase.Query("SELECT arenaTeamId, name, captainGuid, type, backgroundColor, emblemStyle, emblemColor, borderStyle, borderColor, "
-                         //      9        10        11         12           13        14
-                         "rating, weekGames, weekWins, seasonGames, seasonWins, `rank` FROM arena_team ORDER BY arenaTeamId ASC");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ARENA_TEAMS));
 
     if (!result)
     {
@@ -184,13 +183,7 @@ void ArenaTeamMgr::LoadArenaTeams()
         return;
     }
 
-    QueryResult result2 = CharacterDatabase.Query(
-                              //              0              1           2             3              4                 5          6     7          8                  9      10
-                              "SELECT arenaTeamId, atm.guid, atm.weekGames, atm.weekWins, atm.seasonGames, atm.seasonWins, c.name, class, personalRating, matchMakerRating, maxMMR FROM arena_team_member atm"
-                              " INNER JOIN arena_team ate USING (arenaTeamId)"
-                              " LEFT JOIN characters AS c ON atm.guid = c.guid"
-                              " LEFT JOIN character_arena_stats AS cas ON c.guid = cas.guid AND (cas.slot = 0 AND ate.type = 2 OR cas.slot = 1 AND ate.type = 3 OR cas.slot = 2 AND ate.type = 5)"
-                              " ORDER BY atm.arenateamid ASC");
+    PreparedQueryResult result2 = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ARENA_MEMBERS));
 
     uint32 count = 0;
     do
