@@ -58,3 +58,5 @@ add_test(
         COMMAND
         ${CMAKE_BINARY_DIR}/src/test/unit_tests
 )
+
+target_sources(unit_tests PRIVATE "${CMAKE_SOURCE_DIR}/project/tests/AuthQueriesTest.cpp")

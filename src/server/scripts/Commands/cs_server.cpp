@@ -16,6 +16,7 @@
  */
 
 #include "Chat.h"
+#include "AuthQueries.h"
 #include "CommandScript.h"
 #include "Common.h"
 #include "GameTime.h"
@@ -121,7 +122,7 @@ public:
 
         {
             uint16 dbPort = 0;
-            if (QueryResult res = LoginDatabase.Query("SELECT port FROM realmlist WHERE id = {}", realm.Id.Realm))
+            if (PreparedQueryResult res = LoginDatabase.Query(LoginStatement(LOGIN_SEL_PORT, realm.Id.Realm)))
                 dbPort = (*res)[0].Get<uint16>();
 
             if (dbPort)
@@ -225,7 +226,7 @@ public:
             handler->PSendSysMessage("Using {} DB Revision: {}", moduleName, revision);
 
         std::string lldb = "No updates found!";
-        if (QueryResult resL = LoginDatabase.Query("SELECT name FROM updates ORDER BY name DESC LIMIT 1"))
+        if (PreparedQueryResult resL = LoginDatabase.Query(LoginStatement(LOGIN_SEL_LATEST_UPDATE)))
         {
             Field* fields = resL->Fetch();
             lldb = fields[0].Get<std::string>();

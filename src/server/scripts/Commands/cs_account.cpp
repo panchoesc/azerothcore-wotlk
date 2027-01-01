@@ -23,6 +23,7 @@
 #include "Common.h"
 #include "CryptoGenerics.h"
 #include "DBCStores.h"
+#include "AuthQueries.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
 #include "IPLocation.h"
@@ -1187,8 +1188,7 @@ public:
         if (WorldSession* session = sWorldSessionMgr->FindSession(account.GetID()))
             session->UpdateAccountFlag(flag, !add);
         else
-            LoginDatabase.Execute("UPDATE account SET Flags = Flags {} {} WHERE id = {}",
-                add ? "|" : "& ~", flag, account.GetID());
+            LoginDatabase.Execute(LoginStatement(add ? LOGIN_UPD_ADD_FLAG : LOGIN_UPD_REMOVE_FLAG, flag, account.GetID()));
 
         handler->PSendSysMessage(add ? LANG_ACCOUNT_FLAG_ADDED : LANG_ACCOUNT_FLAG_REMOVED,
             accountFlagNames[*bit].full, account.GetName(), account.GetID());

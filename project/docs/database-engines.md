@@ -29,3 +29,16 @@ the driver to pools with matching schemas and queries. Keep client headers
 private. Classify errors for the loader and transaction retry path. A driver
 must distinguish a rollback before commit from a lost commit response, where
 replay could duplicate a write. The existing SQL updater uses the MySQL CLI.
+
+## Add an auth query
+
+1. Add an ID before `LOGIN_STATEMENT_COUNT` in `Implementation/AuthQueries.h`.
+   Existing IDs stay in `LoginDatabase.h`. CMake reads both lists in order.
+2. In `project/sql/queries/auth.sql`, add a header such as `-- LOGIN_SEL_PORT SYNCH`
+   and one SQL line with a `?` for each value. Use SYNCH for immediate reads and writes,
+   ASYNC for queued statements or BOTH. Reserve question marks for parameters.
+3. Override only differing statements in `auth.<engine>.sql` with the same header,
+   binding count and order. CMake embeds the files in the database library.
+   Missing, duplicate and unknown entries stop startup.
+4. Pass `LoginStatement(LOGIN_SEL_PORT, realmId)` to `LoginDatabase.Query` and read
+   the result as a prepared result. Build and run `unit_tests --gtest_filter='AuthQueries.*'`.

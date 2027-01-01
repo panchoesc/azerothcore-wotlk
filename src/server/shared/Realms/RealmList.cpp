@@ -16,6 +16,7 @@
  */
 
 #include "RealmList.h"
+#include "AuthQueries.h"
 #include "DatabaseEnv.h"
 #include "Log.h"
 #include "QueryResult.h"
@@ -54,7 +55,7 @@ void RealmList::Close()
 void RealmList::LoadBuildInfo()
 {
     //                                                              0             1              2              3      4                5                6
-    if (auto result = LoginDatabase.Query("SELECT majorVersion, minorVersion, bugfixVersion, hotfixVersion, build, winChecksumSeed, macChecksumSeed FROM build_info ORDER BY build ASC"))
+    if (auto result = LoginDatabase.Query(LoginStatement(LOGIN_SEL_BUILD_INFO)))
     {
         for (auto const& fields : *result)
         {

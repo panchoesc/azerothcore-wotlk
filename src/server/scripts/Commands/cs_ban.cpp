@@ -16,6 +16,7 @@
  */
 
 #include "AccountMgr.h"
+#include "AuthQueries.h"
 #include "BanMgr.h"
 #include "CharacterCache.h"
 #include "Chat.h"
@@ -280,7 +281,7 @@ public:
 
     static bool HandleBanInfoHelper(uint32 accountId, char const* accountName, ChatHandler* handler)
     {
-        QueryResult result = LoginDatabase.Query("SELECT FROM_UNIXTIME(bandate, '%Y-%m-%d..%H:%i:%s') as bandate, unbandate-bandate, active, unbandate, banreason, bannedby FROM account_banned WHERE id = '{}' ORDER BY bandate ASC", accountId);
+        PreparedQueryResult result = LoginDatabase.Query(LoginStatement(LOGIN_SEL_BAN_HISTORY, accountId));
         if (!result)
         {
             handler->PSendSysMessage(LANG_BANINFO_NOACCOUNTBAN, accountName);
@@ -367,15 +368,7 @@ public:
 
         std::string IP = ipStr;
 
-        LoginDatabase.EscapeString(IP);
-        QueryResult result = LoginDatabase.Query("\
-            SELECT \
-                ip, FROM_UNIXTIME(bandate, '%Y-%m-%d %H:%i:%s'), FROM_UNIXTIME(unbandate, '%Y-%m-%d %H:%i:%s'), \
-                IF (unbandate > UNIX_TIMESTAMP(), unbandate - UNIX_TIMESTAMP(), 0) AS timeRemaining, \
-                banreason, bannedby, unbandate - bandate = 0 AS permanent \
-            FROM ip_banned \
-            WHERE ip = '{}' \
-        ", IP);
+        PreparedQueryResult result = LoginDatabase.Query(LoginStatement(LOGIN_SEL_IP_HISTORY, IP));
         if (!result)
         {
             handler->PSendSysMessage(LANG_BANINFO_NOIP);
@@ -434,7 +427,7 @@ public:
                 Field* fields = result->Fetch();
                 uint32 accountid = fields[0].Get<uint32>();
 
-                QueryResult banResult = LoginDatabase.Query("SELECT account.username FROM account, account_banned WHERE account_banned.id='{}' AND account_banned.id=account.id", accountid);
+                PreparedQueryResult banResult = LoginDatabase.Query(LoginStatement(LOGIN_SEL_BANNED_NAME, accountid));
                 if (banResult)
                 {
                     Field* fields2 = banResult->Fetch();
@@ -464,7 +457,7 @@ public:
                     AccountMgr::GetName(accountId, accountName);
 
                 // No SQL injection. id is uint32.
-                QueryResult banInfo = LoginDatabase.Query("SELECT bandate, unbandate, bannedby, banreason FROM account_banned WHERE id = {} ORDER BY unbandate", accountId);
+                PreparedQueryResult banInfo = LoginDatabase.Query(LoginStatement(LOGIN_SEL_BAN_DATES, accountId));
                 if (banInfo)
                 {
                     Field* fields2 = banInfo->Fetch();

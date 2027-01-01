@@ -17,6 +17,7 @@
 
 #include "ARC4.h"
 #include "AuthDefines.h"
+#include "AuthQueries.h"
 #include "CryptoConstants.h"
 #include "CryptoHash.h"
 #include "DatabaseEnv.h"
@@ -200,6 +201,9 @@ class WardenHandshakeTest : public ::testing::Test
 protected:
     static void SetUpTestSuite()
     {
+        // A socket-backed session queues two-parameter online and playtime updates.
+        LoginDatabase.InitPreparedStatementSizesForTest(LOGIN_STATEMENT_COUNT, 2);
+
         if (!opcodeTable[CMSG_WARDEN_DATA])
             opcodeTable.Initialize();
 

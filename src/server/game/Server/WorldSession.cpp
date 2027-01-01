@@ -25,6 +25,7 @@
 #include "BattlegroundMgr.h"
 #include "CharacterPackets.h"
 #include "Common.h"
+#include "AuthQueries.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
 #include "GossipDef.h"
@@ -159,7 +160,7 @@ WorldSession::WorldSession(uint32 id, std::string&& name, uint32 accountFlags, s
     {
         m_Address = sock->GetRemoteIpAddress().to_string();
         ResetTimeOutTime(false);
-        LoginDatabase.Execute("UPDATE account SET online = 1 WHERE id = {};", GetAccountId()); // One-time query
+        LoginDatabase.Execute(LoginStatement(LOGIN_UPD_ACCOUNT_ONLINE, 1, GetAccountId())); // One-time query
     }
     else
         m_Address = "headless";
@@ -171,7 +172,7 @@ WorldSession::~WorldSession()
     FlushRejectedPacketLogs(true);
 
     if (!_headless)
-        LoginDatabase.Execute("UPDATE account SET totaltime = {} WHERE id = {}", GetTotalTime(), GetAccountId());
+        LoginDatabase.Execute(LoginStatement(LOGIN_UPD_TOTAL_TIME, GetTotalTime(), GetAccountId()));
 
     ///- unload player if not unloaded
     if (_player)
@@ -196,7 +197,7 @@ WorldSession::~WorldSession()
     }
 
     if (!_headless)
-        LoginDatabase.Execute("UPDATE account SET online = 0 WHERE id = {};", GetAccountId());     // One-time query
+        LoginDatabase.Execute(LoginStatement(LOGIN_UPD_ACCOUNT_ONLINE, 0, GetAccountId()));     // One-time query
 }
 
 void WorldSession::UpdateAccountFlag(uint32 flag, bool remove /*= flase*/)

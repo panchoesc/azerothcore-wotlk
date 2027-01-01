@@ -1,0 +1,100 @@
+/*
+ * This file is part of the AzerothCore Project. See AUTHORS file for Copyright information
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+ * FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for
+ * more details.
+ *
+ * You should have received a copy of the GNU General Public License along
+ * with this program. If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#include "AuthQueries.h"
+#include <algorithm>
+#include <stdexcept>
+#include <unordered_map>
+
+namespace
+{
+#include "AuthCatalog.inc"
+
+    using Queries = std::unordered_map<std::string_view, AuthQuery>;
+
+    std::string_view Take(std::string_view& text, std::string_view delimiter)
+    {
+        auto end = text.find(delimiter);
+        auto value = text.substr(0, end);
+        text.remove_prefix(end == text.npos ? text.size() : end + delimiter.size());
+        return value;
+    }
+
+    Queries Parse(std::string_view file)
+    {
+        Queries result;
+        for (auto const& [name, contents] : Files)
+        {
+            if (name != file)
+                continue;
+
+            auto text = contents;
+            while (!text.empty())
+            {
+                auto line = Take(text, "\n");
+                if (line.empty())
+                    continue;
+
+                if (!line.starts_with("-- "))
+                    throw std::runtime_error("Bad auth query header in " + std::string(file));
+
+                line.remove_prefix(3);
+                auto id = Take(line, " ");
+                auto sql = Take(text, "\n");
+                if (sql.find_first_not_of(" \t") == sql.npos || (line != "ASYNC" && line != "SYNCH" && line != "BOTH"))
+                    throw std::runtime_error("Missing SQL or invalid flags for " + std::string(id));
+
+                auto flags = line == "ASYNC" ? CONNECTION_ASYNC : line == "SYNCH" ? CONNECTION_SYNCH : CONNECTION_BOTH;
+                if (!result.emplace(id, AuthQuery{id, sql, flags}).second)
+                    throw std::runtime_error("Duplicate auth query " + std::string(id));
+            }
+        }
+
+        return result;
+    }
+}
+
+std::vector<AuthQuery> ReadAuthQueries(std::string_view engine)
+{
+    static_assert(std::size(Ids) == LOGIN_STATEMENT_COUNT);
+    auto shared = Parse("auth.sql");
+    auto overrides = Parse("auth." + std::string(engine) + ".sql");
+    std::vector<AuthQuery> queries(LOGIN_STATEMENT_COUNT);
+    for (auto const& [index, name] : Ids)
+    {
+        auto entry = shared.extract(name);
+        if (!entry)
+            throw std::runtime_error("Missing auth query " + std::string(name));
+
+        auto& query = queries.at(index);
+        query = entry.mapped();
+        if (auto replacement = overrides.extract(name))
+        {
+            auto const& other = replacement.mapped();
+            if (query.Flags != other.Flags || std::ranges::count(query.Sql, '?') != std::ranges::count(other.Sql, '?'))
+                throw std::runtime_error("Incompatible auth query " + std::string(name));
+
+            query = other;
+        }
+    }
+
+    for (auto const* entries : {&shared, &overrides})
+        if (!entries->empty())
+            throw std::runtime_error("Unknown auth query " + std::string(entries->begin()->first));
+
+    return queries;
+}

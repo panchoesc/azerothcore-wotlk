@@ -43,6 +43,7 @@
 #include "CreatureTextMgr.h"
 #include "DBCStores.h"
 #include "DBUpdater.h"
+#include "AuthQueries.h"
 #include "DatabaseEnv.h"
 #include "DisableMgr.h"
 #include "DynamicVisibility.h"
@@ -371,7 +372,7 @@ void World::SetInitialWorldSettings()
 
     uint32 realm_zone = getIntConfig(CONFIG_REALM_ZONE);
 
-    LoginDatabase.Execute("UPDATE realmlist SET icon = {}, timezone = {} WHERE id = '{}'", server_type, realm_zone, realm.Id.Realm);      // One-time query
+    LoginDatabase.Execute(LoginStatement(LOGIN_UPD_REALM_TYPE, server_type, realm_zone, realm.Id.Realm));      // One-time query
 
     ///- Custom Hook for loading DB items
     sScriptMgr->OnLoadCustomDatabaseTable();
@@ -987,7 +988,7 @@ void World::SetInitialWorldSettings()
     sWardenCheckMgr->LoadWardenOverrides();
 
     LOG_INFO("server.loading", "Deleting Expired Bans...");
-    LoginDatabase.Execute("DELETE FROM ip_banned WHERE unbandate <= UNIX_TIMESTAMP() AND unbandate<>bandate");      // One-time query
+    LoginDatabase.Execute(LoginStatement(LOGIN_DEL_EXPIRED_IP_BANS));      // One-time query
 
     LOG_INFO("server.loading", "Calculate Next Daily Quest Reset Time...");
     InitDailyQuestResetTime();

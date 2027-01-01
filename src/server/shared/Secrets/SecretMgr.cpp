@@ -20,6 +20,7 @@
 #include "Argon2.h"
 #include "Config.h"
 #include "CryptoGenerics.h"
+#include "AuthQueries.h"
 #include "DatabaseEnv.h"
 #include "Errors.h"
 #include "Log.h"
@@ -176,7 +177,7 @@ Optional<std::string> SecretMgr::AttemptTransition(Secrets i, Optional<BigNumber
     {
         case SECRET_TOTP_MASTER_KEY:
         {
-            QueryResult result = LoginDatabase.Query("SELECT id, totp_secret FROM account");
+            PreparedQueryResult result = LoginDatabase.Query(LoginStatement(LOGIN_SEL_TOTP_SECRETS));
             if (result) do
             {
                 Field* fields = result->Fetch();
