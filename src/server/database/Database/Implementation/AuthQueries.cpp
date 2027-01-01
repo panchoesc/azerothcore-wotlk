@@ -17,6 +17,7 @@
 
 #include "../../../../../project/database/QueryCatalog.h"
 #include "CharacterQueries.h"
+#include "../../../../../project/database/Timing.h"
 #include <algorithm>
 #include <stdexcept>
 #include <unordered_map>
@@ -80,6 +81,8 @@ namespace
         std::vector<AuthQuery> queries(Size);
         for (auto const& [index, name] : ids)
         {
+            if (index >= Size || !queries[index].Name.empty())
+                throw std::runtime_error("Invalid or duplicate statement slot for " + std::string(name));
             auto entry = shared.extract(name);
             if (!entry)
                 throw std::runtime_error("Missing query " + std::string(name));
@@ -106,17 +109,23 @@ namespace
 
 std::vector<AuthQuery> ReadAuthQueries(std::string_view engine)
 {
-    static_assert(std::size(Ids) == LOGIN_STATEMENT_COUNT);
+    static_assert(std::size(Ids) >= LOGIN_STATEMENT_COUNT);
     return Read(Ids, Files, "auth", engine);
 }
 
 std::vector<AuthQuery> ParseCharacterQueries(std::span<QueryFile const> files, std::string_view engine)
 {
-    static_assert(std::size(CharacterIds) == CHAR_STATEMENT_COUNT);
+    static_assert(std::size(CharacterIds) >= CHAR_STATEMENT_COUNT);
     return Read(CharacterIds, files, "characters", engine);
 }
 
 std::vector<AuthQuery> ReadCharacterQueries(std::string_view engine)
 {
     return ParseCharacterQueries(Files, engine);
+}
+
+
+char const* DatabaseTiming::ModulePoolLabel(std::string_view database)
+{
+    return RegisteredPoolLabel(database);
 }

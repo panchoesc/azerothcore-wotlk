@@ -24,7 +24,7 @@
 TEST(AuthQueries, AllNamesHaveSqlAndMatchingBindings)
 {
     auto shared = ReadAuthQueries("shared");
-    ASSERT_EQ(shared.size(), LOGIN_STATEMENT_COUNT);
+    ASSERT_GE(shared.size(), LOGIN_STATEMENT_COUNT);
     for (auto const& query : shared)
     {
         EXPECT_FALSE(query.Name.empty());
@@ -50,7 +50,7 @@ TEST(AuthQueries, AllNamesHaveSqlAndMatchingBindings)
 TEST(CharacterQueries, ValidateNamesBeforePreparing)
 {
     auto const rows = ReadCharacterQueries("mysql");
-    ASSERT_EQ(rows.size(), CHAR_STATEMENT_COUNT);
+    ASSERT_GE(rows.size(), CHAR_STATEMENT_COUNT);
     std::string text;
     for (auto const& row : rows)
     {

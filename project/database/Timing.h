@@ -1,6 +1,7 @@
 #ifndef PROJECT_DATABASE_TIMING_H
 #define PROJECT_DATABASE_TIMING_H
 
+#include "Define.h"
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -31,6 +32,8 @@ namespace DatabaseTiming
     }
 
     // Emit only a closed set of labels. Connection strings and SQL never enter the trace.
+    AC_DATABASE_API char const* ModulePoolLabel(std::string_view database);
+
     inline char const* Pool(std::string_view database)
     {
         if (database.ends_with("_characters"))
@@ -39,10 +42,7 @@ namespace DatabaseTiming
             return "auth";
         if (database.ends_with("_world"))
             return "world";
-        if (database.ends_with("_playerbots"))
-            return "playerbots";
-
-        return "other";
+        return ModulePoolLabel(database);
     }
 
     // Avoid a shared output lock for each event. Drain the last partial block

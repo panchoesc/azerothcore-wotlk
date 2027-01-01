@@ -4,3 +4,8 @@ constexpr std::pair<uint32, std::string_view> CharacterIds[] = {
 @character_ids@};
 constexpr std::pair<std::string_view, std::string_view> Files[] = {
 @auth_files_cpp@};
+
+char const* RegisteredPoolLabel(std::string_view database)
+{
+@module_pool_labels@    return "other";
+}
