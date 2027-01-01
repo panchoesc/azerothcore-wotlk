@@ -1,5 +1,6 @@
 """Exercise the MySQL character driver against a disposable, socket-only instance."""
 import argparse
+from collections import Counter
 from contextlib import contextmanager
 from copy import deepcopy
 import json
@@ -15,6 +16,7 @@ import uuid
 
 import character_workload as workload
 from character_ledger import SEED, actions, digest, fixture, mail, reconcile
+from character_scenarios import extra_actions
 from character_workload import AC, encode, mysql, reload_rows, save, seed
 
 PROBE = AC / "build/src/server/database/character_faults"
@@ -134,11 +136,11 @@ class Probe:
         self.close()
 
 
-def transactions(server):
+def transactions(server, sequence=actions):
     before = fixture()
     cases = []
     duplicate = mail(1, 1, 4, 100)
-    trace = list(actions())
+    trace = list(sequence())
     server.reset(before)
     with Probe(server) as probe:
         for action in trace:
@@ -371,9 +373,16 @@ def competing_actions(server):
         wanted["guild"][0][1] -= 800
         for index in (0, 1):
             wanted["characters"][index][5] += 400
-        withdraw = [("UPD_GUILD_BANK_MONEY", 25000, 1)]
-        yield "bank.balance", start, withdraw + [("UDP_CHAR_MONEY_ACCUMULATIVE", 400, 1)], (
-            withdraw + [("UDP_CHAR_MONEY_ACCUMULATIVE", 400, 2)]), wanted, False
+        # Model _ModifyBankMoney and SaveGoldToDB, both of which bind absolute balances.
+        def withdrawal(index, balance):
+            return [("UPD_GUILD_BANK_MONEY", balance, 1),
+                    ("UDP_CHAR_MONEY", wanted["characters"][index][5], index + 1)]
+
+        balance = start["guild"][0][1]
+        first = withdrawal(0, balance - 400)
+        yield "bank.balance", start, first, withdrawal(1, balance - 400), wanted, False
+        # Build the snapshots in the right order, then let either worker acquire the lock first.
+        yield "bank.ordered", start, first, withdrawal(1, balance - 800), wanted, False
 
         # A later bidder must leave the other bidder's original balance intact (refund included).
         start = before["auction.bid"]
@@ -408,11 +417,20 @@ def competing_actions(server):
                     reconcile(wanted, actual)
                 except ValueError as error:
                     diff = str(error)
+                differing_rows = {}
+                for table in wanted:
+                    expected_rows = Counter(map(tuple, wanted[table]))
+                    actual_rows = Counter(map(tuple, actual[table]))
+                    if expected_rows != actual_rows:
+                        differing_rows[table] = dict(missing=list((expected_rows - actual_rows).elements())[:3],
+                                                     extra=list((actual_rows - expected_rows).elements())[:3])
                 commits = sum(run["worker_success"] for run in runs)
                 results.append(dict(action=name, first=order, repetition=repetition, lock_wait=True,
                                     attempts=[run["attempts"] for run in runs], completions=commits,
                                     initial=digest(start), expected=digest(wanted), actual=digest(actual),
-                                    difference=diff, safe=diff is None and (not single or commits == 1)))
+                                    statements=[[op[0] for op in batch] for batch in (first, second)],
+                                    differing_rows=differing_rows, difference=diff,
+                                    safe=diff is None and (not single or commits == 1)))
     return results
 
 
@@ -426,7 +444,8 @@ def main():
     with sandbox() as server:
         report["version"] = server.sql("SELECT VERSION()")[0]
         for name, run in [("interruptions", interruptions), ("cleanups", cleanups), ("faults", faults),
-                          ("transactions", transactions), ("corruptions", corruptions), ("deadlock", deadlock),
+                          ("transactions", transactions), ("additional", lambda db: transactions(db, extra_actions)),
+                          ("corruptions", corruptions), ("deadlock", deadlock),
                           ("races", competing_actions)]:
             report[name] = run(server)
             args.output.write_text(json.dumps(report, indent=2) + "\n")
