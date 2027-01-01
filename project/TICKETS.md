@@ -49,3 +49,18 @@ One ticket is one pull request. If it needs two, write two tickets.
 - **Your session** is found automatically in Codex and Claude. Elsewhere, set `WOW_SESSION` to a link to the chat.
 - **The repository** is set at the top of `project/task`, and `WOW_TASKS_REPO` overrides it.
 - **Tests:** `python3 -B -m unittest discover project/tests`
+
+## Preserve knowledge before completion
+
+For substantial work, answer these in the report or PR before running `project/task done`.
+Update the relevant guide, script or test in the same change when the answer will help
+the next contributor. Keep operational details in the private handoff.
+
+1. What did we learn, and which revision and evidence support it?
+2. What surprised us or contradicted our assumptions?
+3. What should the next contributor avoid, and why?
+4. What can we automate or verify by script?
+5. Which assumptions, failure modes and scenarios remain unverified?
+6. Which documentation, commands or tests changed or still need updating?
+
+For database work, start with the [migration guide](MIGRATION.md).
