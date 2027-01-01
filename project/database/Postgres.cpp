@@ -163,7 +163,7 @@ namespace
         bool Execute(std::string_view sql) override { return bool(Run(sql)); }
         bool Execute(PreparedStatementBase* stmt) override
         {
-            auto result = Run(stmt);
+            auto result = Run(stmt, Operation::Write);
             if (!result)
                 return false;
             if (_results.at(stmt->GetIndex()) == StatementResult::RequireOneRow && (!_transaction || PQntuples(result.get()) != 1))
@@ -182,7 +182,7 @@ namespace
 
         PreparedResultSet* Query(PreparedStatementBase* stmt) override
         {
-            auto result = Run(stmt);
+            auto result = Run(stmt, Operation::Read);
             return result && PQntuples(result.get()) ? new PreparedResultSet(Buffer(result.get())) : nullptr;
         }
 
@@ -358,7 +358,7 @@ namespace
                     LOG_ERROR("sql.sql", "PostgreSQL write outcome unknown. Statement will not be replayed.");
 
                 Reconnect();
-                _error = UnknownError();
+                _error = operation == Operation::Commit ? CommitUnknown : UnknownError();
                 if (_transaction || operation != Operation::Read || attempt >= 2)
                     return Result(nullptr, PQclear);
             }
@@ -369,7 +369,7 @@ namespace
             return Dispatch(operation, [&] { return PQexec(_conn.get(), std::string(sql).c_str()); });
         }
 
-        Result Run(PreparedStatementBase* stmt)
+        Result Run(PreparedStatementBase* stmt, Operation operation)
         {
             auto const& params = stmt->GetParameters();
             std::vector<std::string> text(params.size());
@@ -400,8 +400,6 @@ namespace
                 }, params[i].data);
             }
 
-            // AsyncQuery also carries login proof writes for their completion callbacks.
-            auto operation = _sql.at(stmt->GetIndex()).starts_with("SELECT ") ? Operation::Read : Operation::Write;
             return Dispatch(operation, [&]
             {
                 return PQexecPrepared(_conn.get(), std::to_string(stmt->GetIndex()).c_str(), params.size(),

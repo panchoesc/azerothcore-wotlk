@@ -112,6 +112,9 @@ bool TransactionTask::Execute()
         LOG_ERROR("sql.sql", "Transaction retry stopped with error {}", errorCode);
     }
 
+    if (errorCode == DatabaseEngine::CommitUnknown)
+        _outcome.status = TransactionResult::Unknown;
+
     // Clean up now.
     CleanupOnFailure();
 
@@ -131,7 +134,10 @@ void TransactionTask::CleanupOnFailure()
 bool TransactionWithResultTask::Execute()
 {
     bool const success = TransactionTask::Execute();
-    m_result.set_value(success);
+    if (success)
+        _outcome.status = TransactionResult::Committed;
+
+    m_result.set_value(_outcome);
     return success;
 }
 

@@ -55,8 +55,16 @@ using QueryCallbackProcessor = AsyncCallbackProcessor<QueryCallback>;
 
 class TransactionBase;
 
-using TransactionFuture = std::future<bool>;
-using TransactionPromise = std::promise<bool>;
+struct TransactionResult
+{
+    enum Status { Committed, Rejected, Unknown };
+    Status status;
+    // Legacy users can acknowledge only a confirmed commit.
+    operator bool() const { return status == Committed; }
+};
+
+using TransactionFuture = std::future<TransactionResult>;
+using TransactionPromise = std::promise<TransactionResult>;
 
 template<typename T>
 class Transaction;

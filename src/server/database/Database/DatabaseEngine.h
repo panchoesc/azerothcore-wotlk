@@ -39,6 +39,8 @@ public:
 
     static bool Validate(std::string const& database, std::string const& engine);
     static void CheckClient();
+    // Distinct from a server error. The connection disappeared during COMMIT.
+    static constexpr int CommitUnknown = 0x7ffffffe;
     static uint32 UnknownError();
     static bool MissingDatabase(uint32 error);
     static bool ConnectionFailed(uint32 error);

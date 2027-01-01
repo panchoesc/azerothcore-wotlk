@@ -16,6 +16,7 @@
  */
 
 #include "ModuleDatabasePool.h"
+#include "../../../../project/database/TransactionRetry.h"
 #include "../../../../project/database/Timing.h"
 #include "AdhocStatement.h"
 #include "DatabaseEngine.h"
@@ -459,38 +460,22 @@ void ModuleDatabasePool::DirectCommitTransaction(std::shared_ptr<TransactionBase
     TryDirectCommitTransaction(transaction);
 }
 
-bool ModuleDatabasePool::TryDirectCommitTransaction(std::shared_ptr<TransactionBase> transaction)
+TransactionResult ModuleDatabasePool::TryDirectCommitTransaction(std::shared_ptr<TransactionBase> transaction)
 {
     if (_connections[IDX_SYNCH].empty())
-        return false;
+        return { TransactionResult::Rejected };
 
     MySQLConnection* conn = GetFreeConnection();
-    int errorCode = conn->ExecuteTransaction(transaction);
-    if (!errorCode)
-    {
-        conn->Unlock();
-        return true;
-    }
-
-    bool committed = false;
-
-    //! Handle MySQL Errno 1213 without extending deadlock to the core itself
-    if (DatabaseEngine::Deadlock(errorCode))
-    {
-        uint8 constexpr loopBreaker = 5;
-        for (uint8 i = 0; i < loopBreaker; ++i)
-        {
-            if (!conn->ExecuteTransaction(transaction))
-            {
-                committed = true;
-                break;
-            }
-        }
-    }
+    int error = conn->ExecuteTransaction(transaction);
+    unsigned retries = 0;
+    error = Acore::RetryTransaction(error, DatabaseEngine::Deadlock,
+        [&] { return retries++ < 5; }, [&] { return conn->ExecuteTransaction(transaction); });
+    conn->Unlock();
+    if (!error)
+        return { TransactionResult::Committed };
 
     transaction->Cleanup();
-    conn->Unlock();
-    return committed;
+    return { error == DatabaseEngine::CommitUnknown ? TransactionResult::Unknown : TransactionResult::Rejected };
 }
 
 void ModuleDatabasePool::KeepAlive()

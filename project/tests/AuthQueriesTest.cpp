@@ -17,6 +17,7 @@
 
 #include "CharacterQueries.h"
 #include "AuthQueries.h"
+#include "Transaction.h"
 #include "../database/QueryCatalog.h"
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -93,4 +94,24 @@ TEST(CharacterQueries, RowRequirementComesFromMetadata)
     auto parsed = ParseCharacterQueries(files, "mysql");
     EXPECT_EQ(parsed.at(0).Result, StatementResult::RequireOneRow);
     EXPECT_EQ(parsed.at(1).Result, StatementResult::None);
+}
+
+TEST(Transactions, AcknowledgeOnlyConfirmedCommits)
+{
+    for (auto status : { TransactionResult::Committed, TransactionResult::Rejected, TransactionResult::Unknown })
+    {
+        TransactionPromise promise;
+        TransactionCallback callback(promise.get_future());
+        bool invoked = false;
+        callback.AfterComplete([&](TransactionResult result)
+        {
+            invoked = true;
+            EXPECT_EQ(result.status, status);
+            EXPECT_EQ(bool(result), status == TransactionResult::Committed);
+        });
+        EXPECT_FALSE(callback.InvokeIfReady());
+        promise.set_value(TransactionResult{ status });
+        EXPECT_TRUE(callback.InvokeIfReady());
+        EXPECT_TRUE(invoked);
+    }
 }

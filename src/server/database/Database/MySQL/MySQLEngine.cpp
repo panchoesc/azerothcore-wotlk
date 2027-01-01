@@ -569,7 +569,8 @@ int MySQLEngine::ExecuteTransactionAttempt(std::vector<SQLElementData> const& qu
     if (m_lostTransactionError)
     {
         LOG_ERROR("sql.sql", "MySQL COMMIT outcome unknown. Transaction will not be replayed.");
-        return std::exchange(m_lostTransactionError, 0);
+        m_lostTransactionError = 0;
+        return CommitUnknown;
     }
 
     if (!committed)
