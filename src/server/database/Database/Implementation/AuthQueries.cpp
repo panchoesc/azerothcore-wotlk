@@ -124,7 +124,6 @@ std::vector<AuthQuery> ReadCharacterQueries(std::string_view engine)
     return ParseCharacterQueries(Files, engine);
 }
 
-
 char const* DatabaseTiming::ModulePoolLabel(std::string_view database)
 {
     return RegisteredPoolLabel(database);
