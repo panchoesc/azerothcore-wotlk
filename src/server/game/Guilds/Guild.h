@@ -375,6 +375,7 @@ public: // pussywizard: public class Member
         std::string m_publicNote;
         std::string m_officerNote;
 
+        friend class Guild;
         std::array<int32, GUILD_BANK_MAX_TABS + 1> m_bankWithdraw = {};
 
         bool receiveGuildBankUpdatePackets;
@@ -503,6 +504,7 @@ private:
 
     private:
         uint32 m_guildId;
+        friend class Guild;
         std::list<Entry> m_log;
         uint32 const m_maxRecords;
         uint32 m_nextGUID;
@@ -847,6 +849,7 @@ private:
     void _UpdateAccountsNumber();
     bool _IsLeader(Player* player) const;
     void _DeleteBankItems(CharacterDatabaseTransaction trans, bool removeItemsFromDB = false);
+    bool _CommitBankMoney(Player* player, uint32 amount, GuildBankEventLogTypes eventType);
     bool _ModifyBankMoney(CharacterDatabaseTransaction trans, uint64 amount, bool add);
     void _SetLeaderGUID(Member& pLeader);
 

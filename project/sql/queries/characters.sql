@@ -1848,3 +1848,12 @@ UPDATE mail SET money = 0 WHERE id = ? AND receiver = ?
 
 -- CHAR_SEL_MAIL_BALANCES SYNCH
 SELECT c.money, COALESCE(m.money, 0) FROM characters c LEFT JOIN mail m ON m.receiver = c.guid AND m.id = ? WHERE c.guid = ?
+
+-- CHAR_GUARD_BANK_BALANCE ASYNC REQUIRE_ONE
+SELECT 1 FROM guild WHERE guildid = ? AND BankMoney = ? FOR UPDATE
+
+-- CHAR_UPSERT_WITHDRAW_MONEY ASYNC
+INSERT INTO guild_member_withdraw (guid, money) VALUES (?, ?) ON DUPLICATE KEY UPDATE money = VALUES(money)
+
+-- CHAR_SEL_BANK_BALANCES SYNCH
+SELECT g.BankMoney, c.money, COALESCE(w.money, 0) FROM guild g JOIN characters c ON c.guid = ? LEFT JOIN guild_member_withdraw w ON w.guid = c.guid WHERE g.guildid = ?
