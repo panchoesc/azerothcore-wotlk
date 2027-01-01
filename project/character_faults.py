@@ -19,7 +19,7 @@ from character_ledger import SEED, actions, digest, fixture, mail, reconcile
 from character_scenarios import extra_actions
 from character_workload import AC, encode, mysql, reload_rows, save, seed
 
-PROBE = AC / "build/src/server/database/character_faults"
+PROBE = Path(os.environ.get("AC_BUILD", AC / "build")) / "src/server/database/character_faults"
 
 
 def require(ok, reason):
@@ -544,16 +544,26 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", choices=["characters"])
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--concurrency-only", action="store_true", help="Compare transaction schedules only")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--concurrency-only", action="store_true", help="Compare transaction schedules only")
+    modes.add_argument("--recovery-only", action="store_true", help="Compare rollback and restart without outages")
     args = parser.parse_args()
-    if args.concurrency_only:
+    if args.concurrency_only or args.recovery_only:
+        report = dict(seed=SEED)
         with sandbox() as server:
-            transfers = transfer_checks(server)
-            bank = guild_preconditions(server)
-            guarded = competing_actions(server)
-            control = competing_actions(server, guarded=False)
-        args.output.write_text(json.dumps(dict(seed=SEED, transfers=transfers, control=control, guarded=guarded, bank=bank), indent=2) + "\n")
-        if any(not row["safe"] for row in guarded):
+            if args.recovery_only:
+                report["cleanup"] = cleanups(server)
+            report["bank"] = guild_preconditions(server)
+            report["guarded"] = competing_actions(server)
+            report["control"] = competing_actions(server, guarded=False)
+            if args.recovery_only:
+                report["transactions"] = transactions(server)
+                report["extra"] = transactions(server, extra_actions)
+        if args.recovery_only:
+            with sandbox() as server:
+                report["transfers"] = transfer_checks(server)
+        args.output.write_text(json.dumps(report, indent=2) + "\n")
+        if any(not row["safe"] for row in report["guarded"]):
             raise SystemExit("Concurrency check failed")
         return
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
