@@ -36,3 +36,23 @@ python3 -B -m unittest discover project/tests
 ```
 
 Keep both generated files. Compare parsed JSON against the compact checked-in result. The separate [same-host timings](../same-host/report.md) predate this recovery work.
+
+## Fault matrix and same-machine repeat
+
+The [isolated MySQL run](faults.json) includes all four interruption cases, six connection and lost-reply outcomes, six corruption checks and deadlock evidence. The remaining sections matched [paired.json](paired.json) exactly. The full runner exited successfully. Use `project/stack.sh faults characters --output "$AC/build/faults.json"` on the isolated test machine.
+
+The [reference](16/workload.json) uses the MySQL checkpoint from before extraction. The [candidate](18/workload.json) records core `92f62332a` and module `c420803d`. Only the comparison wrapper and evidence changed in core after the candidate probe was built. Both compilers were paused. Run order was reference, candidate, candidate, reference. Each arm ran 20,020 operations. All 80,080 operations and both sets of [reference](16/integrity.json) and [candidate](18/integrity.json) integrity trials reconciled. No workload deadlocks were recorded.
+
+See [action timings](comparison.md) and [queue waits](queues.md). The first pair flagged individual dirty save p95, p99 and throughput, plus full save throughput. In reverse order dirty save p95 fell from 8.656 to 7.662 ms, p99 from 13.305 to 9.934 ms and throughput increased from 193.33 to 198.10 operations/s. Full save throughput increased from 40.76 to 42.84 operations/s. No phase and metric breached twice. These scripted calls do not measure the cost of the new inventory checkpoints or world-thread waits.
+
+Repeat the [same-host procedure](../same-host/report.md#reproduce) with these revisions and a new output directory. Recreate the action comparison from the committed measurements with this command.
+
+```sh
+PYTHONPATH=project/tests python3 -B - <<'PY'
+from pathlib import Path
+import compare_characters as check
+folder = Path("project/reports/018/recovery")
+check.BASE = folder / "16"
+check.compare(folder / "18")
+PY
+```
