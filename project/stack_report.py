@@ -11,6 +11,8 @@ import statistics
 import subprocess
 import time
 
+from db_timing import measurements
+
 
 def write_json(path, data):
     tmp = path.with_suffix(".tmp")
@@ -124,6 +126,8 @@ def summarize(directory, state):
     result["started_utc"] = datetime.fromtimestamp(state["started"], timezone.utc).isoformat(timespec="seconds")
     result["auth"] = state.get("auth", "mysql")
     if state.get("benchmark") and state.get("baseline_time") and state.get("end"):
+        if "control" in state:
+            result["database_timings"] = measurements(directory, state["baseline_time"], state["end"]["time"])
         result["auth_timings"] = auth_timings(directory, state["baseline_time"], state["end"]["time"])
     missing = state.get("unavailable", {}).copy()
     server = read(directory / "Server.log")

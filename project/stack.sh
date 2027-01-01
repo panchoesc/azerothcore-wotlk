@@ -10,6 +10,10 @@ fi
 export WOW_BOTS=${WOW_BOTS:-$(dirname "$PWD")/mod-playerbots}
 export CCACHE_DIR=$AC/cache DATAPATH=$AC/data
 mkdir -p "$AC/stack"
+# Progress reads only atomically published results, even while run owns the stack.
+if [[ ${1:-} == investigate && ${2:-} == progress ]]; then
+  exec python3 -B project/investigate.py progress "${@:3}"
+fi
 exec 9>"$AC/stack/lock"
 flock -n 9 || { echo 'Another stack command is running' >&2; exit 1; }
 
@@ -56,6 +60,10 @@ build() {
 free_bytes() { df -B1 --output=avail "$AC" | tail -1; }
 
 case ${1:-} in
+  investigate)
+    source project/status/logging.env
+    exec python3 -B project/investigate.py "${@:2}" ;;
+  benchmark|integrity) exec python3 -B project/character_workload.py "$@" ;;
   sample) exec python3 -B project/benchmark.py ;;
   compare)
     if ! mysql -uroot -e "SELECT 1" &>/dev/null; then bash "$WOW_ENV/databases.sh" start 9>&-; fi
@@ -71,5 +79,5 @@ case ${1:-} in
   start|stop|status|report)
     source project/status/logging.env
     exec python3 -B project/stack.py "$@" ;;
-  *) echo "usage: $0 compare auth|postgres create|reset|check|setup|build|start [bots] [--auth mysql|postgres] [--benchmark] [--console]|sample|status|stop|report" >&2; exit 2 ;;
+  *) echo "usage: $0 investigate --help|benchmark characters|integrity characters|compare auth|postgres create|reset|check|setup|build|start [bots] [--auth mysql|postgres] [--benchmark] [--console]|sample|status|stop|report" >&2; exit 2 ;;
 esac

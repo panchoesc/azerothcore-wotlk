@@ -16,6 +16,7 @@
  */
 
 #include "ModuleDatabasePool.h"
+#include "../../../../project/database/Timing.h"
 #include "AdhocStatement.h"
 #include "DatabaseEngine.h"
 #include "Errors.h"
@@ -523,6 +524,9 @@ void ModuleDatabasePool::WarnAboutSyncQueries([[maybe_unused]] bool warn)
 
 void ModuleDatabasePool::Enqueue(SQLOperation* op)
 {
+    if (DatabaseTiming::Enabled)
+        DatabaseTiming::Enqueue(op, _connectionInfo.database, QueueSize() + 1);
+
     _queue->Push(op);
 }
 
@@ -537,6 +541,7 @@ MySQLConnection* ModuleDatabasePool::GetFreeConnection()
     }
 #endif
 
+    auto const start = DatabaseTiming::Enabled ? DatabaseTiming::Clock::now() : DatabaseTiming::Clock::time_point{};
     uint8 i = 0;
     auto const num_cons = _connections[IDX_SYNCH].size();
     MySQLConnection* connection = nullptr;
@@ -552,6 +557,9 @@ MySQLConnection* ModuleDatabasePool::GetFreeConnection()
         if (i % num_cons == 0)
             std::this_thread::yield();
     }
+
+    if (DatabaseTiming::Enabled)
+        DatabaseTiming::Acquisition = DatabaseTiming::Elapsed(start);
 
     return connection;
 }

@@ -169,3 +169,136 @@ before COMMIT starts over from BEGIN, up to three attempts in total. A lost
 reply to a standalone write or COMMIT leaves an unknown outcome. The driver
 logs it without replay. Check persisted state before retrying manually.
 The test checks rows and uses a sequence to count attempts across rollbacks.
+
+### Character database measurements
+
+Use the existing Release build and local MySQL installation. Build the explicit test targets
+`timing_check` and `character_workload` alongside the servers. No additional service is needed.
+
+For a free-play trial stop the previous project realm and use the following commands. Keep port 18085
+in the world configuration. No builds, probes or other tests should overlap the sample.
+
+```bash
+project/stack.sh start 50 --fresh --benchmark --console
+sleep 30
+project/stack.sh sample
+project/stack.sh stop
+```
+
+The `--fresh` option allocates a new set of account, character and bot schemas. It leaves the populated
+world schema in place. A plain start still selects the original realm. Record each run directory under
+`$AC/stack` before starting another one. Each start archives the previous live directory as
+`run-<started>`, using the timestamp from run.json. Run four trials in order. Add `--control` on
+the middle two to turn off database tracing while retaining the same world update counter.
+
+```bash
+python3 -B project/db_timing.py "$timed1" "$control1" "$control2" "$timed2" --output trials.json
+```
+
+The trial report uses the first 900 seconds from the initial population sample. It rejects gaps over
+11 seconds and missing population samples. The two orders have equal weight in the mean overhead calculation.
+The general `project/stack.sh report` also includes warm-up and the end sample. Timings are microseconds.
+A wait comprises connection acquisition and the synchronous call on the thread currently inside
+`World::Update`. A transaction is a single driver call. Overlapping workers, time waiting for map jobs,
+and startup work are excluded from that sum. Queue depth is sampled just before enqueue and includes
+the submitting task. Prepared ids resolve against the headers for the measured revision. Raw statements
+share the label `adhoc`. Nearby log activity counts mentions within two seconds of the slow update.
+
+After the live trials run the instrument calibration and scripted database workloads separately.
+
+```bash
+python3 -B project/tests/timing_check.py
+project/stack.sh integrity characters --output integrity.json
+project/stack.sh benchmark characters --output workload.json
+```
+
+The calibration issues delay queries on the disposable MySQL benchmark schema `wow_pair_characters`
+with a single worker. The other probes copy **only the schema** from the local character database to
+a unique scratch database per run. Each connection worker uses the server's own prepared statements,
+query holders and asynchronous transaction completion. Four synthetic characters represent a new player,
+two trading partners and a developed character. Save and load here mean database batches. The scripts
+supply the action order and expected balances without simulating the network protocol or game decisions.
+
+The benchmark uses closed-loop traffic. Each client has one outstanding action, with a barrier between
+bursts. Each worker warms up with ten loads. Worker latency covers submission to completion inside the
+adapter, end-to-end latency includes transport to the adapter, and burst drain includes thread scheduling.
+Counts of lock waits and deadlocks are changes in server-wide MySQL counters. Run on an otherwise idle
+project server. All fixtures and balances are synthetic. Keep raw logs private.
+
+### Investigate timing overhead
+
+Run from the core checkout with the current authserver and worldserver binaries.
+List archived, cleanly stopped MySQL benchmark realms, then choose a 50-bot source.
+Use the same source for every comparison. The shell below selects the latest eligible
+50-bot archive at the time you run it.
+
+```bash
+project/stack.sh investigate --help
+project/stack.sh investigate sources
+source_id=$(project/stack.sh investigate sources | awk '$2 == 50 {id=$1} END {print id}')
+project/stack.sh investigate run --source "$source_id" --seconds 10 --warmup 2
+```
+
+For a full run, allow about 2 hours plus startup and restore time. The command stops the
+default realm while it holds the stack lock. It restores the default 20-bot realm on exit.
+Each mode runs once in forward order and once in reverse. To narrow the investigation,
+choose two or three modes instead. Run these commands separately.
+
+```bash
+project/stack.sh investigate run --source "$source_id"
+project/stack.sh investigate run --source "$source_id" --modes off memory
+project/stack.sh investigate run --source "$source_id" --modes off buffered direct
+```
+
+| Mode | What remains in the database path |
+| --- | --- |
+| off | Independent world update timer only |
+| memory | Queue tracking and timing with thread-local totals emitted on thread exit |
+| buffered | Detailed event formatting and 16 KiB thread-local output buffers |
+| direct | Original direct trace writes per event |
+
+Compare memory with off to investigate timing and queue bookkeeping. Compare buffered
+with memory for the cost of detailed events, and direct with buffered for the cost of
+frequent writes. The memory collector reports lifetime event totals, without per-statement
+attribution. Buffered traces may arrive out of order. Attribution uses event timestamps
+and world update ids. Only use completed runs.
+
+Each trial restores a temporary dump of auth, characters and playerbots into **new**
+local schemas. The command verifies the restored dumps before launching, including row
+values, keys and defaults. It ignores the redundant character set implied by an explicit
+column collation. It checks the executable hashes before each trial. The world database
+is shared. MySQL trial schemas and archived logs remain local for inspection. Allow disk
+space for one additional copy per trial. Never publish the dumps or raw logs.
+
+Use the printed results folder to compare again without restarting anything. Each trial
+JSON identifies the corresponding archive. To inspect individual minutes, activity,
+slow updates, per-pool waits and the most expensive statements, use the archive directory.
+
+```bash
+project/stack.sh investigate progress    # latest matrix, also works while running
+project/stack.sh investigate report      # latest complete results or error if incomplete
+results=$(project/stack.sh investigate progress | sed -n '1p')
+project/stack.sh investigate report "$results"
+archive=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["archive"])' "$results/trial-00.json")
+project/stack.sh investigate inspect "${AC:-../ac}/stack/$archive"
+```
+
+A complete 50-bot matrix with 900 seconds per trial exits with status 1 when a mode's
+mean differs from off by more than 5% in either direction. Inspect both paired differences.
+Shorter runs are diagnostics only. Population gaps, mismatched snapshots or missing
+measurements are errors. Results are saved after each clean stop. Gameplay still uses
+per-thread random seeds and elapsed wall time. Matching initial state does not guarantee
+the same route, combat or map activity. Check those differences before attributing cost.
+
+To verify the save regression alarm, stop the realm, leave the project MySQL instance running,
+and use the two completed trials from the benchmark command above.
+
+```bash
+python3 -B project/save_regression.py workload.json delayed.json
+```
+
+The probe repeats the individual prefix through dirty saves in two new disposable schemas.
+A temporary trigger adds 10 ms to each character update. The probe requires a latency flag in
+both comparisons and rejects mismatched fixtures, final balances or sample counts. Each comparison
+flags p95 or p99 growth over 20% and at least 1 ms, or throughput loss over 10%. The normal
+benchmark never installs the trigger. Keep the delayed measurements separate from the baseline.
