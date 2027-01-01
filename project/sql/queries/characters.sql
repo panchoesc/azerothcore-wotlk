@@ -1857,3 +1857,6 @@ INSERT INTO guild_member_withdraw (guid, money) VALUES (?, ?) ON DUPLICATE KEY U
 
 -- CHAR_SEL_BANK_BALANCES SYNCH
 SELECT g.BankMoney, c.money, COALESCE(w.money, 0) FROM guild g JOIN characters c ON c.guid = ? LEFT JOIN guild_member_withdraw w ON w.guid = c.guid WHERE g.guildid = ?
+
+-- CHAR_SEL_AUCTION_OUTCOME SYNCH
+SELECT c.money, a.id, a.buyguid, a.lastbid, i.owner_guid FROM characters c LEFT JOIN auctionhouse a ON a.id = ? LEFT JOIN item_instance i ON i.guid = ? WHERE c.guid = ?

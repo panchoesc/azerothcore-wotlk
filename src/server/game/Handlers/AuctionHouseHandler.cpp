@@ -15,6 +15,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "../../../../project/game/WorldTransfer.h"
+#include "../../../../project/game/GoldChange.h"
 #include "AuctionHouseMgr.h"
 #include "AuctionHouseSearcher.h"
 #include "CharacterQueries.h"
@@ -545,99 +547,93 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
         return;
     }
 
-    CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+    auto next = Acore::GoldAfterChange(*player, -int32(cost), true);
+    if (!next)
+        return;
 
-    AuctionEntry receipt{};
+    auto trans = std::make_shared<Acore::WorldTransfer>();
     trans->Append(CharacterStatement(CHAR_GUARD_AUCTION, auction->Id, auction->bidder.GetCounter(), auction->bid));
-    if (price < auction->buyout || auction->buyout == 0)
+    bool const buyout = auction->buyout && price >= auction->buyout;
+    AuctionEntry proposed = *auction;
+    if (auction->bidder && auction->bidder != player->GetGUID())
+        sAuctionMgr->SendAuctionOutbiddedMail(&proposed, total, player, trans);
+
+    proposed.bidder = player->GetGUID();
+    proposed.bid = total;
+    if (buyout)
     {
-        if (auction->bidder)
-        {
-            if (auction->bidder == player->GetGUID())
-                player->ModifyMoney(-int32(price - auction->bid));
-            else
-            {
-                // mail to last bidder and return money
-                sAuctionMgr->SendAuctionOutbiddedMail(auction, price, GetPlayer(), trans);
-                player->ModifyMoney(-int32(price));
-            }
-        }
-        else
-            player->ModifyMoney(-int32(price));
-
-        auction->bidder = player->GetGUID();
-        auction->bid = price;
-
-        sAuctionMgr->GetAuctionHouseSearcher()->UpdateBid(auction);
-
-        GetPlayer()->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_AUCTION_BID, price);
-
-        CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_AUCTION_BID);
-        stmt->SetData(0, auction->bidder.GetCounter());
-        stmt->SetData(1, auction->bid);
-        stmt->SetData(2, auction->Id);
-        trans->Append(stmt);
-
-        receipt.Id = auction->Id;
-        receipt.bid = auction->bid;
-
-        if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
-        {
-            LOG_GM(GetAccountId(), "GM {} (Account: {}) bid on auction: {} (Item: {} Count: {}) Bid: {}",
-                player->GetName(), GetAccountId(), auction->Id,
-                auction->item_template, auction->itemCount, price);
-        }
-
-        LOG_INFO("entities.player.auctionhouse", "AuctionHouse: Account: {} (IP: {}), Player [{}] (GUID: {}) placed bid on auction #{}: Item (Entry: {}) x{}, Bid: {} copper, Owner: {} (GUID: {})",
-            GetAccountId(), GetRemoteAddress(), player->GetName(), player->GetGUID().GetCounter(),
-            auction->Id, auction->item_template, auction->itemCount, price, auction->owner.GetCounter(), auction->owner.GetCounter());
+        sAuctionMgr->SendAuctionSalePendingMail(&proposed, trans);
+        sAuctionMgr->SendAuctionSuccessfulMail(&proposed, trans);
+        sAuctionMgr->SendAuctionWonMail(&proposed, trans);
+        proposed.DeleteFromDB(trans);
     }
     else
     {
-        //buyout:
-        if (player->GetGUID() == auction->bidder)
-            player->ModifyMoney(-int32(auction->buyout - auction->bid));
-        else
-        {
-            player->ModifyMoney(-int32(auction->buyout));
-            if (auction->bidder)                          //buyout for bidded auction ..
-                sAuctionMgr->SendAuctionOutbiddedMail(auction, auction->buyout, GetPlayer(), trans);
-        }
-        auction->bidder = player->GetGUID();
-        auction->bid = auction->buyout;
-        GetPlayer()->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_AUCTION_BID, auction->buyout);
+        auto* bid = CharacterDatabase.GetPreparedStatement(CHAR_UPD_AUCTION_BID);
+        bid->SetArguments(proposed.bidder.GetCounter(), proposed.bid, proposed.Id);
+        trans->Append(bid);
+    }
 
-        //- Mails must be under transaction control too to prevent data loss
-        sAuctionMgr->SendAuctionSalePendingMail(auction, trans);
-        sAuctionMgr->SendAuctionSuccessfulMail(auction, trans);
-        sAuctionMgr->SendAuctionWonMail(auction, trans);
+    auto* gold = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
+    gold->SetArguments(*next, player->GetGUID().GetCounter());
+    trans->Append(gold);
+    auto result = CharacterDatabase.AsyncCommitTransaction(trans).m_future.get();
+    if (!result)
+    {
+        auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_AUCTION_OUTCOME,
+            auction->Id, auction->item_guid.GetCounter(), proposed.bidder.GetCounter()));
+        if (!snapshot)
+        {
+            KickPlayer("Cannot confirm auction outcome");
+            return;
+        }
+
+        auto fields = snapshot->Fetch();
+        bool const removed = fields[1].IsNull();
+        if (!removed)
+        {
+            auction->bidder = ObjectGuid::Create<HighGuid::Player>(fields[2].Get<uint32>());
+            auction->bid = fields[3].Get<uint32>();
+            sAuctionMgr->GetAuctionHouseSearcher()->UpdateBid(auction);
+        }
+
+        bool const persisted = result.status == TransactionResult::Unknown && fields[0].Get<uint32>() == *next &&
+            (buyout ? removed && !fields[4].IsNull() && fields[4].Get<uint32>() == proposed.bidder.GetCounter()
+                    : !removed && auction->bidder == proposed.bidder && auction->bid == total);
+        if (!persisted)
+        {
+            if (removed)
+            {
+                sAuctionMgr->RemoveAItem(auction->item_guid);
+                auctionHouse->RemoveAuction(auction);
+            }
+            SendAuctionCommandResult(&proposed, AUCTION_PLACE_BID, ERR_AUCTION_DATABASE_ERROR);
+            return;
+        }
+    }
+
+    player->SetMoney(*next);
+    auction->bidder = proposed.bidder;
+    auction->bid = total;
+    trans->Publish();
+    player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_AUCTION_BID, total);
+    if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
+    {
+        LOG_GM(GetAccountId(), "GM {} (Account: {}) placed bid on auction: {} (Item: {} Count: {}) Bid: {}",
+            player->GetName(), GetAccountId(), auction->Id, auction->item_template, auction->itemCount, total);
+    }
+    LOG_INFO("entities.player.auctionhouse", "Auction #{} bid {} by {} for item {} (count {}, buyout {})",
+        auction->Id, total, proposed.bidder.GetCounter(), auction->item_template, auction->itemCount, buyout);
+    if (buyout)
+    {
         sScriptMgr->OnAuctionSuccessful(auctionHouse, auction);
-
-        receipt.Id = auction->Id;
-        receipt.bid = auction->bid;
-
-        if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
-        {
-            LOG_GM(GetAccountId(), "GM {} (Account: {}) bought out auction: {} (Item: {} Count: {}) Buyout: {}",
-                player->GetName(), GetAccountId(), auction->Id,
-                auction->item_template, auction->itemCount, auction->buyout);
-        }
-
-        LOG_INFO("entities.player.auctionhouse", "AuctionHouse: Account: {} (IP: {}), Player [{}] (GUID: {}) bought out auction #{}: Item (Entry: {}) x{}, Buyout: {} copper, Owner: {} (GUID: {})",
-            GetAccountId(), GetRemoteAddress(), player->GetName(), player->GetGUID().GetCounter(),
-            auction->Id, auction->item_template, auction->itemCount, auction->buyout, auction->owner.GetCounter(), auction->owner.GetCounter());
-
-        auction->DeleteFromDB(trans);
-
         sAuctionMgr->RemoveAItem(auction->item_guid);
         auctionHouse->RemoveAuction(auction);
     }
-    player->SaveInventoryAndGoldToDB(trans);
-    AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete([this, guid = player->GetGUID(), receipt](bool committed)
-    {
-        if (GetPlayer() && GetPlayer()->GetGUID() == guid)
-            SendAuctionCommandResult(&receipt, AUCTION_PLACE_BID, committed ? ERR_AUCTION_OK : ERR_AUCTION_DATABASE_ERROR);
-    });
+    else
+        sAuctionMgr->GetAuctionHouseSearcher()->UpdateBid(auction);
+
+    SendAuctionCommandResult(&proposed, AUCTION_PLACE_BID, ERR_AUCTION_OK);
 }
 
 //this void is called when auction_owner cancels his auction
