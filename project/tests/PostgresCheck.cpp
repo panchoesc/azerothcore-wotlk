@@ -17,6 +17,7 @@
 
 #include "AuthQueries.h"
 #include "Field.h"
+#include "Log.h"
 #include "QueryResult.h"
 #include <iostream>
 #include <stdexcept>
@@ -35,11 +36,43 @@ namespace
         std::unique_ptr<PreparedResultSet> result(connection.Query(&statement));
         return result && result->GetRowCount() && (*result)[5].Get<uint16>() == 18085;
     }
+
+    // The controller supplies a private cluster and checks durable rows after each fault.
+    void Fault(LoginDatabaseConnection& connection, std::string_view mode)
+    {
+        sLog->Initialize();
+        std::cout << "Fault ready" << std::endl;
+        std::string line;
+        Require(bool(std::getline(std::cin, line)) && line == "go", "fault synchronization");
+        if (mode == "write" || mode == "unknown-write")
+        {
+            LoginDatabasePreparedStatement statement(LOGIN_INS_AUTOBROADCAST, 3);
+            statement.SetArguments(int32(1), uint8(1), std::string(mode));
+            Require(connection.Execute(&statement) == (mode == "write"), "standalone write disposition");
+        }
+        else
+        {
+            auto transaction = std::make_shared<TransactionBase>();
+            transaction->Append("INSERT INTO probe VALUES (1)");
+            if (mode == "mid")
+                transaction->Append("SELECT pg_sleep(CASE WHEN nextval('attempts') = 1 THEN 30 ELSE 0 END)");
+            else if (mode == "limit")
+                transaction->Append("SELECT pg_terminate_backend(pg_backend_pid()) WHERE nextval('attempts') > 0");
+            else
+                Require(mode == "unknown-commit", "unknown fault");
+
+            transaction->Append("INSERT INTO probe VALUES (2)");
+            Require((connection.ExecuteTransaction(transaction) == 0) == (mode == "mid"), "transaction disposition");
+        }
+
+        Require(Realm(connection), "prepared query on recovered connection");
+        std::cout << "Fault complete" << std::endl;
+    }
 }
 
 int main(int argc, char** argv)
 {
-    if (argc != 2)
+    if (argc != 2 && argc != 3)
         return 2;
 
     MySQLConnectionInfo info(argv[1]);
@@ -47,6 +80,12 @@ int main(int argc, char** argv)
     LoginDatabaseConnection connection(info);
     Require(!connection.Open() && connection.PrepareStatements(), "open and prepare");
     Require(Realm(connection), "realm before restart");
+
+    if (argc == 3)
+    {
+        Fault(connection, argv[2]);
+        return 0;
+    }
 
     std::string const value = "O'Brien\\Paris";
     std::string escaped(2 * value.size() + 1, '\0');

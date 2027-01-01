@@ -2,6 +2,7 @@
 from collections import Counter
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -91,10 +92,39 @@ def issues(directory, recorded):
     return groups
 
 
+def auth_timings(directory, start, end):
+    """Summarize only timing markers, without exposing console output."""
+    pattern = r"AUTH_TIME (\d+) (sync|async) (-?\d+) (\d+)"
+    events = []
+    for server in ("authserver", "worldserver"):
+        for stamp, kind, stmt, micros in re.findall(pattern, read(directory / f"{server}.out")):
+            events.append((int(stamp) / 1000, server, kind, int(stmt), int(micros)))
+
+    def stats(rows):
+        if not rows:
+            return {"count": 0}
+        durations = sorted(row[-1] for row in rows)
+        slowest = max(rows, key=lambda row: row[-1])
+        return dict(count=len(rows), median_us=statistics.median(durations),
+                    p95_us=durations[math.ceil(len(rows) * 0.95) - 1], max_us=slowest[-1],
+                    slowest_id=slowest[3], slowest_server=slowest[1])
+
+    sample = [row for row in events if start <= row[0] <= end]
+    return dict(sample=stats(sample), before_sample=stats([row for row in events if row[0] < start]),
+                world_sync=stats([row for row in sample if row[1:3] == ("worldserver", "sync")]),
+                world_sync_before=stats([row for row in events if row[0] < start and
+                                         row[1:3] == ("worldserver", "sync")]),
+                statements={str(i): stats([row for row in sample if row[3] == i])
+                            for i in sorted({row[3] for row in sample})})
+
+
 def summarize(directory, state):
     result = {key: state[key] for key in ("commits", "machine", "ports", "settings", "preparation", "requested",
                                          "ready_seconds", "all_online_seconds")}
     result["started_utc"] = datetime.fromtimestamp(state["started"], timezone.utc).isoformat(timespec="seconds")
+    result["auth"] = state.get("auth", "mysql")
+    if state.get("benchmark") and state.get("baseline_time") and state.get("end"):
+        result["auth_timings"] = auth_timings(directory, state["baseline_time"], state["end"]["time"])
     missing = state.get("unavailable", {}).copy()
     server = read(directory / "Server.log")
     bot_log = read(directory / "Playerbots.log")

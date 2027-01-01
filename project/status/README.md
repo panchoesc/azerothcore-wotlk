@@ -16,3 +16,11 @@ project/status/status.py snapshot -o status.html    # one self-contained file to
 - The page listens on 127.0.0.1 only. `WOW_STATUS_HOST` and `WOW_STATUS_PORT` change that. It has no login, so do not
   open it to a network you do not trust.
 - Other settings (database, data, logs and report paths) are `WOW_*` variables at the top of `status.py`.
+
+For stack.sh runs, source the project session, set WOW_LOGS_DIR to
+`$AC/stack/live` and configure the world port in `$AC/dist/etc/worldserver.conf`.
+The page reads that port by default. `WOW_WORLD_PORT` overrides it. Run setup-sql once per profile
+after the tables exist. The page follows the live run.json across restarts.
+With PostgreSQL auth it reads only matching account IDs using a read-only
+transaction on the local project socket, then looks up characters in MySQL.
+The local psql client and AC environment variable are required in this mode.

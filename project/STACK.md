@@ -113,3 +113,59 @@ sets keyed by statement name. Keep tabs, newlines, CLI markers, literal boolean
 letters and hex-looking text out of string fixtures. The runner normalizes CLI
 representations of binary, boolean and UTC timestamps. Only results without
 ORDER BY are sorted. A second execution in one case sees the first one's writes.
+
+### Run the split realm
+
+Set WorldServerPort to 18085 and use RealmServerPort 3724. Start from the
+prepared setup above. Stop an existing managed run first. The default
+`project/stack.sh start 20` uses the original MySQL profile.
+
+```bash
+project/stack.sh start 50 --auth postgres --benchmark --console
+project/stack.sh sample
+project/stack.sh stop
+project/stack.sh report
+project/stack.sh start 50 --benchmark --console
+project/stack.sh sample
+project/stack.sh stop
+project/stack.sh report
+```
+
+Each sample command holds the stack lock for 15 minutes and verifies both
+ports and the number online every ten seconds. Run stop even if sample fails.
+Use the last two entries in the report. The optional benchmark flag collects
+microseconds in each auth driver call and times entire transactions as one
+operation. This excludes waiting in the worker queue. The report separates
+startup and synchronous world calls. Negative IDs denote raw calls (-1) and
+transactions (-2). Positive and zero IDs follow LoginDatabase.h and AuthQueries.h.
+
+PostgreSQL uses wow_pg_auth with dedicated MySQL wow_pg_characters and
+wow_pg_playerbots. Benchmark MySQL uses wow_pair_auth, wow_pair_characters
+and wow_pair_playerbots. Both use the same MySQL world. Profiles persist
+across restarts. Only the first start on a new setup begins empty. Preserve
+account IDs across all three databases. Resetting auth alone while keeping
+characters can attach them to the wrong accounts.
+
+For a client check, use `project/stack.sh start 0 --auth postgres --console`
+and run `project/login/test.sh`. The console flag enables a private FIFO in
+the live directory. Use only for local tests. The probe creates a disposable
+account through that console, checks a real character list via AzerothGhost,
+checks exact refusals for a wrong password and temporary ban, unbans and
+logs in again. After stop and restart with the same options, pass the printed
+CHECK account name to the script to check persistence. Stop the test realm
+and start the original profile when finished.
+
+### PostgreSQL connection faults
+
+Build the `postgres_check` target with PostgreSQL enabled, then run
+`python3 -B project/tests/postgres_outages.py` from the project environment.
+The test creates its own temporary cluster under `$AC`, with a private Unix
+socket and no TCP listener. It deliberately stops that cluster and checks
+the probe process terminates after five failed connection attempts, three
+seconds apart, followed by the same ten-second fatal delay as MySQL.
+
+An unsent write runs on the restored connection. A transaction interrupted
+before COMMIT starts over from BEGIN, up to three attempts in total. A lost
+reply to a standalone write or COMMIT leaves an unknown outcome. The driver
+logs it without replay. Check persisted state before retrying manually.
+The test checks rows and uses a sequence to count attempts across rollbacks.

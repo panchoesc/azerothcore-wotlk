@@ -16,13 +16,16 @@
  */
 
 #include "DatabaseEngine.h"
+#include "Errors.h"
 #include "Log.h"
 #include "PreparedStatement.h"
 #include "QueryResult.h"
 #include "StringFormat.h"
+#include <chrono>
 #include <cstdlib>
 #include <libpq-fe.h>
 #include <memory>
+#include <thread>
 #include <type_traits>
 #include <utility>
 
@@ -160,13 +163,13 @@ namespace
 
         ResultSet* Query(std::string_view sql) override
         {
-            auto result = Read(sql);
+            auto result = Run(sql);
             return result && PQntuples(result.get()) ? new ResultSet(Buffer(result.get())) : nullptr;
         }
 
         PreparedResultSet* Query(PreparedStatementBase* stmt) override
         {
-            auto result = Read(stmt);
+            auto result = Run(stmt);
             return result && PQntuples(result.get()) ? new PreparedResultSet(Buffer(result.get())) : nullptr;
         }
 
@@ -175,28 +178,46 @@ namespace
             if (queries.empty())
                 return -1;
 
-            if (!Execute("BEGIN"))
-                return _error;
-
-            _transaction = true;
-            for (auto const& item : queries)
+            // A disconnected session cannot commit its unfinished transaction.
+            // Start from BEGIN on the replacement session, never from the failed item.
+            constexpr unsigned MaxAttempts = 3;
+            for (unsigned attempt = 1; attempt <= MaxAttempts; ++attempt)
             {
-                if (!std::visit([this](auto const& query) { return Execute(query); }, item.element))
+                _transaction = true;
+                _lostBeforeCommit = false;
+                bool success = Execute("BEGIN");
+                if (success)
+                {
+                    for (auto const& item : queries)
+                    {
+                        success = std::visit([this](auto const& query) { return Execute(query); }, item.element);
+                        if (!success)
+                            break;
+                    }
+                }
+
+                if (success)
+                    success = bool(Run("COMMIT", Operation::Commit));
+
+                if (!success && !_lostBeforeCommit && PQtransactionStatus(_conn.get()) != PQTRANS_IDLE)
                 {
                     auto const error = _error;
-                    if (Compatible())
-                        Execute("ROLLBACK");
-
-                    _transaction = false;
+                    Execute("ROLLBACK");
                     _error = error;
-                    return error;
+                    // The original statement failed for a known SQL reason.
+                    _lostBeforeCommit = false;
                 }
+
+                _transaction = false;
+                if (!_lostBeforeCommit)
+                    return success ? 0 : _error;
+
+                LOG_WARN("sql.sql", "PostgreSQL transaction lost before COMMIT on attempt {}/{}.", attempt, MaxAttempts);
             }
 
-            // Loss of the commit reply is ambiguous. Never replay this transaction.
-            bool committed = Execute("COMMIT");
-            _transaction = false;
-            return committed ? 0 : _error;
+            LOG_ERROR("sql.sql", "PostgreSQL transaction failed after {} attempts. {} statements not committed.",
+                MaxAttempts, queries.size());
+            return _error;
         }
 
         std::size_t EscapeString(char* to, char const* from, std::size_t length) override
@@ -213,7 +234,7 @@ namespace
             return size;
         }
 
-        void Ping() override { Execute("SELECT 1"); }
+        void Ping() override { Run("SELECT 1", Operation::Read); }
         uint32 GetLastError() override { return _error; }
 
     private:
@@ -253,62 +274,90 @@ namespace
             return true;
         }
 
-        bool Ready()
+        enum class Operation { Read, Write, Commit };
+
+        void Reconnect()
         {
-            if (Compatible() && !_reset && PQconsumeInput(_conn.get()) && !PQisBusy(_conn.get()) && Compatible())
-                return true;
-
-            _error = UnknownError();
-            if (_transaction)
-                return false;
-
-            PQreset(_conn.get());
-            _reset = !Compatible() || !Initialize();
-            if (!_reset)
-                LOG_INFO("sql.driver", "Reconnected to local PostgreSQL and restored prepared statements");
-
-            return !_reset;
-        }
-
-        // libpq can report a closed socket only after a request was sent.
-        // Only read operations outside a transaction are safe to repeat.
-        template<typename T>
-        Result Read(T query)
-        {
-            auto result = Run(query);
-            if (!result && !_transaction && _reset)
-                return Run(query);
-
-            return result;
-        }
-
-        Result Checked(PGresult* raw)
-        {
-            Result result(raw, PQclear);
-            if (!Check(raw))
+            using namespace std::chrono_literals;
+            constexpr unsigned MaxAttempts = 5;
+            for (unsigned attempt = 1; attempt <= MaxAttempts; ++attempt)
             {
-                if (!Compatible() || PQtransactionStatus(_conn.get()) == PQTRANS_UNKNOWN)
-                    _reset = true;
+                LOG_INFO("sql.sql", "Reconnecting to PostgreSQL, attempt {}/{}.", attempt, MaxAttempts);
+                PQreset(_conn.get());
+                if (Compatible() && Initialize())
+                {
+                    LOG_INFO("sql.sql", "Reconnected to PostgreSQL and restored prepared statements.");
+                    return;
+                }
 
-                result.reset();
+                LOG_ERROR("sql.sql", "PostgreSQL reconnect attempt {}/{} failed.", attempt, MaxAttempts);
+                if (attempt < MaxAttempts)
+                    std::this_thread::sleep_for(3s);
             }
 
-            return result;
+            LOG_FATAL("sql.sql", "Failed to reconnect to PostgreSQL, terminating the server to prevent data loss!");
+            std::this_thread::sleep_for(10s);
+            ABORT("Failed to reconnect to PostgreSQL after {} attempts", MaxAttempts);
         }
 
-        Result Run(std::string_view sql)
+        bool ConnectionLost(PGresult* result) const
         {
-            if (!Ready())
-                return Result(nullptr, PQclear);
+            if (!Compatible() || PQtransactionStatus(_conn.get()) == PQTRANS_UNKNOWN)
+                return true;
 
-            return Checked(PQexec(_conn.get(), std::string(sql).c_str()));
+            auto const code = PQresultErrorField(result, PG_DIAG_SQLSTATE);
+            std::string_view state = code ? code : "";
+            return state.starts_with("08") || state == "57P01" || state == "57P02" || state == "57P03";
+        }
+
+        template<typename Send>
+        Result Dispatch(Operation operation, Send send)
+        {
+            // Drain an idle backend's shutdown notice and check for EOF before sending.
+            // A new session has no open transaction, so its caller must restart at BEGIN.
+            if (!Compatible() || !PQconsumeInput(_conn.get()) || PQisBusy(_conn.get()) ||
+                !PQconsumeInput(_conn.get()) || !Compatible())
+            {
+                LOG_ERROR("sql.sql", "PostgreSQL connection lost before sending a statement.");
+                Reconnect();
+                if (_transaction)
+                {
+                    _lostBeforeCommit = true;
+                    _error = UnknownError();
+                    return Result(nullptr, PQclear);
+                }
+            }
+
+            for (unsigned attempt = 1; ; ++attempt)
+            {
+                Result result(send(), PQclear);
+                if (Check(result.get()))
+                    return result;
+
+                if (!ConnectionLost(result.get()))
+                    return Result(nullptr, PQclear);
+
+                if (operation == Operation::Commit)
+                    LOG_ERROR("sql.sql", "PostgreSQL COMMIT outcome unknown. Transaction will not be replayed.");
+                else if (_transaction)
+                    _lostBeforeCommit = true;
+                else if (operation == Operation::Write)
+                    LOG_ERROR("sql.sql", "PostgreSQL write outcome unknown. Statement will not be replayed.");
+
+                Reconnect();
+                _error = UnknownError();
+                if (_transaction || operation != Operation::Read || attempt >= 2)
+                    return Result(nullptr, PQclear);
+            }
+        }
+
+        Result Run(std::string_view sql, Operation operation = Operation::Write)
+        {
+            return Dispatch(operation, [&] { return PQexec(_conn.get(), std::string(sql).c_str()); });
         }
 
         Result Run(PreparedStatementBase* stmt)
         {
-            if (!Ready())
-                return Result(nullptr, PQclear);
-
             auto const& params = stmt->GetParameters();
             std::vector<std::string> text(params.size());
             std::vector<char const*> values(params.size());
@@ -338,8 +387,13 @@ namespace
                 }, params[i].data);
             }
 
-            return Checked(PQexecPrepared(_conn.get(), std::to_string(stmt->GetIndex()).c_str(), params.size(),
-                values.data(), lengths.data(), formats.data(), 0));
+            // AsyncQuery also carries login proof writes for their completion callbacks.
+            auto operation = _sql.at(stmt->GetIndex()).starts_with("SELECT ") ? Operation::Read : Operation::Write;
+            return Dispatch(operation, [&]
+            {
+                return PQexecPrepared(_conn.get(), std::to_string(stmt->GetIndex()).c_str(), params.size(),
+                    values.data(), lengths.data(), formats.data(), 0);
+            });
         }
 
         MySQLConnectionInfo const& _info;
@@ -347,7 +401,7 @@ namespace
         std::vector<std::string> _sql;
         uint32 _error = 0;
         bool _transaction = false;
-        bool _reset = false;
+        bool _lostBeforeCommit = false;
     };
 }
 
