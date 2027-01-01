@@ -28,7 +28,7 @@ def check(expected, text):
     remaining = expected.copy()
     for block in text.rstrip("\n").split("\n\n"):
         header, sql = block.split("\n")
-        marker, name, flags = header.split()
+        marker, name, flags = header.split(maxsplit=2)
         if marker != "--" or name not in remaining:
             raise ValueError(f"Unknown or duplicate query {name}")
         if remaining.pop(name) != (sql, flags, sql.count("?")):
@@ -46,8 +46,8 @@ def additions():
     result = {}
     for block in blocks:
         title, sql = block.splitlines()
-        marker, name, flags = title.split()
-        if marker != "--" or flags not in {"ASYNC", "BOTH", "SYNCH"} or not sql.strip() or name in result:
+        marker, name, flags = title.split(maxsplit=2)
+        if marker != "--" or flags not in {"ASYNC", "BOTH", "SYNCH", "ASYNC REQUIRE_ONE"} or not sql.strip() or name in result:
             raise ValueError(title)
         result[name] = (sql, flags, sql.count("?"))
     if list(result) != names:

@@ -56,11 +56,14 @@ namespace
                 line.remove_prefix(3);
                 auto id = Take(line, " ");
                 auto sql = Take(text, "\n");
+                auto const policy = line.ends_with(" REQUIRE_ONE") ? StatementResult::RequireOneRow : StatementResult::None;
+                if (policy == StatementResult::RequireOneRow)
+                    line.remove_suffix(std::string_view(" REQUIRE_ONE").size());
                 if (sql.find_first_not_of(" \t") == sql.npos || (line != "ASYNC" && line != "SYNCH" && line != "BOTH"))
                     throw std::runtime_error("Missing SQL or invalid flags for " + std::string(id));
 
                 auto flags = line == "ASYNC" ? CONNECTION_ASYNC : line == "SYNCH" ? CONNECTION_SYNCH : CONNECTION_BOTH;
-                if (!result.emplace(id, AuthQuery{id, sql, flags}).second)
+                if (!result.emplace(id, AuthQuery{id, sql, flags, policy}).second)
                     throw std::runtime_error("Duplicate query " + std::string(id));
             }
         }
@@ -86,7 +89,7 @@ namespace
             if (auto replacement = overrides.extract(name))
             {
                 auto const& other = replacement.mapped();
-                if (query.Flags != other.Flags || std::ranges::count(query.Sql, '?') != std::ranges::count(other.Sql, '?'))
+                if (query.Flags != other.Flags || query.Result != other.Result || std::ranges::count(query.Sql, '?') != std::ranges::count(other.Sql, '?'))
                     throw std::runtime_error("Incompatible query " + std::string(name));
 
                 query = other;

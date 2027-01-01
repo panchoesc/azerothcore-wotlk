@@ -78,3 +78,19 @@ TEST(CharacterQueries, ValidateNamesBeforePreparing)
     reject(text + text.substr(0, first), rows.front().Name);
     reject(text + "-- CHAR_UNKNOWN BOTH\nSELECT 1\n", "CHAR_UNKNOWN");
 }
+
+TEST(CharacterQueries, RowRequirementComesFromMetadata)
+{
+    auto rows = ReadCharacterQueries("mysql");
+    std::string catalog;
+    for (std::size_t i = 0; i < rows.size(); ++i)
+    {
+        catalog += "-- ";
+        catalog += rows[i].Name;
+        catalog += i == 0 ? " ASYNC REQUIRE_ONE\nSELECT 42\n" : " ASYNC\nSELECT 1 AS ac_required FROM guild\n";
+    }
+    QueryFile files[] = {{ "characters.sql", catalog }};
+    auto parsed = ParseCharacterQueries(files, "mysql");
+    EXPECT_EQ(parsed.at(0).Result, StatementResult::RequireOneRow);
+    EXPECT_EQ(parsed.at(1).Result, StatementResult::None);
+}

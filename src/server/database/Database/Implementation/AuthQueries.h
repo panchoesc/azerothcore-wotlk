@@ -67,6 +67,7 @@ struct AuthQuery
     std::string_view Name;
     std::string_view Sql;
     ConnectionFlags Flags;
+    StatementResult Result = StatementResult::None;
 };
 
 AC_DATABASE_API std::vector<AuthQuery> ReadAuthQueries(std::string_view engine);

@@ -26,7 +26,7 @@ public:
     virtual ~DatabaseEngine() = default;
     virtual uint32 Open() = 0;
     virtual bool Compatible() const = 0;
-    virtual std::optional<uint32> Prepare(uint32 id, std::string_view sql) = 0;
+    virtual std::optional<uint32> Prepare(uint32 id, std::string_view sql, StatementResult result) = 0;
     virtual bool Execute(std::string_view sql) = 0;
     virtual bool Execute(PreparedStatementBase* stmt) = 0;
     // Ownership of non-null results passes to the pool or async operation.

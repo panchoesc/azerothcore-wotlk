@@ -35,7 +35,7 @@ void CharacterDatabaseConnection::DoPrepareStatements()
             if (queries[i].Name.starts_with("CHAR_SEL_BOT_"))
                 continue;
 #endif
-            PrepareStatement(i, queries[i].Sql, queries[i].Flags);
+            PrepareStatement(i, queries[i].Sql, queries[i].Flags, queries[i].Result);
             if (m_prepareError)
             {
                 LOG_ERROR("sql.driver", "Cannot prepare {}", queries[i].Name);

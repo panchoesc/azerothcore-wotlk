@@ -142,11 +142,13 @@ namespace
 
         bool Compatible() const override { return _conn && PQstatus(_conn.get()) == CONNECTION_OK; }
 
-        std::optional<uint32> Prepare(uint32 id, std::string_view sql) override
+        std::optional<uint32> Prepare(uint32 id, std::string_view sql, StatementResult policy) override
         {
             if (id >= _sql.size())
                 _sql.resize(id + 1);
 
+            _results.resize(_sql.size());
+            _results[id] = policy;
             _sql[id] = BindMarkers(sql);
             if (!Register(id))
                 return std::nullopt;
@@ -159,7 +161,18 @@ namespace
         }
 
         bool Execute(std::string_view sql) override { return bool(Run(sql)); }
-        bool Execute(PreparedStatementBase* stmt) override { return bool(Run(stmt)); }
+        bool Execute(PreparedStatementBase* stmt) override
+        {
+            auto result = Run(stmt);
+            if (!result)
+                return false;
+            if (_results.at(stmt->GetIndex()) == StatementResult::RequireOneRow && (!_transaction || PQntuples(result.get()) != 1))
+            {
+                _error = UnknownError();
+                return false;
+            }
+            return true;
+        }
 
         ResultSet* Query(std::string_view sql) override
         {
@@ -399,6 +412,7 @@ namespace
         MySQLConnectionInfo const& _info;
         Connection _conn{nullptr, PQfinish};
         std::vector<std::string> _sql;
+        std::vector<StatementResult> _results;
         uint32 _error = 0;
         bool _transaction = false;
         bool _lostBeforeCommit = false;
