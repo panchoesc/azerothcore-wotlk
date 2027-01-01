@@ -1,0 +1,2187 @@
+{
+  "1": {
+    "CHAR_SEL_CHARACTER": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_INVENTORY": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ci",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY,guid,idx_guid",
+          "key": "guid",
+          "length": "4",
+          "ref": "const",
+          "rows": "8",
+          "filtered": "100.00",
+          "extra": "Using index"
+        },
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ii",
+          "partitions": "NULL",
+          "access": "eq_ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "wow_workload_2b928b22cd5d42c684d8738ef16d1c5f.ci.item",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ci",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY,guid,idx_guid",
+          "key": "guid",
+          "length": "4",
+          "ref": "const",
+          "rows": "8",
+          "filtered": "100.00",
+          "extra": "Using index"
+        },
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ii",
+          "partitions": "NULL",
+          "access": "eq_ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "wow_workload_2b928b22cd5d42c684d8738ef16d1c5f.ci.item",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_SPELL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "20",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "20",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_QUESTSTATUS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "90.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "90.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_SPELLCOOLDOWNS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "33.33",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "33.33",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHAR_PETS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_pet",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "owner",
+          "key": "owner",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_pet",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "owner",
+          "key": "owner",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_MAIL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "mail",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "idx_receiver",
+          "key": "idx_receiver",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Backward index scan"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "mail",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "idx_receiver",
+          "key": "idx_receiver",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Backward index scan"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_NAME_DATA": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_XP_ACCUMULATIVE": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_CHARACTER": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_ITEM_COUNT": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "item_instance",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "item_instance",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_REP_INVENTORY_ITEM": {
+      "original": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_inventory",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_inventory",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_REP_CHAR_QUESTSTATUS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_INS_CHAR_SPELL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_DEL_CHAR_SPELL_COOLDOWN": {
+      "original": [
+        {
+          "id": "1",
+          "type": "DELETE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "DELETE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_INS_CHAR_SPELL_COOLDOWN": {
+      "original": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    }
+  },
+  "2": {
+    "CHAR_SEL_CHARACTER": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_INVENTORY": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ci",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY,guid,idx_guid",
+          "key": "guid",
+          "length": "4",
+          "ref": "const",
+          "rows": "8",
+          "filtered": "100.00",
+          "extra": "Using index"
+        },
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ii",
+          "partitions": "NULL",
+          "access": "eq_ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "wow_workload_2b928b22cd5d42c684d8738ef16d1c5f.ci.item",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ci",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY,guid,idx_guid",
+          "key": "guid",
+          "length": "4",
+          "ref": "const",
+          "rows": "8",
+          "filtered": "100.00",
+          "extra": "Using index"
+        },
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ii",
+          "partitions": "NULL",
+          "access": "eq_ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "wow_workload_2b928b22cd5d42c684d8738ef16d1c5f.ci.item",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_SPELL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "20",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "20",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_QUESTSTATUS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "90.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "90.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_SPELLCOOLDOWNS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "33.33",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "33.33",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHAR_PETS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_pet",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "owner",
+          "key": "owner",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_pet",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "owner",
+          "key": "owner",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_MAIL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "mail",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "idx_receiver",
+          "key": "idx_receiver",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Backward index scan"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "mail",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "idx_receiver",
+          "key": "idx_receiver",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Backward index scan"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_NAME_DATA": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_XP_ACCUMULATIVE": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_CHARACTER": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_ITEM_COUNT": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "item_instance",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "item_instance",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_REP_INVENTORY_ITEM": {
+      "original": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_inventory",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_inventory",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_REP_CHAR_QUESTSTATUS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_INS_CHAR_SPELL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_DEL_CHAR_SPELL_COOLDOWN": {
+      "original": [
+        {
+          "id": "1",
+          "type": "DELETE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "DELETE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "5",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_INS_CHAR_SPELL_COOLDOWN": {
+      "original": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    }
+  },
+  "3": {
+    "CHAR_SEL_CHARACTER": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_INVENTORY": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ci",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY,guid,idx_guid",
+          "key": "guid",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using index"
+        },
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ii",
+          "partitions": "NULL",
+          "access": "eq_ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "wow_workload_2b928b22cd5d42c684d8738ef16d1c5f.ci.item",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ci",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY,guid,idx_guid",
+          "key": "guid",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using index"
+        },
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ii",
+          "partitions": "NULL",
+          "access": "eq_ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "wow_workload_2b928b22cd5d42c684d8738ef16d1c5f.ci.item",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_SPELL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_QUESTSTATUS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "90.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "90.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_SPELLCOOLDOWNS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "33.33",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "33.33",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHAR_PETS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_pet",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "owner",
+          "key": "owner",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_pet",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "owner",
+          "key": "owner",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_MAIL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "mail",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "idx_receiver",
+          "key": "idx_receiver",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Backward index scan"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "mail",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "idx_receiver",
+          "key": "idx_receiver",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Backward index scan"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_NAME_DATA": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_XP_ACCUMULATIVE": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_CHARACTER": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_DEL_CHAR_SPELL_COOLDOWN": {
+      "original": [
+        {
+          "id": "1",
+          "type": "DELETE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "DELETE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    }
+  },
+  "4": {
+    "CHAR_SEL_CHARACTER": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_INVENTORY": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ci",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY,guid,idx_guid",
+          "key": "guid",
+          "length": "4",
+          "ref": "const",
+          "rows": "231",
+          "filtered": "100.00",
+          "extra": "Using index"
+        },
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ii",
+          "partitions": "NULL",
+          "access": "eq_ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "wow_workload_2b928b22cd5d42c684d8738ef16d1c5f.ci.item",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ci",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY,guid,idx_guid",
+          "key": "guid",
+          "length": "4",
+          "ref": "const",
+          "rows": "231",
+          "filtered": "100.00",
+          "extra": "Using index"
+        },
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "ii",
+          "partitions": "NULL",
+          "access": "eq_ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "wow_workload_2b928b22cd5d42c684d8738ef16d1c5f.ci.item",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_SPELL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "100",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "100",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_QUESTSTATUS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "25",
+          "filtered": "90.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "25",
+          "filtered": "90.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_SPELLCOOLDOWNS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "25",
+          "filtered": "33.33",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "25",
+          "filtered": "33.33",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHAR_PETS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_pet",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "owner",
+          "key": "owner",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "character_pet",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "owner",
+          "key": "owner",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_MAIL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "mail",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "idx_receiver",
+          "key": "idx_receiver",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Backward index scan"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "mail",
+          "partitions": "NULL",
+          "access": "ref",
+          "possible": "idx_receiver",
+          "key": "idx_receiver",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Backward index scan"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_SEL_CHARACTER_NAME_DATA": {
+      "original": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "SIMPLE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "const",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_XP_ACCUMULATIVE": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_CHARACTER": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "characters",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_UPD_ITEM_COUNT": {
+      "original": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "item_instance",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "UPDATE",
+          "table": "item_instance",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "1",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_REP_INVENTORY_ITEM": {
+      "original": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_inventory",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_inventory",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_REP_CHAR_QUESTSTATUS": {
+      "original": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "REPLACE",
+          "table": "character_queststatus",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_INS_CHAR_SPELL": {
+      "original": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_DEL_CHAR_SPELL_COOLDOWN": {
+      "original": [
+        {
+          "id": "1",
+          "type": "DELETE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "25",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "DELETE",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "range",
+          "possible": "PRIMARY",
+          "key": "PRIMARY",
+          "length": "4",
+          "ref": "const",
+          "rows": "25",
+          "filtered": "100.00",
+          "extra": "Using where"
+        }
+      ],
+      "same": true
+    },
+    "CHAR_INS_CHAR_SPELL_COOLDOWN": {
+      "original": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "extracted": [
+        {
+          "id": "1",
+          "type": "INSERT",
+          "table": "character_spell_cooldown",
+          "partitions": "NULL",
+          "access": "ALL",
+          "possible": "NULL",
+          "key": "NULL",
+          "length": "NULL",
+          "ref": "NULL",
+          "rows": "NULL",
+          "filtered": "NULL",
+          "extra": "NULL"
+        }
+      ],
+      "same": true
+    }
+  }
+}
