@@ -17,6 +17,7 @@
 
 #include "AuctionHouseMgr.h"
 #include "AuctionHouseSearcher.h"
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "GameTime.h"
 #include "Language.h"
@@ -546,6 +547,7 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
 
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
 
+    trans->Append(CharacterStatement(CHAR_GUARD_AUCTION, auction->Id, auction->bidder.GetCounter(), auction->bid));
     if (price < auction->buyout || auction->buyout == 0)
     {
         if (auction->bidder)

@@ -566,6 +566,7 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
     if (msg == EQUIP_ERR_OK)
     {
         CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        trans->Append(CharacterStatement(CHAR_GUARD_MAIL_ITEM, mailId, itemLowGuid, player->GetGUID().GetCounter()));
         m->RemoveItem(itemLowGuid);
         m->removedItems.push_back(itemLowGuid);
 
@@ -657,7 +658,8 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
         return;
     }
 
-    if (!player->ModifyMoney(m->money, false))
+    uint32 const taken = m->money;
+    if (!taken || !player->ModifyMoney(taken, false))
     {
         player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_EQUIP_ERROR, EQUIP_ERR_TOO_MUCH_GOLD);
         return;
@@ -677,6 +679,7 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
 
     // save money and mail to prevent cheating
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+    trans->Append(CharacterStatement(CHAR_GUARD_MAIL_MONEY, mailId, player->GetGUID().GetCounter(), taken));
     player->SaveGoldToDB(trans);
     player->_SaveMail(trans);
     CharacterDatabase.CommitTransaction(trans);

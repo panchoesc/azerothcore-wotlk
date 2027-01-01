@@ -477,6 +477,9 @@ bool Guild::BankTab::SetItem(CharacterDatabaseTransaction trans, uint8 slotId, I
     if (slotId >= GUILD_BANK_MAX_SLOTS)
         return false;
 
+    if (trans && m_items[slotId] && !item)
+        trans->Append(CharacterStatement(CHAR_GUARD_GUILD_SLOT, m_guildId, m_tabId, slotId, m_items[slotId]->GetGUID().GetCounter()));
+
     m_items[slotId] = item;
 
     CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_DEL_GUILD_BANK_ITEM);
@@ -2578,10 +2581,9 @@ bool Guild::_ModifyBankMoney(CharacterDatabaseTransaction trans, uint64 amount, 
         m_bankMoney -= amount;
     }
 
-    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_GUILD_BANK_MONEY);
-    stmt->SetData(0, m_bankMoney);
-    stmt->SetData(1, m_id);
-    trans->Append(stmt);
+    if (!add)
+        trans->Append(CharacterStatement(CHAR_GUARD_GUILD_FUNDS, m_id, amount));
+    trans->Append(CharacterStatement(add ? CHAR_CREDIT_GUILD : CHAR_DEBIT_GUILD, amount, m_id));
     return true;
 }
 

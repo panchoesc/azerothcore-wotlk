@@ -141,6 +141,7 @@ private:
     MySQLConnectionInfo const& m_connectionInfo;
     ConnectionFlags m_connectionFlags;
     std::vector<std::unique_ptr<MySQLPreparedStatement>> m_stmts;
+    std::vector<bool> m_requiredRows;
     MySQLHandle* m_Mysql = nullptr;
     bool m_reconnecting = false;
     bool m_inTransaction = false;
@@ -319,6 +320,25 @@ bool MySQLEngine::Execute(PreparedStatementBase* stmt)
 
         m_mStmt->ClearParameters();
         return false;
+    }
+
+    // A named locking read is a transaction precondition. Consume its result on
+    // this connection and reject stale work before any subsequent writes.
+    if (m_requiredRows[index])
+    {
+        if (mysql_stmt_store_result(msql_STMT))
+        {
+            _HandleMySQLErrno(mysql_errno(m_Mysql), mysql_stmt_error(msql_STMT));
+            return false;
+        }
+        bool const matched = mysql_stmt_num_rows(msql_STMT) == 1;
+        mysql_stmt_free_result(msql_STMT);
+        if (!matched || !m_inTransaction)
+        {
+            LOG_WARN("sql.sql", "Transaction precondition {} failed", index);
+            m_mStmt->ClearParameters();
+            return false;
+        }
     }
 
     LOG_DEBUG("sql.sql", "[{} ms] SQL(p): {}", getMSTimeDiff(_s, getMSTime()), m_mStmt->getQueryString());
@@ -566,7 +586,8 @@ int MySQLEngine::AbortTransaction(std::size_t queryCount, bool& lostBeforeCommit
     int errorCode = GetLastError();
     m_inTransaction = false;
     RollbackTransaction();
-    return errorCode;
+    // An unmet precondition is not a MySQL protocol error, but still failed.
+    return errorCode ? errorCode : ER_CHECK_CONSTRAINT_VIOLATED;
 }
 
 std::size_t MySQLEngine::EscapeString(char* to, char const* from, std::size_t length)
@@ -602,6 +623,10 @@ std::optional<uint32> MySQLEngine::Prepare(uint32 index, std::string_view sql)
 {
     if (index >= m_stmts.size())
         m_stmts.resize(index + 1);
+
+    if (index >= m_requiredRows.size())
+        m_requiredRows.resize(index + 1);
+    m_requiredRows[index] = sql.starts_with("SELECT 1 AS ac_required FROM ");
 
     MYSQL_STMT* stmt = mysql_stmt_init(m_Mysql);
     if (!stmt)

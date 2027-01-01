@@ -2001,3 +2001,27 @@ SELECT guildid, name FROM guild
 
 -- CHAR_SEL_GUILD_LEADERS SYNCH
 SELECT guildid, leaderguid FROM guild
+
+-- CHAR_GUARD_MAIL_ITEM ASYNC
+SELECT 1 AS ac_required FROM mail_items WHERE mail_id = ? AND item_guid = ? AND receiver = ? FOR UPDATE
+
+-- CHAR_GUARD_MAIL_MONEY ASYNC
+SELECT 1 AS ac_required FROM mail WHERE id = ? AND receiver = ? AND money = ? AND money > 0 FOR UPDATE
+
+-- CHAR_GUARD_GUILD_SLOT ASYNC
+SELECT 1 AS ac_required FROM guild_bank_item WHERE guildid = ? AND TabId = ? AND SlotId = ? AND item_guid = ? FOR UPDATE
+
+-- CHAR_GUARD_GUILD_FUNDS ASYNC
+SELECT 1 AS ac_required FROM guild WHERE guildid = ? AND BankMoney >= ? FOR UPDATE
+
+-- CHAR_GUARD_AUCTION ASYNC
+SELECT 1 AS ac_required FROM auctionhouse WHERE id = ? AND buyguid = ? AND lastbid = ? FOR UPDATE
+
+-- CHAR_GUARD_ITEM ASYNC
+SELECT 1 AS ac_required FROM item_instance WHERE guid = ? AND owner_guid = ? AND count = ? FOR UPDATE
+
+-- CHAR_DEBIT_GUILD ASYNC
+UPDATE guild SET BankMoney = BankMoney - ? WHERE guildid = ?
+
+-- CHAR_CREDIT_GUILD ASYNC
+UPDATE guild SET BankMoney = BankMoney + ? WHERE guildid = ?

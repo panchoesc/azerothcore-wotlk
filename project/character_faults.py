@@ -356,7 +356,7 @@ def interruptions(server):
 
 
 
-def competing_actions(server):
+def competing_actions(server, *, guarded=True):
     """Force both orderings of stale submissions. The adapter bypasses gameplay preconditions."""
     trace = list(actions())
     steps = {a.name: a for a in trace}
@@ -365,7 +365,12 @@ def competing_actions(server):
     def cases():
         for name in ("mail.collect", "bank.withdraw", "auction.settle"):
             act = steps[name]
-            yield name, before[name], act.statements, act.statements, act.after, True
+            batch = act.statements
+            if guarded and name == "mail.collect":
+                batch = [("GUARD_MAIL_ITEM", 2, 100, 2), ("GUARD_MAIL_MONEY", 2, 2, 1000)] + batch
+            if guarded and name == "bank.withdraw":
+                batch = [("GUARD_GUILD_SLOT", 1, 0, 1, 102)] + batch
+            yield name, before[name], batch, batch, act.after, True
 
         # Simultaneous withdrawals of the same amount by two members must debit the bank twice.
         start = before["bank.withdraw"]
@@ -373,10 +378,12 @@ def competing_actions(server):
         wanted["guild"][0][1] -= 800
         for index in (0, 1):
             wanted["characters"][index][5] += 400
-        # Model _ModifyBankMoney and SaveGoldToDB, both of which bind absolute balances.
+        # Preserve the old absolute bank writes in the control. The new debit is relative.
         def withdrawal(index, balance):
-            return [("UPD_GUILD_BANK_MONEY", balance, 1),
-                    ("UDP_CHAR_MONEY", wanted["characters"][index][5], index + 1)]
+            debit = [("UPD_GUILD_BANK_MONEY", balance, 1)]
+            if guarded:
+                debit = [("GUARD_GUILD_FUNDS", 1, 400), ("DEBIT_GUILD", 400, 1)]
+            return debit + [("UDP_CHAR_MONEY", wanted["characters"][index][5], index + 1)]
 
         balance = start["guild"][0][1]
         first = withdrawal(0, balance - 400)
@@ -389,12 +396,18 @@ def competing_actions(server):
         wanted = deepcopy(start)
         wanted["characters"][2][5] -= 1300
         wanted["auctionhouse"][-1][3:5] = [3, 1300]
-        yield "auction.bid", start, steps["auction.bid"].statements, [
+        check = [("GUARD_AUCTION", 2, 0, 0)] if guarded else []
+        yield "auction.bid", start, check + steps["auction.bid"].statements, check + [
             ("UDP_CHAR_MONEY", 98700, 3), ("UPD_AUCTION_BID", 3, 1300, 2)], wanted, False
 
         for name in ("trade.exchange", "inventory.split"):
             start = before[name]
-            yield name + ".autosave", start, steps[name].statements, save(start, 1, 0), steps[name].after, False
+            # Unlike the game's dirty queue this adapter rewrites every inventory row.
+            # Require each persisted stack to still match the snapshot being overwritten.
+            checks = [("GUARD_ITEM", item, owner, size) for item, _, owner, size in start["item_instance"]
+                      if owner == 1] if guarded else []
+            stale = checks + save(start, 1, 0)
+            yield name + ".autosave", start, steps[name].statements, stale, steps[name].after, False
 
     results = []
     for name, start, left, right, wanted, single in cases():
@@ -411,6 +424,22 @@ def competing_actions(server):
                     wait_for_lock(server)
                     one.resume()
                     runs = [one.result(), two.result()]
+                    expected_success = [True, not single]
+                    batches = [first, second]
+                    if guarded and (name == "auction.bid" or (name.endswith(".autosave") and order == "left")):
+                        expected_success[1] = False
+                    if guarded and name == "auction.bid" and order == "left":
+                        # Rebuild the higher bid only after confirmed rollback. Model immediate
+                        # collection of the outbid refund, as required by the original ledger.
+                        require(not runs[1]["worker_success"] and runs[1]["trace"][-1][0] == "rollback",
+                                "Stale bid was not rejected")
+                        reconcile(steps["auction.bid"].after, reload_rows(server.db))
+                        replacement = [("GUARD_AUCTION", 2, 2, 1200),
+                                       ("UDP_CHAR_MONEY_ACCUMULATIVE", 1200, 2)] + right[1:]
+                        two.send(replacement)
+                        runs.append(two.result())
+                        expected_success.append(True)
+                        batches.append(replacement)
                 actual = reload_rows(server.db)
                 diff = None
                 try:
@@ -428,9 +457,11 @@ def competing_actions(server):
                 results.append(dict(action=name, first=order, repetition=repetition, lock_wait=True,
                                     attempts=[run["attempts"] for run in runs], completions=commits,
                                     initial=digest(start), expected=digest(wanted), actual=digest(actual),
-                                    statements=[[op[0] for op in batch] for batch in (first, second)],
+                                    statements=[[op[0] for op in batch] for batch in batches],
+                                    expected_success=expected_success, workers=runs,
                                     differing_rows=differing_rows, difference=diff,
-                                    safe=diff is None and (not single or commits == 1)))
+                                    safe=diff is None and [r["worker_success"] for r in runs] == expected_success
+                                    and all(r["worker_success"] or r["trace"][-1][0] == "rollback" for r in runs)))
     return results
 
 
@@ -438,7 +469,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", choices=["characters"])
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--concurrency-only", action="store_true", help="Compare transaction schedules only")
     args = parser.parse_args()
+    if args.concurrency_only:
+        with sandbox() as server:
+            guarded = competing_actions(server)
+            control = competing_actions(server, guarded=False)
+        args.output.write_text(json.dumps(dict(seed=SEED, control=control, guarded=guarded), indent=2) + "\n")
+        if any(not row["safe"] for row in guarded):
+            raise SystemExit("Concurrency check failed")
+        return
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     report = dict(seed=SEED, engine="mysql", fixture=digest(fixture()), path="core driver, synthetic actions")
     with sandbox() as server:
@@ -446,6 +486,7 @@ def main():
         for name, run in [("interruptions", interruptions), ("cleanups", cleanups), ("faults", faults),
                           ("transactions", transactions), ("additional", lambda db: transactions(db, extra_actions)),
                           ("corruptions", corruptions), ("deadlock", deadlock),
+                          ("unguarded_controls", lambda db: competing_actions(db, guarded=False)),
                           ("races", competing_actions)]:
             report[name] = run(server)
             args.output.write_text(json.dumps(report, indent=2) + "\n")
