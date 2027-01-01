@@ -222,6 +222,10 @@ def cleanups(server):
         return server.sql("PREPARE job FROM '" + sql.replace("'", "''") + "';"
                           f"SET @ids='{json.dumps(values)}'; EXECUTE job USING @ids")
 
+    def positive_ids(rows):
+        require(rows.count("NULL") == 1, "Missing successful lookup marker")
+        return [int(value) for value in rows if value != "NULL"]
+
     results = []
     for table, field, suffix in [("playerbots_guild_tasks", "owner", "TASK_OWNERS"),
                                  ("playerbots_db_store", "guid", "STORE_OWNERS")]:
@@ -237,10 +241,10 @@ def cleanups(server):
                            ",".join(f"({v},{v},'C{v}','',0,1,1)" for v in live))
             # The account deletes complete before these two filters. All remaining owners are non-bots.
             reference = server.sql(f"SELECT id FROM {table} WHERE {field} IN (SELECT guid FROM characters) ORDER BY id")
-            candidates = list(map(int, server.sql(statement("SEL_" + suffix))))
+            candidates = positive_ids(server.sql(statement("SEL_" + suffix)))
             require(len(candidates) == count, "Unexpected distinct owner count")
             for i in range(0, count, size):
-                orphans = list(map(int, execute(missing, candidates[i:i + size])))
+                orphans = positive_ids(execute(missing, candidates[i:i + size]))
                 if orphans:
                     execute(statement("DEL_" + suffix), orphans)
             survivors = server.sql(f"SELECT id FROM {table} ORDER BY id")
@@ -390,6 +394,43 @@ def guild_preconditions(server):
     return evidence
 
 
+def transfer_checks(server):
+    """Exercise production statement order on the disposable database worker."""
+    server.reset(fixture())
+    server.sql("DELETE FROM guild_member_withdraw")
+    evidence = {}
+    with Probe(server) as worker:
+        def attempt(name, batch, expected):
+            worker.send(batch)
+            result = worker.result()
+            require(result["worker_success"] == expected, name)
+            require(result["trace"][-1][0] == ("commit" if expected else "rollback"), name)
+            evidence[name] = result
+
+        login = ("UPD_CHAR_ONLINE", 1)
+        attempt("wrong-account", [login, ("GUARD_ONLINE", 1, 102)], False)
+        require(server.sql("SELECT online FROM characters WHERE guid=1") == ["0"], "Login escaped rollback")
+        attempt("login", [login, ("GUARD_ONLINE", 1, 101)], True)
+        attempt("relog", [login, ("GUARD_ONLINE", 1, 101)], True)
+        bank = [("GUARD_BANK_BALANCE", 1, 25000), ("DEBIT_GUILD", 500, 1),
+                ("UDP_CHAR_MONEY", 100500, 1), ("UPSERT_WITHDRAW_MONEY", 1, 500)]
+        attempt("withdraw", bank, True)
+        attempt("stale-withdraw", bank, False)
+        attempt("withdraw-again", [("GUARD_BANK_BALANCE", 1, 24500), ("DEBIT_GUILD", 500, 1),
+                                   ("UDP_CHAR_MONEY", 101000, 1), ("UPSERT_WITHDRAW_MONEY", 1, 1000)], True)
+        cash = [("GUARD_MAIL_MONEY", 1, 4, 100), ("CLEAR_MAIL_MONEY", 1, 4), ("UDP_CHAR_MONEY", 100100, 4)]
+        attempt("mail-take", cash, True)
+        attempt("mail-replay", cash, False)
+    server.stop()
+    server.start()
+    require(server.sql("SELECT online,money FROM characters WHERE guid=1") == ["1\t101000"], "Character restart")
+    require(server.sql("SELECT BankMoney FROM guild WHERE guildid=1") == ["24000"], "Bank restart")
+    require(server.sql("SELECT money FROM guild_member_withdraw WHERE guid=1") == ["1000"], "Allowance restart")
+    require(server.sql("SELECT money FROM mail WHERE id=1") == ["0"], "Mail restart")
+    server.sql("DELETE FROM guild_member_withdraw")
+    return evidence
+
+
 def competing_actions(server, *, guarded=True):
     """Force both orderings of stale submissions. The adapter bypasses gameplay preconditions."""
     trace = list(actions())
@@ -507,10 +548,11 @@ def main():
     args = parser.parse_args()
     if args.concurrency_only:
         with sandbox() as server:
+            transfers = transfer_checks(server)
             bank = guild_preconditions(server)
             guarded = competing_actions(server)
             control = competing_actions(server, guarded=False)
-        args.output.write_text(json.dumps(dict(seed=SEED, control=control, guarded=guarded, bank=bank), indent=2) + "\n")
+        args.output.write_text(json.dumps(dict(seed=SEED, transfers=transfers, control=control, guarded=guarded, bank=bank), indent=2) + "\n")
         if any(not row["safe"] for row in guarded):
             raise SystemExit("Concurrency check failed")
         return
@@ -521,7 +563,7 @@ def main():
         for name, run in [("interruptions", interruptions), ("cleanups", cleanups), ("faults", faults),
                           ("transactions", transactions), ("additional", lambda db: transactions(db, extra_actions)),
                           ("corruptions", corruptions), ("deadlock", deadlock),
-                          ("bank", guild_preconditions),
+                          ("transfers", transfer_checks), ("bank", guild_preconditions),
                           ("unguarded_controls", lambda db: competing_actions(db, guarded=False)),
                           ("races", competing_actions)]:
             report[name] = run(server)
