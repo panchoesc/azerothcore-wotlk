@@ -29,11 +29,16 @@ TEST(AuthQueries, AllNamesHaveSqlAndMatchingBindings)
         EXPECT_FALSE(query.Sql.empty()) << query.Name;
     }
 
+    auto postgres = ReadAuthQueries("postgres");
+    ASSERT_EQ(postgres.size(), shared.size());
     auto mysql = ReadAuthQueries("mysql");
     ASSERT_EQ(mysql.size(), shared.size());
     for (std::size_t i = 0; i < shared.size(); ++i)
     {
         SCOPED_TRACE(shared[i].Name);
+        EXPECT_EQ(postgres[i].Name, shared[i].Name);
+        EXPECT_EQ(postgres[i].Flags, shared[i].Flags);
+        EXPECT_EQ(std::ranges::count(postgres[i].Sql, '?'), std::ranges::count(shared[i].Sql, '?'));
         EXPECT_EQ(mysql[i].Name, shared[i].Name);
         EXPECT_EQ(mysql[i].Flags, shared[i].Flags);
         EXPECT_EQ(std::ranges::count(mysql[i].Sql, '?'), std::ranges::count(shared[i].Sql, '?'));

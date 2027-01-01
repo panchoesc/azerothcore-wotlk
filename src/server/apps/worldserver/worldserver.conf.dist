@@ -126,6 +126,7 @@ CharacterDatabaseInfo = "127.0.0.1;3306;acore;acore;acore_characters"
 
 # Database engine for each pool. The server rejects unsupported values at startup.
 # Default: mysql
+# Login also supports postgres with WITH_POSTGRES and a local peer socket.
 LoginDatabase.Engine = "mysql"
 WorldDatabase.Engine = "mysql"
 CharacterDatabase.Engine = "mysql"

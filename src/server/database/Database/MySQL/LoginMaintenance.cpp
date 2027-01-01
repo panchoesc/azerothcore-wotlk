@@ -19,5 +19,6 @@
 
 void LoginMaintenance(LoginAction action)
 {
-    LoginDatabase.Execute(action == LoginAction::Commit ? "COMMIT" : "FLUSH TABLES");
+    if (LoginDatabase.GetConnectionInfo()->engine == "mysql")
+        LoginDatabase.Execute(action == LoginAction::Commit ? "COMMIT" : "FLUSH TABLES");
 }
