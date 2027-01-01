@@ -32,6 +32,7 @@
 #include "Opcodes.h"
 #include "Player.h"
 #include "../../../../project/game/GoldChange.h"
+#include "../../../../project/game/WorldTransfer.h"
 #include "ScriptMgr.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -566,7 +567,13 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
     uint8 msg = _player->CanStoreItem(NULL_BAG, NULL_SLOT, dest, it, false);
     if (msg == EQUIP_ERR_OK)
     {
-        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        if (!Acore::WorldTransfer::Checkpoint(player))
+        {
+            player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_INTERNAL_ERROR);
+            return;
+        }
+
+        auto trans = std::make_shared<Acore::WorldTransfer>();
         trans->Append(CharacterStatement(CHAR_GUARD_MAIL_ITEM, mailId, itemLowGuid, player->GetGUID().GetCounter()));
         m->RemoveItem(itemLowGuid);
         m->removedItems.push_back(itemLowGuid);
@@ -630,13 +637,15 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
 
         player->SaveInventoryAndGoldToDB(trans);
         player->_SaveMail(trans);
-        AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete(
-            [this, guid = player->GetGUID(), mailId, itemLowGuid, count](bool committed)
+        if (!CharacterDatabase.AsyncCommitTransaction(trans).m_future.get())
         {
-            if (GetPlayer() && GetPlayer()->GetGUID() == guid)
-                GetPlayer()->SendMailResult(mailId, MAIL_ITEM_TAKEN, committed ? MAIL_OK : MAIL_ERR_INTERNAL_ERROR, 0, itemLowGuid, count);
-        });
+            player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_INTERNAL_ERROR);
+            RequireTransferReload();
+            return;
+        }
 
+        trans->Publish();
+        player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_OK, 0, itemLowGuid, count);
         sScriptMgr->OnPlayerAfterTakeItemFromMail(player, stored, count);
     }
     else
@@ -691,7 +700,7 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
                 player->SetMoney(fields[0].Get<uint32>());
         }
         else
-            KickPlayer("Cannot confirm mail balances");
+            RequireTransferReload();
 
         player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_INTERNAL_ERROR);
         return;

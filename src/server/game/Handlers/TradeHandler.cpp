@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "../../../../project/game/WorldTransfer.h"
 #include "CharacterQueries.h"
 #include "Chat.h"
 #include "Item.h"
@@ -536,6 +537,31 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
             }
         }
 
+        bool needsCrossrealmHandling = sToCloud9Sidecar->IsCrossrealm() && _player->GetGUID().GetRealmID() != trader->GetGUID().GetRealmID();
+        if (!needsCrossrealmHandling && !Acore::WorldTransfer::Checkpoint(_player, trader))
+        {
+            clearAcceptTradeMode(my_trade, his_trade);
+            my_trade->SetAccepted(false);
+            his_trade->SetAccepted(false);
+            delete my_spell;
+            delete his_spell;
+            return;
+        }
+
+        auto settlement = CharacterDatabase.BeginTransaction();
+        if (!needsCrossrealmHandling)
+        {
+            for (uint8 i = 0; i < TRADE_SLOT_TRADED_COUNT; ++i)
+            {
+                if (myItems[i])
+                    settlement->Append(CharacterStatement(CHAR_GUARD_ITEM, myItems[i]->GetGUID().GetCounter(),
+                        _player->GetGUID().GetCounter(), myItems[i]->GetCount()));
+                if (hisItems[i])
+                    settlement->Append(CharacterStatement(CHAR_GUARD_ITEM, hisItems[i]->GetGUID().GetCounter(),
+                        trader->GetGUID().GetCounter(), hisItems[i]->GetCount()));
+            }
+        }
+
         // execute trade: 1. remove
         for (uint8 i = 0; i < TRADE_SLOT_TRADED_COUNT; ++i)
         {
@@ -550,8 +576,6 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
                 trader->MoveItemFromInventory(hisItems[i]->GetBagSlot(), hisItems[i]->GetSlot(), true);
             }
         }
-
-        bool needsCrossrealmHandling = sToCloud9Sidecar->IsCrossrealm() && _player->GetGUID().GetRealmID() != trader->GetGUID().GetRealmID();
 
         // Create new items for crossrealm usage.
         if (needsCrossrealmHandling)
@@ -712,21 +736,17 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
         }
         else
         {
-            // desynchronized with the other saves here (SaveInventoryAndGoldToDB() not have own transaction guards)
-            CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-            _player->SaveInventoryAndGoldToDB(trans);
-            trader->SaveInventoryAndGoldToDB(trans);
-            AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(trans)).AfterComplete(
-                [this, guid = _player->GetGUID(), partner = trader->GetGUID()](bool committed)
+            _player->SaveInventoryAndGoldToDB(settlement);
+            trader->SaveInventoryAndGoldToDB(settlement);
+            if (!CharacterDatabase.AsyncCommitTransaction(settlement).m_future.get())
             {
-                TradeStatusInfo result;
-                result.Status = committed ? TRADE_STATUS_TRADE_COMPLETE : TRADE_STATUS_TRADE_CANCELED;
-                if (Player* other = ObjectAccessor::FindConnectedPlayer(partner))
-                    other->GetSession()->SendTradeStatus(result);
-                if (GetPlayer() && GetPlayer()->GetGUID() == guid)
-                    SendTradeStatus(result);
-            });
-            return;
+                info.Status = TRADE_STATUS_TRADE_CANCELED;
+                trader->GetSession()->SendTradeStatus(info);
+                SendTradeStatus(info);
+                trader->GetSession()->RequireTransferReload();
+                RequireTransferReload();
+                return;
+            }
         }
 
         info.Status = TRADE_STATUS_TRADE_COMPLETE;

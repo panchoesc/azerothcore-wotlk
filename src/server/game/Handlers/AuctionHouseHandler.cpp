@@ -584,7 +584,7 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
             auction->Id, auction->item_guid.GetCounter(), proposed.bidder.GetCounter()));
         if (!snapshot)
         {
-            KickPlayer("Cannot confirm auction outcome");
+            RequireTransferReload();
             return;
         }
 

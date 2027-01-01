@@ -512,7 +512,7 @@ bool WorldSession::Update(uint32 diff, PacketFilter& updater)
 
     constexpr uint32 MAX_PROCESSED_PACKETS_IN_SAME_WORLDSESSION_UPDATE = 150;
 
-    while (m_Socket && _recvQueue.next(packet, updater))
+    while (!_transferReload && m_Socket && _recvQueue.next(packet, updater))
     {
         _recvQueueCount.fetch_sub(1, std::memory_order_relaxed);
         _recvQueueBytes.fetch_sub(packet->size(), std::memory_order_relaxed);
@@ -710,7 +710,14 @@ bool WorldSession::Update(uint32 diff, PacketFilter& updater)
         }
     }
 
-    ProcessQueryCallbacks();
+    if (!_transferReload)
+        ProcessQueryCallbacks();
+
+    if (_transferReload && updater.ProcessUnsafe())
+    {
+        LogoutPlayer(false);
+        return false;
+    }
 
     //check if we are safe to proceed with logout
     //logout procedure should happen only in World::UpdateSessions() method!!!
@@ -814,6 +821,7 @@ void WorldSession::LogoutPlayer(bool save, bool redirecting)
         HandleMoveWorldportAck();
 
     m_playerLogout = true;
+    save = save && !_transferReload;
     m_playerSave = save;
 
     if (_player)
