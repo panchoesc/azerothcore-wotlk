@@ -97,3 +97,19 @@ Use `python3 project/tests/postgres_auth.py` for SQL checks on a fresh schema.
 On an idle disposable cluster, build target postgres_check and run
 `python3 project/tests/postgres_restart.py` for the driver and restart test.
 This restarts the entire project PostgreSQL cluster.
+
+### Compare named queries
+
+Run `project/stack.sh compare auth` with the local project databases initialized
+and their clients on PATH. No server build is required. The command creates
+uniquely named scratch databases on the project sockets, applies the current
+schema and MySQL updates, loads identical fixtures, then drops only the scratch
+databases it created. A missing case, error or difference fails the command.
+Redirect stdout to save the list and stderr for row differences.
+
+To add a database, register a fixture module like project/compare/auth.py in
+project/compare/run.py. Define parent-first rows, identity restarts and parameter
+sets keyed by statement name. Keep tabs, newlines, CLI markers, literal boolean
+letters and hex-looking text out of string fixtures. The runner normalizes CLI
+representations of binary, boolean and UTC timestamps. Only results without
+ORDER BY are sorted. A second execution in one case sees the first one's writes.
