@@ -387,9 +387,3 @@ SELECT majorVersion, minorVersion, bugfixVersion, hotfixVersion, build, winCheck
 
 -- LOGIN_SEL_TOTP_SECRETS SYNCH
 SELECT id, totp_secret FROM account
-
--- LOGIN_SEL_ACCOUNT_PREFIX_ORDERED SYNCH
-SELECT id FROM account WHERE username LIKE CONCAT(?, '%') ORDER BY id
-
--- LOGIN_SEL_ACCOUNT_PREFIX SYNCH
-SELECT id FROM account WHERE username LIKE CONCAT(?, '%')

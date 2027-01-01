@@ -30,11 +30,6 @@ void CharacterDatabaseConnection::DoPrepareStatements()
         m_stmts.resize(queries.size());
         for (uint32 i = 0; i < queries.size(); ++i)
         {
-#ifndef MOD_PLAYERBOTS
-            // The optional name tables are installed only with the module.
-            if (queries[i].Name.starts_with("CHAR_SEL_BOT_"))
-                continue;
-#endif
             PrepareStatement(i, queries[i].Sql, queries[i].Flags, queries[i].Result);
             if (m_prepareError)
             {

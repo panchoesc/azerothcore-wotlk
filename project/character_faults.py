@@ -209,7 +209,8 @@ def cleanups(server):
     factory = (bots / "Bot/Factory/RandomPlayerbotFactory.cpp").read_text()
     size = int(re.search(r"CleanupBatchSize = (\d+);", factory)[1])
     source = (bots / "Db/PlayerbotsDatabase.cpp").read_text()
-    catalog = (root / "project/sql/queries/characters.sql").read_text()
+    from query_sources import contents
+    catalog = contents("characters.sql")
     missing = re.search(r"-- CHAR_SEL_MISSING_BOT_OWNERS SYNCH\n([^\n]+)", catalog)[1]
 
     def statement(name):

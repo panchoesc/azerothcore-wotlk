@@ -3,8 +3,11 @@ import argparse
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "project"))
+from query_sources import contents, extensions
 SOURCE = "src/server/database/Database/Implementation/CharacterDatabase.cpp"
 REFERENCE = "085327f328d6c997e6c6b69bb3b789c2e2afd15f"
 CATALOG = ROOT / "project/sql/queries/characters.sql"
@@ -41,8 +44,9 @@ def check(expected, text):
 def additions():
     """Keep the reference independent. Verify every extra id against its callers and generated entry."""
     header = ROOT / "src/server/database/Database/Implementation/CharacterQueries.h"
-    names = re.findall(r"^    (CHAR_\w+)(?: = MAX_CHARACTERDATABASE_STATEMENTS)?,", header.read_text(), re.M)
-    blocks = CATALOG.read_text().rstrip().split("\n\n")[490:]
+    names = re.findall(r"^    (CHAR_\w+)(?: = (?:MAX_CHARACTERDATABASE_STATEMENTS|[0-9]+))?,", header.read_text(), re.M)
+    names.extend(name for _, name in extensions("characters"))
+    blocks = contents("characters.sql").split("\n\n")[490:]
     result = {}
     for block in blocks:
         title, sql = block.splitlines()
@@ -92,12 +96,12 @@ if __name__ == "__main__":
     callers(extra)
     if expected.keys() & extra.keys():
         raise ValueError("Duplicate original statement name")
-    check(expected | extra, CATALOG.read_text())
+    check(expected | extra, contents("characters.sql"))
     print(f"{len(expected)}/{len(expected)} identical statement names, SQL bytes, flags and parameter counts")
     # Also check the actual generated C++ literals when supplied by the build.
     import os
     if "AC" in os.environ:
-        path = Path(os.environ["AC"]) / "build/src/server/database/AuthCatalog.inc"
+        path = Path(os.getenv("AC_BUILD", Path(os.environ["AC"]) / "build")) / "src/server/database/AuthCatalog.inc"
         parts = re.findall(r'\{ "characters.sql", R"sql\((.*?)\)sql" \}', path.read_text(), re.S)
         check(expected | extra, "\n\n".join(part.rstrip("\n") for part in parts))
         if len(parts) != len(expected) + len(extra) or max(map(len, parts)) >= 16384:
