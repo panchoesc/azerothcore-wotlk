@@ -16,9 +16,23 @@ before the merge. Such a run reports as `Build and tests of a branch`.
 What the checks cannot stop, so a reviewer has to look for it:
 
 - Tests and the build itself come from the pull request, so it can weaken a test.
+- The AI review can miss a serious bug. Of two reviews of the same files, only the second found one. A pass does not
+  replace the tests or reading the change.
 - A new workflow in a branch could report under the name of a required check.
 - A check is not repeated when the main branch moves. The same tests run again after each merge. If that run fails,
   fix or revert before anything else merges, except for the other half of a pair.
+
+## Order of work
+
+The AI review is limited to a number per month, and every new commit needs a new one, even if only a message changed.
+So ask for it last:
+
+1. Review the whole change yourself against the rules in `AGENTS.md`. Fix what you find, commit, and repeat until
+   nothing is left that must be fixed.
+2. Post the self-review for the final commit. Get `Rules` and `Build and tests` passing on it, in both pull requests
+   of a pair.
+3. Ask for the AI review, once for the pair. It does not start while either check is missing or red.
+4. Fix all its findings in one batch. Then start again at step 1.
 
 ## Rules
 
@@ -45,6 +59,9 @@ A server and a bots pull request with the same branch name are tested together, 
 the last push to either, turn the other one into a draft and back, which tests it again with the final partner.
 Merge only when both are green, right after each other, the server first.
 
+To repeat the tests without a new commit, turn the pull request into a draft and back. Editing the description repeats
+only the rules.
+
 | Step | Fails when |
 | --- | --- |
 | Build, unit and project tests | Something does not compile or a test fails |
@@ -64,6 +81,11 @@ Codex or a person may review too. Codex reads `Code Review Rules` in `AGENTS.md`
 every comment thread must be resolved before the merge. Fix it, or reply with why it does not apply, then resolve it.
 
 ## GitHub settings
+
+GitHub blocks `pull_request_target` in public repositories unless the owner allows it. Without that, both checks end
+in `startup_failure` with no jobs, which is not a pass. In each fork an owner adds a policy under Settings, Actions,
+Policies. It targets `project-gate.yml` and `project-rules.yml`, and its "Restrict events" allows
+`pull_request_target` and `push`.
 
 `ruleset.json` makes GitHub enforce the checks: no direct push, no force push, no merge without all three checks
 or with an unresolved comment thread, and nobody is exempt. An owner imports it in each
