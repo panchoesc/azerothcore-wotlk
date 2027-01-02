@@ -27,6 +27,8 @@ done
 
 mkdir -p "$run"
 if (( EUID == 0 )); then chown postgres "$AC" "$run"; fi
+# The servers have no password, so keep other users of this machine out of the default folder.
+if [[ $AC == "/tmp/wow-sql-$(id -u)" ]]; then chmod 700 "$AC"; fi
 if [[ ! -s $AC/pg/PG_VERSION ]]; then
   postgres initdb -D "$AC/pg" -U "$(id -un)" --locale=C.UTF-8 --auth=trust > "$AC/initdb.log"
 fi

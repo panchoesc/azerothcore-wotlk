@@ -32,6 +32,9 @@ CHAR_UPD_CHAR_INVENTORY_FACTION_CHANGE
 # Rows for the tables that only these statements use. Shared players, items and guilds are in __init__.py.
 rows = {
     "arena_team(arenateamid,name,captainguid,type)": [(1, "Trio", 1, 3)],
+    "groups(guid,leaderGuid,lootMethod,looterGuid,lootThreshold,icon1,icon2,icon3,icon4,icon5,icon6,icon7,icon8,"
+    "groupType,masterLooterGuid)": [(1, 1, 3, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+                                    (2, 3, 0, 3, 2, 0, 0, 0, 0, 0, 0, 0, 18446744073709551615, 2, 0)],
 }
 
 cases = {

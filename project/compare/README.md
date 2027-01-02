@@ -8,9 +8,9 @@ You need MySQL 8, PostgreSQL 16 or newer and Python 3.10. You do not need to bui
 sudo apt-get install -y postgresql mysql-server
 ln -sfn "$(realpath ../mod-playerbots)" modules/mod-playerbots
 
-project/compare/local.sh characters                   # all, about 20 seconds
-project/compare/local.sh characters CHAR_INS_CHANNEL  # only this one
-project/compare/local.sh stop                         # when you are done
+project/compare/local.sh characters                          # all, about 20 seconds
+project/compare/local.sh characters CHAR_REP_INVENTORY_ITEM  # only this one
+project/compare/local.sh stop                                # when you are done
 ```
 
 The servers are private and live in `/tmp/wow-sql-<uid>`. On Ubuntu the script also unloads the AppArmor profile that
@@ -50,7 +50,11 @@ A case is a list of bindings. All of them run in order in one transaction. Reads
 - Add a row that must not change for each column of the `WHERE` or key: another player, another bag, another slot.
   Without it, a query that forgets that column still passes.
 - Use `4294967295` for unsigned columns where it fits, and `bytes` with a zero byte for binary ones.
+- Starting rows may name their generated id. Both engines continue after the highest one.
 - A case that fails on both engines proves nothing. Never make a case weaker to get `same`.
+
+The MySQL copy differs from the server in two ways: MyISAM tables become InnoDB, so that they roll back after each case,
+and `BIT` columns become `TINYINT`, so that they print as numbers.
 
 `same` covers the SQL only. It compares printed values, so a `numeric` passes where the server reads a `bigint`: check
 the type of every calculated column yourself. It does not run the server's C++ drivers or two players at once.

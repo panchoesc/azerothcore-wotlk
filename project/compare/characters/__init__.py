@@ -56,5 +56,4 @@ rows = {
                                                 (1, 10, 23, 15)],
     "guild(guildid,name,leaderguid,info,motd)": [(1, "Élite", 1, note, "")],
 }
-identities = {}
 rows, cases, todo = combine([players, groups, progress, startup, *module_areas()])

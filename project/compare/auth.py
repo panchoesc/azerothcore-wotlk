@@ -56,7 +56,6 @@ rows = {
     "updates(name,timestamp)": [("001", "2020-01-01")],
     "uptime(realmid,starttime)": [(1, 100)],
 }
-identities = {"account": 3, "autobroadcast": 2, "realmlist": 2, "logs_ip_actions": 1}
 
 # Explicitly opt each statement in, including ones with no parameters.
 cases = {}

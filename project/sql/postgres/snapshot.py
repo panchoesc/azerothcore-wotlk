@@ -1,6 +1,6 @@
 """Write a pool's PostgreSQL snapshot from a fresh MySQL database, or check the committed one.
 
-Run from the core root with the local databases up:
+Run from the core root. project/compare/local.sh starts the databases:
     python3 -B project/sql/postgres/snapshot.py characters [--check | --check-schema]
 Tables that a module adds go to that module's data/postgres/<pool> directory.
 """
@@ -37,7 +37,9 @@ def files(pool):
 
 
 def mysql(sql, database=""):
-    command = ["mysql", "--no-defaults", "-S", os.environ["MYSQL_UNIX_PORT"], "-uroot", "-NBr",
+    folder = os.environ.get("AC", f"/tmp/wow-sql-{os.getuid()}")
+    socket = os.environ.get("MYSQL_UNIX_PORT", f"{folder}/run/mysql.sock")
+    command = ["mysql", "--no-defaults", "-S", socket, "-uroot", "-NBr",
                "--default-character-set=utf8mb4"] + ([database] if database else [])
     result = subprocess.run(command, input=sql, capture_output=True, text=True, timeout=300)
     if result.returncode:
@@ -57,11 +59,8 @@ def load(pool, run):
             run(path.read_text())
         except RuntimeError as error:
             raise RuntimeError(f"{path}: {error}") from error
-        if owner:
-            for table in run("SHOW TABLES;"):
-                owners.setdefault(table, owner)
-        else:
-            owners.update(dict.fromkeys(run("SHOW TABLES;")))
+        # A file may also drop or rename a table.
+        owners = {table: owners.get(table, owner) for table in run("SHOW TABLES;")}
         if state:
             digest = hashlib.sha1(path.read_bytes()).hexdigest().upper()
             run(f"INSERT INTO updates (name, hash, state, timestamp, speed) VALUES "

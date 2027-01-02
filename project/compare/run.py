@@ -73,16 +73,45 @@ def initialize(suite, stack):
         sql = [preamble(pg, suite)]
         if not pg:
             sql += ["SET FOREIGN_KEY_CHECKS=0"] + [f"DELETE FROM `{t}`" for t in tables]
-            sql.append("SET FOREIGN_KEY_CHECKS=1")
+            sql += ["SET FOREIGN_KEY_CHECKS=1"] + adapt_mysql()
         for target, rows in suite.rows.items():
             for row in rows:
-                sql.append(f"INSERT INTO {target} VALUES ({values(pg, row)})")
-        for table, next_id in suite.identities.items():
-            action = f"ALTER COLUMN id RESTART WITH {next_id}" if pg else f"AUTO_INCREMENT={next_id}"
-            sql.append(f"ALTER TABLE {table} {action}")
+                sql.append(f"INSERT INTO {quoted(pg, target)} VALUES ({values(pg, row)})")
         execute(pg, ";\n".join(sql) + ";")
         freeze(pg, suite)
+    align_counters(suite)
     return tables
+
+
+def adapt_mysql():
+    """Let every table roll back after a case, which MyISAM cannot, and print BIT columns as numbers."""
+    tables = execute(False, "SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE() "
+                            "AND engine <> 'InnoDB';")
+    bits = execute(False, "SELECT table_name, column_name, IF(is_nullable='YES', 'NULL', 'NOT NULL') "
+                          "FROM information_schema.columns WHERE table_schema=DATABASE() AND data_type='bit';")
+    sql = [f"ALTER TABLE `{table}` ENGINE=InnoDB ROW_FORMAT=DYNAMIC" for table in tables]
+    for table, column, null in (row.split("\t") for row in bits):
+        sql.append(f"ALTER TABLE `{table}` MODIFY `{column}` TINYINT UNSIGNED {null}")
+    return sql
+
+
+def quoted(pg, target):
+    """Quote the names in "table(column,...)". MySQL reserves groups and rank, PostgreSQL keeps names in lower case."""
+    mark = '"' if pg else "`"
+    return re.sub(r"\w+", lambda name: mark + (name[0].lower() if pg else name[0]) + mark, target)
+
+
+def align_counters(suite):
+    """Continue every generated id after the highest starting row. PostgreSQL does not count rows that name their id."""
+    found = execute(False, "SELECT table_name, column_name FROM information_schema.columns "
+                           "WHERE table_schema=DATABASE() AND extra LIKE '%auto_increment%';")
+    sql = {True: [preamble(True, suite)], False: [preamble(False, suite)]}
+    for table, column in (row.split("\t") for row in found):
+        next_id = int(execute(False, f"SELECT COALESCE(MAX(`{column}`), 0) + 1 FROM `{table}`;")[0])
+        sql[True].append(f'ALTER TABLE "{table}" ALTER COLUMN "{column.lower()}" RESTART WITH {next_id}')
+        sql[False].append(f"ALTER TABLE `{table}` AUTO_INCREMENT={next_id}")
+    for pg, statements in sql.items():
+        execute(pg, ";\n".join(statements) + ";")
 
 
 def freeze(pg, suite):
@@ -94,6 +123,7 @@ def freeze(pg, suite):
                           "OR column_default LIKE 'CURRENT_TIMESTAMP%');")
     sql, mark = [preamble(pg, suite)], '"' if pg else "`"
     for table, column in (row.split("\t") for row in columns):
+        column = mark + column + mark
         sql.append(f"UPDATE {mark}{table}{mark} SET {column}='2020-01-01' WHERE {column} > '2026-01-01'")
     execute(pg, ";\n".join(sql) + ";")
 
@@ -136,7 +166,7 @@ def run(pg, suite, tables, statement, cases, empty, ordered, timestamps):
     if empty:
         # Fixture order is parents first.
         for target in reversed(suite.rows):
-            sql.append("DELETE FROM " + target.split("(")[0])
+            sql.append("DELETE FROM " + quoted(pg, target.split("(")[0]))
     if pg:
         sql.append("PREPARE q AS " + numbered(statement))
     else:

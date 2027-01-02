@@ -20,6 +20,10 @@ class Compare(unittest.TestCase):
     def test_numbered_bindings(self):
         self.assertEqual(run.numbered("a = ? AND b = ?"), "a = $1 AND b = $2")
 
+    def test_table_names_are_quoted(self):
+        self.assertEqual(run.quoted(True, "groups(leaderGuid, rank)"), '"groups"("leaderguid", "rank")')
+        self.assertEqual(run.quoted(False, "groups"), "`groups`")
+
     def test_a_case_must_do_something(self):
         self.assertTrue(run.idle(["0 result", "0 state", "a\t1"], ["a\t1"]))
         self.assertFalse(run.idle(["0 result", "0 state", "a\t2"], ["a\t1"]))
