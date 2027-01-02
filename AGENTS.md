@@ -85,6 +85,9 @@ module's `AGENTS.md`, this section wins.
 - **Do not copy code from other projects** without checking the license and naming the source in the pull request.
 - **Checks decide the merge.** Read `project/gate/README.md` before you open a pull request.
   Never weaken a check to pass.
+- **Review your own work first.** The AI review is limited to a number per month. Before you ask for it, review the
+  whole change yourself, fix what you find, and get `Rules` and `Build and tests` passing on the final commit.
+  Fix what the AI review finds in one batch, not one review per commit.
 - **Report honestly.** If a check fails or was skipped, say so with the output. Never disable or skip a test to pass.
 - **Stop and ask** if a task needs a paid service, a secret, or a change to its own pass check.
 
