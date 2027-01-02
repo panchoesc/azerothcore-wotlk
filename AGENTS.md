@@ -94,6 +94,21 @@ module's `AGENTS.md`, this section wins.
 End every task with a pull request that has: what changed, each pass check with its result, what is untested, and the
 next suggested task. Keep it under 300 words and link to the report file.
 
+## Database migration work
+
+Start with [architecture](project/MIGRATION.md), [measurements](project/BENCHMARKS.md),
+[runbook](project/RUNBOOK.md) and [lessons](project/LESSONS.md).
+Use the project ticket workflow and its knowledge checklist.
+
+Reuse the existing build and warm ccache. Check cache counters before and after major
+builds. Keep compiler, build type and flags stable unless a documented change is
+needed. Plan shared header edits together. Use narrow includes and keep driver code in
+implementation files. Compile affected sources first, then the smallest useful target.
+Build worldserver only when needed. Avoid editing files during compilation.
+Keep builds and other tests outside timed windows. Automate mechanical work and
+verify its output independently. Save verbose logs privately and report concise
+results, including failures, skipped tests, elapsed build time and rebuild cause.
+
 ## Code Review Rules
 
 For every reviewer of the panchoesc fork, Codex included. CI covers formatting and the description. Report as serious:
