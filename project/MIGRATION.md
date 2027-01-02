@@ -90,6 +90,8 @@ through one queue, and a wait on the world thread stops the whole world behind i
 - The completion looks up players, items, guilds and auctions again. They can be gone.
 - Save dirty state in a checkpoint ahead of the change. If either commit fails, call
   `RequireTransferReload`, because the items in memory are already marked as saved.
+- After that, the gold in memory can be wrong too. Check `TransferBlocked` before you read
+  a balance for a change, also in a packet that had to wait.
 - Never call `m_future.get()` in game code. `project/tests/test_world_waits.py` checks this.
 - Start these changes on the world thread, not on a map thread.
 
