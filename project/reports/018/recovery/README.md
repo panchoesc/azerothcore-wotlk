@@ -56,3 +56,5 @@ check.BASE = folder / "16"
 check.compare(folder / "18")
 PY
 ```
+
+See [matched realm runs and bot recreation](realm.md) and [live rejection and recovery](live.md) for the client results.

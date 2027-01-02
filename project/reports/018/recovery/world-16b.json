@@ -1,0 +1,1191 @@
+{
+  "start": 1798870620.2404087,
+  "end": 1798871520.2404087,
+  "world_us": {"count": 21880, "mean": 41001.601, "max": 2059988, "p50": 6148, "p95": 182111, "p99": 399248},
+  "over_ms": {"50": 5454, "100": 2538, "500": 107},
+  "slow": [
+    {
+      "at": 1798870621.589195,
+      "total_us": 1292240,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {"save": 15},
+      "nearest_population": [1798870620.2404087, 50]
+    },
+    {
+      "at": 1798870622.881455,
+      "total_us": 640659,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {"save": 3},
+      "nearest_population": [1798870620.2404087, 50]
+    },
+    {
+      "at": 1798870623.913572,
+      "total_us": 899105,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870620.2404087, 50]
+    },
+    {
+      "at": 1798870625.329474,
+      "total_us": 558120,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870630.2443426, 50]
+    },
+    {
+      "at": 1798870626.530151,
+      "total_us": 519507,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870630.2443426, 50]
+    },
+    {
+      "at": 1798870637.23306,
+      "total_us": 1146104,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 74598},
+      "db_percent": 6.51,
+      "slowest": [
+        [11456, "playerbots", "transaction"],
+        [9007, "playerbots", "transaction"],
+        [7746, "playerbots", "transaction"],
+        [7249, "playerbots", "transaction"],
+        [5929, "playerbots", "transaction"]
+      ],
+      "nearby_log_mentions": {"save": 15},
+      "nearest_population": [1798870640.2493017, 50]
+    },
+    {
+      "at": 1798870638.661776,
+      "total_us": 504232,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {"save": 15},
+      "nearest_population": [1798870640.2493017, 50]
+    },
+    {
+      "at": 1798870889.242089,
+      "total_us": 573327,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870890.2365203, 50]
+    },
+    {
+      "at": 1798870890.162518,
+      "total_us": 709244,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870890.2365203, 50]
+    },
+    {
+      "at": 1798870891.098405,
+      "total_us": 517089,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870890.2365203, 50]
+    },
+    {
+      "at": 1798870891.657718,
+      "total_us": 761729,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870890.2365203, 50]
+    },
+    {
+      "at": 1798870892.544589,
+      "total_us": 592446,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870890.2365203, 50]
+    },
+    {
+      "at": 1798870893.182791,
+      "total_us": 665684,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870890.2365203, 50]
+    },
+    {
+      "at": 1798870893.903444,
+      "total_us": 513318,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870890.2365203, 50]
+    },
+    {
+      "at": 1798870894.528556,
+      "total_us": 529019,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870890.2365203, 50]
+    },
+    {
+      "at": 1798870897.040876,
+      "total_us": 841420,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870900.1986396, 50]
+    },
+    {
+      "at": 1798870898.083765,
+      "total_us": 749812,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870900.1986396, 50]
+    },
+    {
+      "at": 1798870901.762628,
+      "total_us": 508518,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870900.1986396, 50]
+    },
+    {
+      "at": 1798870906.537169,
+      "total_us": 592663,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870910.2579882, 50]
+    },
+    {
+      "at": 1798870907.215112,
+      "total_us": 511845,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870910.2579882, 50]
+    },
+    {
+      "at": 1798870917.426839,
+      "total_us": 1043909,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870920.2065997, 50]
+    },
+    {
+      "at": 1798870921.072241,
+      "total_us": 665332,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870920.2065997, 50]
+    },
+    {
+      "at": 1798870928.183569,
+      "total_us": 509998,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870930.2623818, 50]
+    },
+    {
+      "at": 1798870932.892274,
+      "total_us": 600516,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798870930.2623818, 50]
+    },
+    {
+      "at": 1798871072.927452,
+      "total_us": 589269,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871070.225067, 50]
+    },
+    {
+      "at": 1798871077.572776,
+      "total_us": 596634,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871080.203411, 50]
+    },
+    {
+      "at": 1798871100.723131,
+      "total_us": 718304,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871100.198564, 50]
+    },
+    {
+      "at": 1798871102.065935,
+      "total_us": 797786,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871100.198564, 50]
+    },
+    {
+      "at": 1798871102.918196,
+      "total_us": 1029630,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871100.198564, 50]
+    },
+    {
+      "at": 1798871103.982131,
+      "total_us": 512225,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871100.198564, 50]
+    },
+    {
+      "at": 1798871107.274013,
+      "total_us": 504860,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871110.1970158, 50]
+    },
+    {
+      "at": 1798871110.610795,
+      "total_us": 610473,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871110.1970158, 50]
+    },
+    {
+      "at": 1798871111.842351,
+      "total_us": 698220,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871110.1970158, 50]
+    },
+    {
+      "at": 1798871115.777562,
+      "total_us": 503207,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871120.2273014, 50]
+    },
+    {
+      "at": 1798871118.067248,
+      "total_us": 844112,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871120.2273014, 50]
+    },
+    {
+      "at": 1798871120.551794,
+      "total_us": 583206,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871120.2273014, 50]
+    },
+    {
+      "at": 1798871122.976351,
+      "total_us": 577916,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871120.2273014, 50]
+    },
+    {
+      "at": 1798871126.657523,
+      "total_us": 525854,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871130.1984859, 50]
+    },
+    {
+      "at": 1798871130.670729,
+      "total_us": 892788,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871130.1984859, 50]
+    },
+    {
+      "at": 1798871131.66701,
+      "total_us": 842286,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871130.1984859, 50]
+    },
+    {
+      "at": 1798871132.562901,
+      "total_us": 529452,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871130.1984859, 50]
+    },
+    {
+      "at": 1798871134.469832,
+      "total_us": 589972,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871130.1984859, 50]
+    },
+    {
+      "at": 1798871135.16054,
+      "total_us": 574634,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871130.1984859, 50]
+    },
+    {
+      "at": 1798871136.231343,
+      "total_us": 523478,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871140.1891623, 50]
+    },
+    {
+      "at": 1798871137.152926,
+      "total_us": 567571,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871140.1891623, 50]
+    },
+    {
+      "at": 1798871141.018485,
+      "total_us": 975342,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871140.1891623, 50]
+    },
+    {
+      "at": 1798871146.134011,
+      "total_us": 805847,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871150.1838224, 50]
+    },
+    {
+      "at": 1798871166.537057,
+      "total_us": 696057,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871170.1957421, 50]
+    },
+    {
+      "at": 1798871168.539897,
+      "total_us": 544649,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871170.1957421, 50]
+    },
+    {
+      "at": 1798871171.393771,
+      "total_us": 556380,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871170.1957421, 50]
+    },
+    {
+      "at": 1798871175.701012,
+      "total_us": 513773,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871180.199751, 50]
+    },
+    {
+      "at": 1798871176.681847,
+      "total_us": 532176,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871180.199751, 50]
+    },
+    {
+      "at": 1798871180.893601,
+      "total_us": 921168,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871180.199751, 50]
+    },
+    {
+      "at": 1798871183.275312,
+      "total_us": 546990,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871180.199751, 50]
+    },
+    {
+      "at": 1798871183.890167,
+      "total_us": 525207,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871180.199751, 50]
+    },
+    {
+      "at": 1798871185.146603,
+      "total_us": 590343,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871180.199751, 50]
+    },
+    {
+      "at": 1798871185.99668,
+      "total_us": 851518,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871190.2090926, 50]
+    },
+    {
+      "at": 1798871187.476425,
+      "total_us": 646643,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871190.2090926, 50]
+    },
+    {
+      "at": 1798871191.923361,
+      "total_us": 653522,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871190.2090926, 50]
+    },
+    {
+      "at": 1798871201.822948,
+      "total_us": 518689,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871200.1892433, 50]
+    },
+    {
+      "at": 1798871207.0601,
+      "total_us": 522791,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871210.180438, 50]
+    },
+    {
+      "at": 1798871231.983302,
+      "total_us": 578831,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871230.1834562, 50]
+    },
+    {
+      "at": 1798871236.276942,
+      "total_us": 607915,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871240.1949162, 50]
+    },
+    {
+      "at": 1798871256.484655,
+      "total_us": 537833,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871260.1907384, 50]
+    },
+    {
+      "at": 1798871258.158115,
+      "total_us": 523641,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871260.1907384, 50]
+    },
+    {
+      "at": 1798871298.914852,
+      "total_us": 614894,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871300.2525504, 50]
+    },
+    {
+      "at": 1798871299.611749,
+      "total_us": 573555,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871300.2525504, 50]
+    },
+    {
+      "at": 1798871305.968033,
+      "total_us": 689344,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871308.011226,
+      "total_us": 774755,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871308.867185,
+      "total_us": 729305,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871309.690758,
+      "total_us": 558937,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871310.366525,
+      "total_us": 579710,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871311.005091,
+      "total_us": 913118,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871312.105071,
+      "total_us": 538820,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871312.695721,
+      "total_us": 517102,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871314.604257,
+      "total_us": 746736,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871310.2242408, 50]
+    },
+    {
+      "at": 1798871317.453891,
+      "total_us": 660534,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871320.220806, 50]
+    },
+    {
+      "at": 1798871318.176171,
+      "total_us": 723085,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871320.220806, 50]
+    },
+    {
+      "at": 1798871320.266028,
+      "total_us": 884679,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871320.220806, 50]
+    },
+    {
+      "at": 1798871321.812045,
+      "total_us": 601931,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871320.220806, 50]
+    },
+    {
+      "at": 1798871322.89905,
+      "total_us": 663166,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871320.220806, 50]
+    },
+    {
+      "at": 1798871323.728335,
+      "total_us": 509236,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871320.220806, 50]
+    },
+    {
+      "at": 1798871324.315112,
+      "total_us": 605508,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871320.220806, 50]
+    },
+    {
+      "at": 1798871325.423328,
+      "total_us": 571228,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871330.221137, 50]
+    },
+    {
+      "at": 1798871326.041708,
+      "total_us": 757084,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871330.221137, 50]
+    },
+    {
+      "at": 1798871330.217979,
+      "total_us": 677994,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871330.221137, 50]
+    },
+    {
+      "at": 1798871330.942942,
+      "total_us": 509201,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871330.221137, 50]
+    },
+    {
+      "at": 1798871331.880211,
+      "total_us": 571101,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871330.221137, 50]
+    },
+    {
+      "at": 1798871336.780775,
+      "total_us": 511053,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871337.351823,
+      "total_us": 517145,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871338.019062,
+      "total_us": 675718,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871338.805398,
+      "total_us": 583293,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871339.489373,
+      "total_us": 673748,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871340.75599,
+      "total_us": 530889,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871341.354222,
+      "total_us": 994702,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871342.527213,
+      "total_us": 826959,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871345.054686,
+      "total_us": 691950,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871340.1860576, 50]
+    },
+    {
+      "at": 1798871345.828064,
+      "total_us": 519716,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871350.2035348, 50]
+    },
+    {
+      "at": 1798871352.70193,
+      "total_us": 609365,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871350.2035348, 50]
+    },
+    {
+      "at": 1798871353.728853,
+      "total_us": 692918,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871350.2035348, 50]
+    },
+    {
+      "at": 1798871355.839131,
+      "total_us": 684813,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871360.1954231, 50]
+    },
+    {
+      "at": 1798871356.583468,
+      "total_us": 582483,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871360.1954231, 50]
+    },
+    {
+      "at": 1798871385.521628,
+      "total_us": 569983,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871390.2016068, 50]
+    },
+    {
+      "at": 1798871387.010767,
+      "total_us": 525784,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871390.2016068, 50]
+    },
+    {
+      "at": 1798871392.748294,
+      "total_us": 636009,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871390.2016068, 50]
+    },
+    {
+      "at": 1798871409.161224,
+      "total_us": 584058,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871410.208313, 50]
+    },
+    {
+      "at": 1798871463.862931,
+      "total_us": 2059988,
+      "wait_us": {"auth": 0, "characters": 0, "world": 0, "playerbots": 0},
+      "db_percent": 0.0,
+      "slowest": [],
+      "nearby_log_mentions": {},
+      "nearest_population": [1798871460.1926043, 50]
+    }
+  ],
+  "pools": {
+    "auth": {
+      "driver_us": {"count": 1111, "mean": 1413.009, "max": 49486, "p50": 735, "p95": 4176, "p99": 11173},
+      "transaction_us": {"count": 0},
+      "queue_us": {"count": 213, "mean": 390.047, "max": 11279, "p50": 62, "p95": 1861, "p99": 5700},
+      "depth": {"count": 213, "mean": 1.056, "max": 2, "p50": 1, "p95": 2, "p99": 2},
+      "acquire_us": {"count": 898, "mean": 12.094, "max": 6549, "p50": 1, "p95": 20, "p99": 66},
+      "wait_us": {"count": 0}
+    },
+    "characters": {
+      "driver_us": {"count": 6855, "mean": 11207.825, "max": 596895, "p50": 5469, "p95": 33569, "p99": 106153},
+      "transaction_us": {"count": 1483, "mean": 31419.365, "max": 596895, "p50": 17605, "p95": 89330, "p99": 338039},
+      "queue_us": {"count": 6656, "mean": 826323.921, "max": 17770244, "p50": 3935, "p95": 6256845, "p99": 16898344},
+      "depth": {"count": 6656, "mean": 21.443, "max": 363, "p50": 1, "p95": 163, "p99": 309},
+      "acquire_us": {"count": 15, "mean": 0.467, "max": 1, "p50": 0, "p95": 1, "p99": 1},
+      "wait_us": {"count": 4, "mean": 137, "max": 290, "p50": 63, "p95": 290, "p99": 290}
+    },
+    "world": {
+      "driver_us": {"count": 0},
+      "transaction_us": {"count": 0},
+      "queue_us": {"count": 0},
+      "depth": {"count": 0},
+      "acquire_us": {"count": 0},
+      "wait_us": {"count": 0}
+    },
+    "playerbots": {
+      "driver_us": {"count": 620, "mean": 9608.784, "max": 48784, "p50": 8296, "p95": 19665, "p99": 30515},
+      "transaction_us": {"count": 604, "mean": 9824.962, "max": 48784, "p50": 8493, "p95": 19793, "p99": 30515},
+      "queue_us": {"count": 604, "mean": 41131.389, "max": 198447, "p50": 22885, "p95": 128263, "p99": 167728},
+      "depth": {"count": 604, "mean": 4.831, "max": 18, "p50": 3, "p95": 14, "p99": 16},
+      "acquire_us": {"count": 15, "mean": 0, "max": 0, "p50": 0, "p95": 0, "p99": 0},
+      "wait_us": {"count": 15, "mean": 4973.2, "max": 11456, "p50": 4252, "p95": 11456, "p99": 11456}
+    }
+  },
+  "statements": {
+    "authserver.auth.async.LOGIN_DEL_EXPIRED_IP_BANS": {"count": 15, "mean": 926.533, "max": 2322, "p50": 726, "p95": 2322, "p99": 2322},
+    "authserver.auth.async.LOGIN_SEL_IP_INFO": {"count": 90, "mean": 1538.378, "max": 11990, "p50": 888, "p95": 6699, "p99": 11990},
+    "authserver.auth.async.LOGIN_UPD_EXPIRED_ACCOUNT_BANS": {"count": 15, "mean": 819.533, "max": 2221, "p50": 651, "p95": 2221, "p99": 2221},
+    "authserver.auth.sync.LOGIN_SEL_REALMLIST": {"count": 898, "mean": 1383.81, "max": 49486, "p50": 722, "p95": 4196, "p99": 10906},
+    "worldserver.auth.async.LOGIN_DEL_OLD_LOGS": {"count": 1, "mean": 2371, "max": 2371, "p50": 2371, "p95": 2371, "p99": 2371},
+    "worldserver.auth.async.LOGIN_SEL_IP_INFO": {"count": 90, "mean": 1634.722, "max": 13839, "p50": 878, "p95": 4140, "p99": 13839},
+    "worldserver.auth.async.LOGIN_UPD_REALM_ONLINE": {"count": 1, "mean": 1878, "max": 1878, "p50": 1878, "p95": 1878, "p99": 1878},
+    "worldserver.auth.async.LOGIN_UPD_UPTIME_PLAYERS": {"count": 1, "mean": 11173, "max": 11173, "p50": 11173, "p95": 11173, "p99": 11173},
+    "worldserver.characters.async.CHAR_DEL_CREATURE_RESPAWN": {"count": 1827, "mean": 5971.481, "max": 33010, "p50": 4744, "p95": 15021, "p99": 21212},
+    "worldserver.characters.async.CHAR_DEL_EXPIRED_BANS": {"count": 180, "mean": 1252.606, "max": 10493, "p50": 736, "p95": 3366, "p99": 7653},
+    "worldserver.characters.async.CHAR_DEL_PETITION_SIGNATURE": {"count": 18, "mean": 1370.056, "max": 4028, "p50": 1047, "p95": 4028, "p99": 4028},
+    "worldserver.characters.async.CHAR_INS_ARENA_TEAM": {"count": 8, "mean": 6721, "max": 17684, "p50": 4406, "p95": 17684, "p99": 17684},
+    "worldserver.characters.async.CHAR_INS_ARENA_TEAM_MEMBER": {"count": 18, "mean": 7983.167, "max": 19618, "p50": 7901, "p95": 19618, "p99": 19618},
+    "worldserver.characters.async.CHAR_REP_CREATURE_RESPAWN": {"count": 2803, "mean": 6476.338, "max": 346026, "p50": 5107, "p95": 13789, "p99": 23351},
+    "worldserver.characters.async.CHAR_SEL_PET_AURA": {"count": 61, "mean": 1123.311, "max": 8378, "p50": 555, "p95": 4266, "p99": 8378},
+    "worldserver.characters.async.CHAR_SEL_PET_DECLINED_NAME": {"count": 61, "mean": 1930.934, "max": 44147, "p50": 843, "p95": 3434, "p99": 44147},
+    "worldserver.characters.async.CHAR_SEL_PET_SPELL": {"count": 61, "mean": 847.902, "max": 6869, "p50": 452, "p95": 2993, "p99": 6869},
+    "worldserver.characters.async.CHAR_SEL_PET_SPELL_COOLDOWN": {"count": 61, "mean": 678.361, "max": 5902, "p50": 361, "p95": 2107, "p99": 5902},
+    "worldserver.characters.async.CHAR_UPD_ARENA_TEAM_EMBLEM": {"count": 8, "mean": 7735.125, "max": 13265, "p50": 7239, "p95": 13265, "p99": 13265},
+    "worldserver.characters.async.CHAR_UPD_PLAYER_HOMEBIND": {"count": 26, "mean": 8254.692, "max": 28175, "p50": 6073, "p95": 20622, "p99": 28175},
+    "worldserver.characters.async.CHAR_UPD_WORLDSTATE": {"count": 230, "mean": 630.93, "max": 13366, "p50": 84, "p95": 3598, "p99": 6364},
+    "worldserver.characters.async.transaction": {"count": 1478, "mean": 31497.146, "max": 596895, "p50": 17657, "p95": 89525, "p99": 338039},
+    "worldserver.characters.sync.CHAR_SEL_MATCH_MAKER_RATING": {"count": 4, "mean": 137, "max": 290, "p50": 63, "p95": 290, "p99": 290},
+    "worldserver.characters.sync.adhoc": {"count": 6, "mean": 3746.333, "max": 8501, "p50": 1314, "p95": 8501, "p99": 8501},
+    "worldserver.characters.sync.transaction": {"count": 5, "mean": 8427.2, "max": 13128, "p50": 9389, "p95": 13128, "p99": 13128},
+    "worldserver.playerbots.async.PLAYERBOTS_UPD_RANDOM_BOTS": {"count": 16, "mean": 1448.062, "max": 6077, "p50": 628, "p95": 6077, "p99": 6077},
+    "worldserver.playerbots.async.transaction": {"count": 589, "mean": 9948.521, "max": 48784, "p50": 8582, "p95": 19957, "p99": 31113},
+    "worldserver.playerbots.sync.transaction": {"count": 15, "mean": 4973.2, "max": 11456, "p50": 4252, "p95": 11456, "p99": 11456}
+  },
+  "samples": [
+    [1798870620.2404087, 50],
+    [1798870630.2443426, 50],
+    [1798870640.2493017, 50],
+    [1798870650.2231178, 50],
+    [1798870660.1910572, 50],
+    [1798870670.1847537, 50],
+    [1798870680.2023394, 50],
+    [1798870690.1997943, 50],
+    [1798870700.2102253, 50],
+    [1798870710.189431, 50],
+    [1798870720.1893914, 50],
+    [1798870730.2093503, 50],
+    [1798870740.204856, 50],
+    [1798870750.208093, 50],
+    [1798870760.1972396, 50],
+    [1798870770.2063408, 50],
+    [1798870780.1928785, 50],
+    [1798870790.2016, 50],
+    [1798870800.1944268, 50],
+    [1798870810.1847289, 50],
+    [1798870820.1948833, 50],
+    [1798870830.1905873, 50],
+    [1798870840.1809826, 50],
+    [1798870850.1919894, 50],
+    [1798870860.2063222, 50],
+    [1798870870.402379, 50],
+    [1798870880.2544951, 50],
+    [1798870890.2365203, 50],
+    [1798870900.1986396, 50],
+    [1798870910.2579882, 50],
+    [1798870920.2065997, 50],
+    [1798870930.2623818, 50],
+    [1798870940.2956078, 50],
+    [1798870950.2034967, 50],
+    [1798870960.233654, 50],
+    [1798870970.2166584, 50],
+    [1798870980.1986477, 50],
+    [1798870990.2033684, 50],
+    [1798871000.1883662, 50],
+    [1798871010.1955426, 50],
+    [1798871020.1817274, 50],
+    [1798871030.184988, 50],
+    [1798871040.191019, 50],
+    [1798871050.1868923, 50],
+    [1798871060.1865373, 50],
+    [1798871070.225067, 50],
+    [1798871080.203411, 50],
+    [1798871090.1987135, 50],
+    [1798871100.198564, 50],
+    [1798871110.1970158, 50],
+    [1798871120.2273014, 50],
+    [1798871130.1984859, 50],
+    [1798871140.1891623, 50],
+    [1798871150.1838224, 50],
+    [1798871160.1920505, 50],
+    [1798871170.1957421, 50],
+    [1798871180.199751, 50],
+    [1798871190.2090926, 50],
+    [1798871200.1892433, 50],
+    [1798871210.180438, 50],
+    [1798871220.1833982, 50],
+    [1798871230.1834562, 50],
+    [1798871240.1949162, 50],
+    [1798871250.1816602, 50],
+    [1798871260.1907384, 50],
+    [1798871270.190465, 50],
+    [1798871280.1899211, 50],
+    [1798871290.1932948, 50],
+    [1798871300.2525504, 50],
+    [1798871310.2242408, 50],
+    [1798871320.220806, 50],
+    [1798871330.221137, 50],
+    [1798871340.1860576, 50],
+    [1798871350.2035348, 50],
+    [1798871360.1954231, 50],
+    [1798871370.2005515, 50],
+    [1798871380.1968114, 50],
+    [1798871390.2016068, 50],
+    [1798871400.2128363, 50],
+    [1798871410.208313, 50],
+    [1798871420.1905105, 50],
+    [1798871430.1893494, 50],
+    [1798871440.2232428, 50],
+    [1798871450.1835074, 50],
+    [1798871460.1926043, 50],
+    [1798871470.2109447, 50],
+    [1798871480.1878083, 50],
+    [1798871490.182327, 50],
+    [1798871500.17959, 50],
+    [1798871510.2002473, 50],
+    [1798871520.2052548, 50]
+  ],
+  "gaps": [],
+  "mode": "direct",
+  "seconds": 900,
+  "bots": 50,
+  "commits": {"core": "085327f328d6c997e6c6b69bb3b789c2e2afd15f", "module": "951a79c935f20f160068cdcfa58788c1026ab9a9"},
+  "settings": {
+    "PLAYERBOTS_MIN_RANDOM_BOTS": 50,
+    "PLAYERBOTS_MAX_RANDOM_BOTS": 50,
+    "PLAYERBOTS_RANDOM_BOT_AUTOLOGIN": 1,
+    "PLAYERBOTS_ADD_CLASS_ACCOUNT_POOL_SIZE": 0,
+    "PLAYERBOTS_BOT_ACTIVE_ALONE": 100,
+    "PLAYERBOTS_BOT_ACTIVE_ALONE_SMART_SCALE": 0,
+    "PLAYERBOTS_RANDOM_BOT_PRINT_STATS_INTERVAL": 60,
+    "WARDEN_ENABLED": 0,
+    "BEEP_AT_START": 0,
+    "CONSOLE_ENABLE": 1,
+    "PLAYER_SAVE_INTERVAL": 60000,
+    "REALMS_STATE_UPDATE_DELAY": 1,
+    "RECORD_UPDATE_TIME_DIFF_INTERVAL": 10000,
+    "MIN_RECORD_UPDATE_TIME_DIFF": 0,
+    "ITEM_DELETE_METHOD": 1,
+    "ITEM_DELETE_VENDOR": 1,
+    "ITEM_DELETE_DISENCHANT": 1
+  },
+  "startup_s": 75.76,
+  "cpu_pct": 101.78,
+  "peak_kib": 4554332,
+  "zones": 33,
+  "lifetime_events": 0,
+  "activity": {"Moving": 19.75, "In combat": 6.42, "In flight": 6.17},
+  "minutes": {
+    "0": {"count": 1448, "mean": 40428.446, "max": 1292240, "p50": 5659, "p95": 172641, "p99": 334707},
+    "1": {"count": 2171, "mean": 27570.22, "max": 406923, "p50": 5088, "p95": 113450, "p99": 219485},
+    "2": {"count": 2544, "mean": 23497.452, "max": 320368, "p50": 4075, "p95": 98948, "p99": 182208},
+    "3": {"count": 2658, "mean": 22490.313, "max": 250048, "p50": 4062, "p95": 90997, "p99": 134943},
+    "4": {"count": 999, "mean": 60008.108, "max": 1043909, "p50": 11067, "p95": 269979, "p99": 529019},
+    "5": {"count": 1557, "mean": 38469.318, "max": 665332, "p50": 6469, "p95": 172047, "p99": 283288},
+    "6": {"count": 2163, "mean": 27645.008, "max": 405877, "p50": 4777, "p95": 117290, "p99": 186172},
+    "7": {"count": 1287, "mean": 46821.327, "max": 596634, "p50": 7085, "p95": 228509, "p99": 411829},
+    "8": {"count": 786, "mean": 76015.658, "max": 1029630, "p50": 11516, "p95": 376634, "p99": 718304},
+    "9": {"count": 738, "mean": 81000.691, "max": 921168, "p50": 15878, "p95": 381066, "p99": 546990},
+    "10": {"count": 1197, "mean": 50164.317, "max": 607915, "p50": 7913, "p95": 238872, "p99": 411241},
+    "11": {"count": 654, "mean": 92116.982, "max": 913118, "p50": 14422, "p95": 463616, "p99": 723085},
+    "12": {"count": 713, "mean": 83515.464, "max": 994702, "p50": 14965, "p95": 330506, "p99": 582483},
+    "13": {"count": 1144, "mean": 52533.002, "max": 584058, "p50": 10647, "p95": 212989, "p99": 322166},
+    "14": {"count": 1821, "mean": 32839.435, "max": 2059988, "p50": 5711, "p95": 135116, "p99": 193509}
+  },
+  "snapshot": {
+    "auth": "43b907adb535acc96752e2efc352c103d3ee1dd5753b836a1892f56065014086",
+    "characters": "2edfc1d06511f78b1e8c2e23400eb6e6c569075c31f8aa18083341b2c6808042",
+    "playerbots": "0816bc8fa2e2ddd124ed153e61a5c607ef887e8289f0cfc2386065875c994afc"
+  },
+  "binaries": {
+    "worldserver": "06e53d11c217fd5d5fa10c8cf0c0d825db6929abfe41bbf73abb32fd985d16a9",
+    "authserver": "97f0a6b969deee1f276c820bc4539c9e66c60904021b82987129f06a27ed34e2"
+  },
+  "database_error_log_entries": {"Server.log ERROR sql.sql": 2}
+}
