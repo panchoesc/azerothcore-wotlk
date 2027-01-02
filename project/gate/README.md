@@ -22,6 +22,18 @@ What the checks cannot stop, so a reviewer has to look for it:
 - A check is not repeated when the main branch moves. The same tests run again after each merge. If that run fails,
   fix or revert before anything else merges, except for the other half of a pair.
 
+## Order of work
+
+The AI review is limited to a number per month, and every new commit needs a new one, even if only a message changed.
+So ask for it last:
+
+1. Review the whole change yourself against the rules in `AGENTS.md`. Fix what you find, commit, and repeat until a
+   review finds nothing.
+2. Post the self-review for the final commit. Get `Rules` and `Build and tests` passing on it, in both pull requests
+   of a pair.
+3. Ask for the AI review, once for the pair. It does not start while either check is missing or red.
+4. Fix all its findings in one batch. Then start again at step 1.
+
 ## Rules
 
 Run it before you push, from the server checkout, with both commits fetched:
