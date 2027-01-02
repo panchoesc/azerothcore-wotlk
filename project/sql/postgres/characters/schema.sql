@@ -1,0 +1,1292 @@
+-- Written by the core's project/sql/postgres/snapshot.py. Do not edit.
+CREATE SCHEMA wow_characters;
+SET search_path = wow_characters, pg_catalog;
+-- Ignore case and accents like utf8mb4_unicode_ci.
+CREATE COLLATION text_ci (provider = icu, locale = 'und-u-ks-level1', deterministic = false);
+CREATE FUNCTION touch_timestamp() RETURNS trigger LANGUAGE plpgsql AS
+$$ BEGIN NEW.timestamp = date_trunc('second', statement_timestamp()); RETURN NEW; END $$;
+
+CREATE TABLE account_data (
+    accountid bigint NOT NULL DEFAULT 0 CHECK (accountid BETWEEN 0 AND 4294967295),
+    type smallint NOT NULL DEFAULT 0 CHECK (type BETWEEN 0 AND 255),
+    time bigint NOT NULL DEFAULT 0 CHECK (time BETWEEN 0 AND 4294967295),
+    data bytea NOT NULL,
+    PRIMARY KEY (accountid, type)
+);
+
+CREATE TABLE account_instance_times (
+    accountid bigint NOT NULL CHECK (accountid BETWEEN 0 AND 4294967295),
+    instanceid bigint NOT NULL DEFAULT 0 CHECK (instanceid BETWEEN 0 AND 4294967295),
+    releasetime numeric(20) NOT NULL DEFAULT 0 CHECK (releasetime BETWEEN 0 AND 18446744073709551615),
+    PRIMARY KEY (accountid, instanceid)
+);
+
+CREATE TABLE account_tutorial (
+    accountid bigint NOT NULL DEFAULT 0 CHECK (accountid BETWEEN 0 AND 4294967295),
+    tut0 bigint NOT NULL DEFAULT 0 CHECK (tut0 BETWEEN 0 AND 4294967295),
+    tut1 bigint NOT NULL DEFAULT 0 CHECK (tut1 BETWEEN 0 AND 4294967295),
+    tut2 bigint NOT NULL DEFAULT 0 CHECK (tut2 BETWEEN 0 AND 4294967295),
+    tut3 bigint NOT NULL DEFAULT 0 CHECK (tut3 BETWEEN 0 AND 4294967295),
+    tut4 bigint NOT NULL DEFAULT 0 CHECK (tut4 BETWEEN 0 AND 4294967295),
+    tut5 bigint NOT NULL DEFAULT 0 CHECK (tut5 BETWEEN 0 AND 4294967295),
+    tut6 bigint NOT NULL DEFAULT 0 CHECK (tut6 BETWEEN 0 AND 4294967295),
+    tut7 bigint NOT NULL DEFAULT 0 CHECK (tut7 BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (accountid)
+);
+
+CREATE TABLE active_arena_season (
+    season_id smallint NOT NULL CHECK (season_id BETWEEN 0 AND 255),
+    season_state smallint NOT NULL CHECK (season_state BETWEEN 0 AND 255)
+);
+
+CREATE TABLE addons (
+    name varchar(120) COLLATE text_ci NOT NULL DEFAULT '',
+    crc bigint NOT NULL DEFAULT 0 CHECK (crc BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (name)
+);
+
+CREATE TABLE arena_team (
+    arenateamid bigint NOT NULL DEFAULT 0 CHECK (arenateamid BETWEEN 0 AND 4294967295),
+    name varchar(24) COLLATE text_ci NOT NULL,
+    captainguid bigint NOT NULL DEFAULT 0 CHECK (captainguid BETWEEN 0 AND 4294967295),
+    type smallint NOT NULL DEFAULT 0 CHECK (type BETWEEN 0 AND 255),
+    rating int NOT NULL DEFAULT 0 CHECK (rating BETWEEN 0 AND 65535),
+    seasongames int NOT NULL DEFAULT 0 CHECK (seasongames BETWEEN 0 AND 65535),
+    seasonwins int NOT NULL DEFAULT 0 CHECK (seasonwins BETWEEN 0 AND 65535),
+    weekgames int NOT NULL DEFAULT 0 CHECK (weekgames BETWEEN 0 AND 65535),
+    weekwins int NOT NULL DEFAULT 0 CHECK (weekwins BETWEEN 0 AND 65535),
+    rank bigint NOT NULL DEFAULT 0 CHECK (rank BETWEEN 0 AND 4294967295),
+    backgroundcolor bigint NOT NULL DEFAULT 0 CHECK (backgroundcolor BETWEEN 0 AND 4294967295),
+    emblemstyle smallint NOT NULL DEFAULT 0 CHECK (emblemstyle BETWEEN 0 AND 255),
+    emblemcolor bigint NOT NULL DEFAULT 0 CHECK (emblemcolor BETWEEN 0 AND 4294967295),
+    borderstyle smallint NOT NULL DEFAULT 0 CHECK (borderstyle BETWEEN 0 AND 255),
+    bordercolor bigint NOT NULL DEFAULT 0 CHECK (bordercolor BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (arenateamid)
+);
+
+CREATE TABLE arena_team_member (
+    arenateamid bigint NOT NULL DEFAULT 0 CHECK (arenateamid BETWEEN 0 AND 4294967295),
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    weekgames int NOT NULL DEFAULT 0 CHECK (weekgames BETWEEN 0 AND 65535),
+    weekwins int NOT NULL DEFAULT 0 CHECK (weekwins BETWEEN 0 AND 65535),
+    seasongames int NOT NULL DEFAULT 0 CHECK (seasongames BETWEEN 0 AND 65535),
+    seasonwins int NOT NULL DEFAULT 0 CHECK (seasonwins BETWEEN 0 AND 65535),
+    personalrating smallint NOT NULL DEFAULT 0,
+    PRIMARY KEY (arenateamid, guid)
+);
+
+CREATE TABLE auctionhouse (
+    id bigint NOT NULL DEFAULT 0 CHECK (id BETWEEN 0 AND 4294967295),
+    houseid smallint NOT NULL DEFAULT 7 CHECK (houseid BETWEEN 0 AND 255),
+    itemguid bigint NOT NULL DEFAULT 0 CHECK (itemguid BETWEEN 0 AND 4294967295),
+    itemowner bigint NOT NULL DEFAULT 0 CHECK (itemowner BETWEEN 0 AND 4294967295),
+    buyoutprice bigint NOT NULL DEFAULT 0 CHECK (buyoutprice BETWEEN 0 AND 4294967295),
+    time bigint NOT NULL DEFAULT 0 CHECK (time BETWEEN 0 AND 4294967295),
+    buyguid bigint NOT NULL DEFAULT 0 CHECK (buyguid BETWEEN 0 AND 4294967295),
+    lastbid bigint NOT NULL DEFAULT 0 CHECK (lastbid BETWEEN 0 AND 4294967295),
+    startbid bigint NOT NULL DEFAULT 0 CHECK (startbid BETWEEN 0 AND 4294967295),
+    deposit bigint NOT NULL DEFAULT 0 CHECK (deposit BETWEEN 0 AND 4294967295),
+    UNIQUE (itemguid),
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE banned_addons (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    name varchar(255) COLLATE text_ci NOT NULL,
+    version varchar(255) COLLATE text_ci NOT NULL DEFAULT '',
+    timestamp timestamptz(0) NOT NULL DEFAULT date_trunc('second', statement_timestamp()),
+    UNIQUE (name, version),
+    PRIMARY KEY (id)
+);
+CREATE TRIGGER touch BEFORE UPDATE ON banned_addons FOR EACH ROW
+    WHEN (OLD.* IS DISTINCT FROM NEW.* AND OLD.timestamp = NEW.timestamp)
+    EXECUTE FUNCTION touch_timestamp();
+
+CREATE TABLE battleground_deserters (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    type smallint NOT NULL CHECK (type BETWEEN 0 AND 255),
+    datetime timestamp(0) NOT NULL
+);
+
+CREATE TABLE bugreport (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    type text COLLATE text_ci NOT NULL,
+    content text COLLATE text_ci NOT NULL,
+    state smallint NOT NULL DEFAULT 1 CHECK (state BETWEEN -128 AND 127),
+    assignee varchar(255) COLLATE text_ci,
+    comment text COLLATE text_ci,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE calendar_events (
+    id numeric(20) NOT NULL DEFAULT 0 CHECK (id BETWEEN 0 AND 18446744073709551615),
+    creator bigint NOT NULL DEFAULT 0 CHECK (creator BETWEEN 0 AND 4294967295),
+    title varchar(255) COLLATE text_ci NOT NULL DEFAULT '',
+    description varchar(255) COLLATE text_ci NOT NULL DEFAULT '',
+    type smallint NOT NULL DEFAULT 4 CHECK (type BETWEEN 0 AND 255),
+    dungeon int NOT NULL DEFAULT -1,
+    eventtime bigint NOT NULL DEFAULT 0 CHECK (eventtime BETWEEN 0 AND 4294967295),
+    flags bigint NOT NULL DEFAULT 0 CHECK (flags BETWEEN 0 AND 4294967295),
+    time2 bigint NOT NULL DEFAULT 0 CHECK (time2 BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE calendar_invites (
+    id numeric(20) NOT NULL DEFAULT 0 CHECK (id BETWEEN 0 AND 18446744073709551615),
+    event numeric(20) NOT NULL DEFAULT 0 CHECK (event BETWEEN 0 AND 18446744073709551615),
+    invitee bigint NOT NULL DEFAULT 0 CHECK (invitee BETWEEN 0 AND 4294967295),
+    sender bigint NOT NULL DEFAULT 0 CHECK (sender BETWEEN 0 AND 4294967295),
+    status smallint NOT NULL DEFAULT 0 CHECK (status BETWEEN 0 AND 255),
+    statustime bigint NOT NULL DEFAULT 0 CHECK (statustime BETWEEN 0 AND 4294967295),
+    rank smallint NOT NULL DEFAULT 0 CHECK (rank BETWEEN 0 AND 255),
+    text varchar(255) COLLATE text_ci NOT NULL DEFAULT '',
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE channels (
+    channelid bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (channelid BETWEEN 0 AND 4294967295),
+    name varchar(128) COLLATE text_ci NOT NULL,
+    team bigint NOT NULL CHECK (team BETWEEN 0 AND 4294967295),
+    announce smallint NOT NULL DEFAULT 1 CHECK (announce BETWEEN 0 AND 255),
+    ownership smallint NOT NULL DEFAULT 1 CHECK (ownership BETWEEN 0 AND 255),
+    password varchar(32) COLLATE text_ci,
+    lastused bigint NOT NULL CHECK (lastused BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (channelid)
+);
+
+CREATE TABLE channels_bans (
+    channelid bigint NOT NULL CHECK (channelid BETWEEN 0 AND 4294967295),
+    playerguid bigint NOT NULL CHECK (playerguid BETWEEN 0 AND 4294967295),
+    bantime bigint NOT NULL CHECK (bantime BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (channelid, playerguid)
+);
+
+CREATE TABLE channels_rights (
+    name varchar(128) COLLATE text_ci NOT NULL,
+    flags bigint NOT NULL CHECK (flags BETWEEN 0 AND 4294967295),
+    speakdelay bigint NOT NULL CHECK (speakdelay BETWEEN 0 AND 4294967295),
+    joinmessage varchar(255) COLLATE text_ci NOT NULL DEFAULT '',
+    delaymessage varchar(255) COLLATE text_ci NOT NULL DEFAULT '',
+    moderators text COLLATE text_ci,
+    PRIMARY KEY (name)
+);
+
+CREATE TABLE character_account_data (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    type smallint NOT NULL DEFAULT 0 CHECK (type BETWEEN 0 AND 255),
+    time bigint NOT NULL DEFAULT 0 CHECK (time BETWEEN 0 AND 4294967295),
+    data bytea NOT NULL,
+    PRIMARY KEY (guid, type)
+);
+
+CREATE TABLE character_achievement (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    achievement int NOT NULL CHECK (achievement BETWEEN 0 AND 65535),
+    date bigint NOT NULL DEFAULT 0 CHECK (date BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, achievement)
+);
+
+CREATE TABLE character_achievement_offline_updates (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    update_type smallint NOT NULL CHECK (update_type BETWEEN 0 AND 255),
+    arg1 bigint NOT NULL CHECK (arg1 BETWEEN 0 AND 4294967295),
+    arg2 bigint CHECK (arg2 BETWEEN 0 AND 4294967295),
+    arg3 bigint CHECK (arg3 BETWEEN 0 AND 4294967295)
+);
+CREATE INDEX ON character_achievement_offline_updates (guid);
+
+CREATE TABLE character_achievement_progress (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    criteria int NOT NULL CHECK (criteria BETWEEN 0 AND 65535),
+    counter bigint NOT NULL CHECK (counter BETWEEN 0 AND 4294967295),
+    date bigint NOT NULL DEFAULT 0 CHECK (date BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, criteria)
+);
+
+CREATE TABLE character_action (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    spec smallint NOT NULL DEFAULT 0 CHECK (spec BETWEEN 0 AND 255),
+    button smallint NOT NULL DEFAULT 0 CHECK (button BETWEEN 0 AND 255),
+    action bigint NOT NULL DEFAULT 0 CHECK (action BETWEEN 0 AND 4294967295),
+    type smallint NOT NULL DEFAULT 0 CHECK (type BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, spec, button)
+);
+
+CREATE TABLE character_arena_stats (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    slot smallint NOT NULL DEFAULT 0 CHECK (slot BETWEEN 0 AND 255),
+    matchmakerrating int NOT NULL DEFAULT 0 CHECK (matchmakerrating BETWEEN 0 AND 65535),
+    maxmmr smallint NOT NULL,
+    PRIMARY KEY (guid, slot)
+);
+
+CREATE TABLE character_aura (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    casterguid numeric(20) NOT NULL DEFAULT 0 CHECK (casterguid BETWEEN 0 AND 18446744073709551615),
+    itemguid numeric(20) NOT NULL DEFAULT 0 CHECK (itemguid BETWEEN 0 AND 18446744073709551615),
+    spell bigint NOT NULL DEFAULT 0 CHECK (spell BETWEEN 0 AND 4294967295),
+    effectmask smallint NOT NULL DEFAULT 0 CHECK (effectmask BETWEEN 0 AND 255),
+    recalculatemask smallint NOT NULL DEFAULT 0 CHECK (recalculatemask BETWEEN 0 AND 255),
+    stackcount smallint NOT NULL DEFAULT 1 CHECK (stackcount BETWEEN 0 AND 255),
+    amount0 int NOT NULL DEFAULT 0,
+    amount1 int NOT NULL DEFAULT 0,
+    amount2 int NOT NULL DEFAULT 0,
+    base_amount0 int NOT NULL DEFAULT 0,
+    base_amount1 int NOT NULL DEFAULT 0,
+    base_amount2 int NOT NULL DEFAULT 0,
+    maxduration int NOT NULL DEFAULT 0,
+    remaintime int NOT NULL DEFAULT 0,
+    remaincharges smallint NOT NULL DEFAULT 0 CHECK (remaincharges BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, casterguid, itemguid, spell, effectmask)
+);
+
+CREATE TABLE character_banned (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    bandate bigint NOT NULL DEFAULT 0 CHECK (bandate BETWEEN 0 AND 4294967295),
+    unbandate bigint NOT NULL DEFAULT 0 CHECK (unbandate BETWEEN 0 AND 4294967295),
+    bannedby varchar(50) COLLATE text_ci NOT NULL,
+    banreason varchar(255) COLLATE text_ci NOT NULL,
+    active smallint NOT NULL DEFAULT 1 CHECK (active BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, bandate)
+);
+
+CREATE TABLE character_battleground_random (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid)
+);
+
+CREATE TABLE character_brew_of_the_month (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    lasteventid bigint NOT NULL DEFAULT 0 CHECK (lasteventid BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid)
+);
+
+CREATE TABLE character_declinedname (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    genitive varchar(15) COLLATE text_ci NOT NULL DEFAULT '',
+    dative varchar(15) COLLATE text_ci NOT NULL DEFAULT '',
+    accusative varchar(15) COLLATE text_ci NOT NULL DEFAULT '',
+    instrumental varchar(15) COLLATE text_ci NOT NULL DEFAULT '',
+    prepositional varchar(15) COLLATE text_ci NOT NULL DEFAULT '',
+    PRIMARY KEY (guid)
+);
+
+CREATE TABLE character_entry_point (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    joinx real NOT NULL DEFAULT 0,
+    joiny real NOT NULL DEFAULT 0,
+    joinz real NOT NULL DEFAULT 0,
+    joino real NOT NULL DEFAULT 0,
+    joinmapid bigint NOT NULL DEFAULT 0 CHECK (joinmapid BETWEEN 0 AND 4294967295),
+    taxipath0 bigint NOT NULL DEFAULT 0 CHECK (taxipath0 BETWEEN 0 AND 4294967295),
+    taxipath1 bigint NOT NULL DEFAULT 0 CHECK (taxipath1 BETWEEN 0 AND 4294967295),
+    mountspell bigint NOT NULL DEFAULT 0 CHECK (mountspell BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid)
+);
+
+CREATE TABLE character_equipmentsets (
+    guid int NOT NULL DEFAULT 0,
+    setguid bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+    setindex smallint NOT NULL DEFAULT 0 CHECK (setindex BETWEEN 0 AND 255),
+    name varchar(31) COLLATE text_ci NOT NULL,
+    iconname varchar(100) COLLATE text_ci NOT NULL,
+    ignore_mask bigint NOT NULL DEFAULT 0 CHECK (ignore_mask BETWEEN 0 AND 4294967295),
+    item0 bigint NOT NULL DEFAULT 0 CHECK (item0 BETWEEN 0 AND 4294967295),
+    item1 bigint NOT NULL DEFAULT 0 CHECK (item1 BETWEEN 0 AND 4294967295),
+    item2 bigint NOT NULL DEFAULT 0 CHECK (item2 BETWEEN 0 AND 4294967295),
+    item3 bigint NOT NULL DEFAULT 0 CHECK (item3 BETWEEN 0 AND 4294967295),
+    item4 bigint NOT NULL DEFAULT 0 CHECK (item4 BETWEEN 0 AND 4294967295),
+    item5 bigint NOT NULL DEFAULT 0 CHECK (item5 BETWEEN 0 AND 4294967295),
+    item6 bigint NOT NULL DEFAULT 0 CHECK (item6 BETWEEN 0 AND 4294967295),
+    item7 bigint NOT NULL DEFAULT 0 CHECK (item7 BETWEEN 0 AND 4294967295),
+    item8 bigint NOT NULL DEFAULT 0 CHECK (item8 BETWEEN 0 AND 4294967295),
+    item9 bigint NOT NULL DEFAULT 0 CHECK (item9 BETWEEN 0 AND 4294967295),
+    item10 bigint NOT NULL DEFAULT 0 CHECK (item10 BETWEEN 0 AND 4294967295),
+    item11 bigint NOT NULL DEFAULT 0 CHECK (item11 BETWEEN 0 AND 4294967295),
+    item12 bigint NOT NULL DEFAULT 0 CHECK (item12 BETWEEN 0 AND 4294967295),
+    item13 bigint NOT NULL DEFAULT 0 CHECK (item13 BETWEEN 0 AND 4294967295),
+    item14 bigint NOT NULL DEFAULT 0 CHECK (item14 BETWEEN 0 AND 4294967295),
+    item15 bigint NOT NULL DEFAULT 0 CHECK (item15 BETWEEN 0 AND 4294967295),
+    item16 bigint NOT NULL DEFAULT 0 CHECK (item16 BETWEEN 0 AND 4294967295),
+    item17 bigint NOT NULL DEFAULT 0 CHECK (item17 BETWEEN 0 AND 4294967295),
+    item18 bigint NOT NULL DEFAULT 0 CHECK (item18 BETWEEN 0 AND 4294967295),
+    UNIQUE (guid, setguid, setindex),
+    PRIMARY KEY (setguid)
+);
+CREATE INDEX ON character_equipmentsets (setindex);
+
+CREATE TABLE character_gifts (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    item_guid bigint NOT NULL DEFAULT 0 CHECK (item_guid BETWEEN 0 AND 4294967295),
+    entry bigint NOT NULL DEFAULT 0 CHECK (entry BETWEEN 0 AND 4294967295),
+    flags bigint NOT NULL DEFAULT 0 CHECK (flags BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (item_guid)
+);
+CREATE INDEX ON character_gifts (guid);
+
+CREATE TABLE character_glyphs (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    talentgroup smallint NOT NULL DEFAULT 0 CHECK (talentgroup BETWEEN 0 AND 255),
+    glyph1 int DEFAULT 0 CHECK (glyph1 BETWEEN 0 AND 65535),
+    glyph2 int DEFAULT 0 CHECK (glyph2 BETWEEN 0 AND 65535),
+    glyph3 int DEFAULT 0 CHECK (glyph3 BETWEEN 0 AND 65535),
+    glyph4 int DEFAULT 0 CHECK (glyph4 BETWEEN 0 AND 65535),
+    glyph5 int DEFAULT 0 CHECK (glyph5 BETWEEN 0 AND 65535),
+    glyph6 int DEFAULT 0 CHECK (glyph6 BETWEEN 0 AND 65535),
+    PRIMARY KEY (guid, talentgroup)
+);
+
+CREATE TABLE character_homebind (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    mapid int NOT NULL DEFAULT 0 CHECK (mapid BETWEEN 0 AND 65535),
+    zoneid int NOT NULL DEFAULT 0 CHECK (zoneid BETWEEN 0 AND 65535),
+    posx real NOT NULL DEFAULT 0,
+    posy real NOT NULL DEFAULT 0,
+    posz real NOT NULL DEFAULT 0,
+    PRIMARY KEY (guid)
+);
+
+CREATE TABLE character_instance (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    instance bigint NOT NULL DEFAULT 0 CHECK (instance BETWEEN 0 AND 4294967295),
+    permanent smallint NOT NULL DEFAULT 0 CHECK (permanent BETWEEN 0 AND 255),
+    extended smallint NOT NULL CHECK (extended BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, instance)
+);
+CREATE INDEX ON character_instance (instance);
+
+CREATE TABLE character_inventory (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    bag bigint NOT NULL DEFAULT 0 CHECK (bag BETWEEN 0 AND 4294967295),
+    slot smallint NOT NULL DEFAULT 0 CHECK (slot BETWEEN 0 AND 255),
+    item bigint NOT NULL DEFAULT 0 CHECK (item BETWEEN 0 AND 4294967295),
+    UNIQUE (guid, bag, slot),
+    PRIMARY KEY (item)
+);
+CREATE INDEX ON character_inventory (guid);
+
+CREATE TABLE character_pet (
+    id bigint NOT NULL DEFAULT 0 CHECK (id BETWEEN 0 AND 4294967295),
+    entry bigint NOT NULL DEFAULT 0 CHECK (entry BETWEEN 0 AND 4294967295),
+    owner bigint NOT NULL DEFAULT 0 CHECK (owner BETWEEN 0 AND 4294967295),
+    modelid bigint DEFAULT 0 CHECK (modelid BETWEEN 0 AND 4294967295),
+    createdbyspell bigint DEFAULT 0 CHECK (createdbyspell BETWEEN 0 AND 4294967295),
+    pettype smallint NOT NULL DEFAULT 0 CHECK (pettype BETWEEN 0 AND 255),
+    level int NOT NULL DEFAULT 1 CHECK (level BETWEEN 0 AND 65535),
+    exp bigint NOT NULL DEFAULT 0 CHECK (exp BETWEEN 0 AND 4294967295),
+    reactstate smallint NOT NULL DEFAULT 0 CHECK (reactstate BETWEEN 0 AND 255),
+    name varchar(21) COLLATE text_ci NOT NULL DEFAULT 'Pet',
+    renamed smallint NOT NULL DEFAULT 0 CHECK (renamed BETWEEN 0 AND 255),
+    slot smallint NOT NULL DEFAULT 0 CHECK (slot BETWEEN 0 AND 255),
+    curhealth bigint NOT NULL DEFAULT 1 CHECK (curhealth BETWEEN 0 AND 4294967295),
+    curmana bigint NOT NULL DEFAULT 0 CHECK (curmana BETWEEN 0 AND 4294967295),
+    curhappiness bigint NOT NULL DEFAULT 0 CHECK (curhappiness BETWEEN 0 AND 4294967295),
+    savetime bigint NOT NULL DEFAULT 0 CHECK (savetime BETWEEN 0 AND 4294967295),
+    abdata text COLLATE text_ci,
+    PRIMARY KEY (id)
+);
+CREATE INDEX ON character_pet (slot);
+CREATE INDEX ON character_pet (owner);
+
+CREATE TABLE character_pet_autocast (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    entry bigint NOT NULL DEFAULT 0 CHECK (entry BETWEEN 0 AND 4294967295),
+    spell bigint NOT NULL DEFAULT 0 CHECK (spell BETWEEN 0 AND 4294967295),
+    active smallint NOT NULL DEFAULT 0 CHECK (active BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, entry, spell)
+);
+
+CREATE TABLE character_pet_declinedname (
+    id bigint NOT NULL DEFAULT 0 CHECK (id BETWEEN 0 AND 4294967295),
+    owner bigint NOT NULL DEFAULT 0 CHECK (owner BETWEEN 0 AND 4294967295),
+    genitive varchar(12) COLLATE text_ci NOT NULL DEFAULT '',
+    dative varchar(12) COLLATE text_ci NOT NULL DEFAULT '',
+    accusative varchar(12) COLLATE text_ci NOT NULL DEFAULT '',
+    instrumental varchar(12) COLLATE text_ci NOT NULL DEFAULT '',
+    prepositional varchar(12) COLLATE text_ci NOT NULL DEFAULT '',
+    PRIMARY KEY (id)
+);
+CREATE INDEX ON character_pet_declinedname (owner);
+
+CREATE TABLE character_queststatus (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    quest bigint NOT NULL DEFAULT 0 CHECK (quest BETWEEN 0 AND 4294967295),
+    status smallint NOT NULL DEFAULT 0 CHECK (status BETWEEN 0 AND 255),
+    explored smallint NOT NULL DEFAULT 0 CHECK (explored BETWEEN 0 AND 255),
+    timer bigint NOT NULL DEFAULT 0 CHECK (timer BETWEEN 0 AND 4294967295),
+    mobcount1 int NOT NULL DEFAULT 0 CHECK (mobcount1 BETWEEN 0 AND 65535),
+    mobcount2 int NOT NULL DEFAULT 0 CHECK (mobcount2 BETWEEN 0 AND 65535),
+    mobcount3 int NOT NULL DEFAULT 0 CHECK (mobcount3 BETWEEN 0 AND 65535),
+    mobcount4 int NOT NULL DEFAULT 0 CHECK (mobcount4 BETWEEN 0 AND 65535),
+    itemcount1 int NOT NULL DEFAULT 0 CHECK (itemcount1 BETWEEN 0 AND 65535),
+    itemcount2 int NOT NULL DEFAULT 0 CHECK (itemcount2 BETWEEN 0 AND 65535),
+    itemcount3 int NOT NULL DEFAULT 0 CHECK (itemcount3 BETWEEN 0 AND 65535),
+    itemcount4 int NOT NULL DEFAULT 0 CHECK (itemcount4 BETWEEN 0 AND 65535),
+    itemcount5 int NOT NULL DEFAULT 0 CHECK (itemcount5 BETWEEN 0 AND 65535),
+    itemcount6 int NOT NULL DEFAULT 0 CHECK (itemcount6 BETWEEN 0 AND 65535),
+    playercount int NOT NULL DEFAULT 0 CHECK (playercount BETWEEN 0 AND 65535),
+    PRIMARY KEY (guid, quest)
+);
+
+CREATE TABLE character_queststatus_daily (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    quest bigint NOT NULL DEFAULT 0 CHECK (quest BETWEEN 0 AND 4294967295),
+    time bigint NOT NULL DEFAULT 0 CHECK (time BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, quest)
+);
+CREATE INDEX ON character_queststatus_daily (guid);
+
+CREATE TABLE character_queststatus_monthly (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    quest bigint NOT NULL DEFAULT 0 CHECK (quest BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, quest)
+);
+CREATE INDEX ON character_queststatus_monthly (guid);
+
+CREATE TABLE character_queststatus_rewarded (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    quest bigint NOT NULL DEFAULT 0 CHECK (quest BETWEEN 0 AND 4294967295),
+    active smallint NOT NULL DEFAULT 1 CHECK (active BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, quest)
+);
+
+CREATE TABLE character_queststatus_seasonal (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    quest bigint NOT NULL DEFAULT 0 CHECK (quest BETWEEN 0 AND 4294967295),
+    event bigint NOT NULL DEFAULT 0 CHECK (event BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, quest)
+);
+CREATE INDEX ON character_queststatus_seasonal (guid);
+
+CREATE TABLE character_queststatus_weekly (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    quest bigint NOT NULL DEFAULT 0 CHECK (quest BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, quest)
+);
+CREATE INDEX ON character_queststatus_weekly (guid);
+
+CREATE TABLE character_reputation (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    faction int NOT NULL DEFAULT 0 CHECK (faction BETWEEN 0 AND 65535),
+    standing int NOT NULL DEFAULT 0,
+    flags int NOT NULL DEFAULT 0 CHECK (flags BETWEEN 0 AND 65535),
+    PRIMARY KEY (guid, faction)
+);
+
+CREATE TABLE character_settings (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    source varchar(40) COLLATE text_ci NOT NULL,
+    data text COLLATE text_ci,
+    PRIMARY KEY (guid, source)
+);
+
+CREATE TABLE character_skills (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    skill int NOT NULL CHECK (skill BETWEEN 0 AND 65535),
+    value int NOT NULL CHECK (value BETWEEN 0 AND 65535),
+    max int NOT NULL CHECK (max BETWEEN 0 AND 65535),
+    PRIMARY KEY (guid, skill)
+);
+
+CREATE TABLE character_social (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    friend bigint NOT NULL DEFAULT 0 CHECK (friend BETWEEN 0 AND 4294967295),
+    flags smallint NOT NULL DEFAULT 0 CHECK (flags BETWEEN 0 AND 255),
+    note varchar(48) COLLATE text_ci NOT NULL DEFAULT '',
+    PRIMARY KEY (guid, friend, flags)
+);
+CREATE INDEX ON character_social (friend);
+
+CREATE TABLE character_spell (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    spell bigint NOT NULL DEFAULT 0 CHECK (spell BETWEEN 0 AND 4294967295),
+    specmask smallint NOT NULL DEFAULT 1 CHECK (specmask BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, spell)
+);
+
+CREATE TABLE character_spell_cooldown (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    spell bigint NOT NULL DEFAULT 0 CHECK (spell BETWEEN 0 AND 4294967295),
+    item bigint NOT NULL DEFAULT 0 CHECK (item BETWEEN 0 AND 4294967295),
+    time bigint NOT NULL DEFAULT 0 CHECK (time BETWEEN 0 AND 4294967295),
+    categoryid bigint NOT NULL DEFAULT 0 CHECK (categoryid BETWEEN 0 AND 4294967295),
+    categoryend bigint NOT NULL DEFAULT 0 CHECK (categoryend BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, spell)
+);
+
+CREATE TABLE character_stats (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    maxhealth bigint NOT NULL DEFAULT 0 CHECK (maxhealth BETWEEN 0 AND 4294967295),
+    maxpower1 bigint NOT NULL DEFAULT 0 CHECK (maxpower1 BETWEEN 0 AND 4294967295),
+    maxpower2 bigint NOT NULL DEFAULT 0 CHECK (maxpower2 BETWEEN 0 AND 4294967295),
+    maxpower3 bigint NOT NULL DEFAULT 0 CHECK (maxpower3 BETWEEN 0 AND 4294967295),
+    maxpower4 bigint NOT NULL DEFAULT 0 CHECK (maxpower4 BETWEEN 0 AND 4294967295),
+    maxpower5 bigint NOT NULL DEFAULT 0 CHECK (maxpower5 BETWEEN 0 AND 4294967295),
+    maxpower6 bigint NOT NULL DEFAULT 0 CHECK (maxpower6 BETWEEN 0 AND 4294967295),
+    maxpower7 bigint NOT NULL DEFAULT 0 CHECK (maxpower7 BETWEEN 0 AND 4294967295),
+    strength bigint NOT NULL DEFAULT 0 CHECK (strength BETWEEN 0 AND 4294967295),
+    agility bigint NOT NULL DEFAULT 0 CHECK (agility BETWEEN 0 AND 4294967295),
+    stamina bigint NOT NULL DEFAULT 0 CHECK (stamina BETWEEN 0 AND 4294967295),
+    intellect bigint NOT NULL DEFAULT 0 CHECK (intellect BETWEEN 0 AND 4294967295),
+    spirit bigint NOT NULL DEFAULT 0 CHECK (spirit BETWEEN 0 AND 4294967295),
+    armor bigint NOT NULL DEFAULT 0 CHECK (armor BETWEEN 0 AND 4294967295),
+    resholy bigint NOT NULL DEFAULT 0 CHECK (resholy BETWEEN 0 AND 4294967295),
+    resfire bigint NOT NULL DEFAULT 0 CHECK (resfire BETWEEN 0 AND 4294967295),
+    resnature bigint NOT NULL DEFAULT 0 CHECK (resnature BETWEEN 0 AND 4294967295),
+    resfrost bigint NOT NULL DEFAULT 0 CHECK (resfrost BETWEEN 0 AND 4294967295),
+    resshadow bigint NOT NULL DEFAULT 0 CHECK (resshadow BETWEEN 0 AND 4294967295),
+    resarcane bigint NOT NULL DEFAULT 0 CHECK (resarcane BETWEEN 0 AND 4294967295),
+    blockpct real NOT NULL DEFAULT 0,
+    dodgepct real NOT NULL DEFAULT 0,
+    parrypct real NOT NULL DEFAULT 0,
+    critpct real NOT NULL DEFAULT 0,
+    rangedcritpct real NOT NULL DEFAULT 0,
+    spellcritpct real NOT NULL DEFAULT 0,
+    attackpower bigint NOT NULL DEFAULT 0 CHECK (attackpower BETWEEN 0 AND 4294967295),
+    rangedattackpower bigint NOT NULL DEFAULT 0 CHECK (rangedattackpower BETWEEN 0 AND 4294967295),
+    spellpower bigint NOT NULL DEFAULT 0 CHECK (spellpower BETWEEN 0 AND 4294967295),
+    resilience bigint NOT NULL DEFAULT 0 CHECK (resilience BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid),
+    CHECK ((blockpct >= 0) and (dodgepct >= 0) and (parrypct >= 0) and (critpct >= 0) and (rangedcritpct >= 0) and (spellcritpct >= 0))
+);
+
+CREATE TABLE character_talent (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    spell bigint NOT NULL CHECK (spell BETWEEN 0 AND 4294967295),
+    specmask smallint NOT NULL DEFAULT 0 CHECK (specmask BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, spell)
+);
+
+CREATE TABLE characters (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    account bigint NOT NULL DEFAULT 0 CHECK (account BETWEEN 0 AND 4294967295),
+    name varchar(12) COLLATE "C" NOT NULL,
+    race smallint NOT NULL DEFAULT 0 CHECK (race BETWEEN 0 AND 255),
+    class smallint NOT NULL DEFAULT 0 CHECK (class BETWEEN 0 AND 255),
+    gender smallint NOT NULL DEFAULT 0 CHECK (gender BETWEEN 0 AND 255),
+    level smallint NOT NULL DEFAULT 0 CHECK (level BETWEEN 0 AND 255),
+    xp bigint NOT NULL DEFAULT 0 CHECK (xp BETWEEN 0 AND 4294967295),
+    money bigint NOT NULL DEFAULT 0 CHECK (money BETWEEN 0 AND 4294967295),
+    skin smallint NOT NULL DEFAULT 0 CHECK (skin BETWEEN 0 AND 255),
+    face smallint NOT NULL DEFAULT 0 CHECK (face BETWEEN 0 AND 255),
+    hairstyle smallint NOT NULL DEFAULT 0 CHECK (hairstyle BETWEEN 0 AND 255),
+    haircolor smallint NOT NULL DEFAULT 0 CHECK (haircolor BETWEEN 0 AND 255),
+    facialstyle smallint NOT NULL DEFAULT 0 CHECK (facialstyle BETWEEN 0 AND 255),
+    bankslots smallint NOT NULL DEFAULT 0 CHECK (bankslots BETWEEN 0 AND 255),
+    reststate smallint NOT NULL DEFAULT 0 CHECK (reststate BETWEEN 0 AND 255),
+    playerflags bigint NOT NULL DEFAULT 0 CHECK (playerflags BETWEEN 0 AND 4294967295),
+    position_x real NOT NULL DEFAULT 0,
+    position_y real NOT NULL DEFAULT 0,
+    position_z real NOT NULL DEFAULT 0,
+    map int NOT NULL DEFAULT 0 CHECK (map BETWEEN 0 AND 65535),
+    instance_id bigint NOT NULL DEFAULT 0 CHECK (instance_id BETWEEN 0 AND 4294967295),
+    instance_mode_mask smallint NOT NULL DEFAULT 0 CHECK (instance_mode_mask BETWEEN 0 AND 255),
+    orientation real NOT NULL DEFAULT 0,
+    taximask text COLLATE text_ci NOT NULL,
+    online smallint NOT NULL DEFAULT 0 CHECK (online BETWEEN 0 AND 255),
+    cinematic smallint NOT NULL DEFAULT 0 CHECK (cinematic BETWEEN 0 AND 255),
+    totaltime bigint NOT NULL DEFAULT 0 CHECK (totaltime BETWEEN 0 AND 4294967295),
+    leveltime bigint NOT NULL DEFAULT 0 CHECK (leveltime BETWEEN 0 AND 4294967295),
+    logout_time bigint NOT NULL DEFAULT 0 CHECK (logout_time BETWEEN 0 AND 4294967295),
+    is_logout_resting smallint NOT NULL DEFAULT 0 CHECK (is_logout_resting BETWEEN 0 AND 255),
+    rest_bonus real NOT NULL DEFAULT 0,
+    resettalents_cost bigint NOT NULL DEFAULT 0 CHECK (resettalents_cost BETWEEN 0 AND 4294967295),
+    resettalents_time bigint NOT NULL DEFAULT 0 CHECK (resettalents_time BETWEEN 0 AND 4294967295),
+    trans_x real NOT NULL DEFAULT 0,
+    trans_y real NOT NULL DEFAULT 0,
+    trans_z real NOT NULL DEFAULT 0,
+    trans_o real NOT NULL DEFAULT 0,
+    transguid int DEFAULT 0,
+    extra_flags int NOT NULL DEFAULT 0 CHECK (extra_flags BETWEEN 0 AND 65535),
+    stable_slots smallint NOT NULL DEFAULT 0 CHECK (stable_slots BETWEEN 0 AND 255),
+    at_login int NOT NULL DEFAULT 0 CHECK (at_login BETWEEN 0 AND 65535),
+    zone int NOT NULL DEFAULT 0 CHECK (zone BETWEEN 0 AND 65535),
+    death_expire_time bigint NOT NULL DEFAULT 0 CHECK (death_expire_time BETWEEN 0 AND 4294967295),
+    taxi_path text COLLATE text_ci,
+    arenapoints bigint NOT NULL DEFAULT 0 CHECK (arenapoints BETWEEN 0 AND 4294967295),
+    totalhonorpoints bigint NOT NULL DEFAULT 0 CHECK (totalhonorpoints BETWEEN 0 AND 4294967295),
+    todayhonorpoints bigint NOT NULL DEFAULT 0 CHECK (todayhonorpoints BETWEEN 0 AND 4294967295),
+    yesterdayhonorpoints bigint NOT NULL DEFAULT 0 CHECK (yesterdayhonorpoints BETWEEN 0 AND 4294967295),
+    totalkills bigint NOT NULL DEFAULT 0 CHECK (totalkills BETWEEN 0 AND 4294967295),
+    todaykills int NOT NULL DEFAULT 0 CHECK (todaykills BETWEEN 0 AND 65535),
+    yesterdaykills int NOT NULL DEFAULT 0 CHECK (yesterdaykills BETWEEN 0 AND 65535),
+    chosentitle bigint NOT NULL DEFAULT 0 CHECK (chosentitle BETWEEN 0 AND 4294967295),
+    knowncurrencies numeric(20) NOT NULL DEFAULT 0 CHECK (knowncurrencies BETWEEN 0 AND 18446744073709551615),
+    watchedfaction bigint NOT NULL DEFAULT 0 CHECK (watchedfaction BETWEEN 0 AND 4294967295),
+    drunk smallint NOT NULL DEFAULT 0 CHECK (drunk BETWEEN 0 AND 255),
+    health bigint NOT NULL DEFAULT 0 CHECK (health BETWEEN 0 AND 4294967295),
+    power1 bigint NOT NULL DEFAULT 0 CHECK (power1 BETWEEN 0 AND 4294967295),
+    power2 bigint NOT NULL DEFAULT 0 CHECK (power2 BETWEEN 0 AND 4294967295),
+    power3 bigint NOT NULL DEFAULT 0 CHECK (power3 BETWEEN 0 AND 4294967295),
+    power4 bigint NOT NULL DEFAULT 0 CHECK (power4 BETWEEN 0 AND 4294967295),
+    power5 bigint NOT NULL DEFAULT 0 CHECK (power5 BETWEEN 0 AND 4294967295),
+    power6 bigint NOT NULL DEFAULT 0 CHECK (power6 BETWEEN 0 AND 4294967295),
+    power7 bigint NOT NULL DEFAULT 0 CHECK (power7 BETWEEN 0 AND 4294967295),
+    latency bigint DEFAULT 0 CHECK (latency BETWEEN 0 AND 4294967295),
+    talentgroupscount smallint NOT NULL DEFAULT 1 CHECK (talentgroupscount BETWEEN 0 AND 255),
+    activetalentgroup smallint NOT NULL DEFAULT 0 CHECK (activetalentgroup BETWEEN 0 AND 255),
+    exploredzones text COLLATE text_ci,
+    equipmentcache text COLLATE text_ci,
+    ammoid bigint NOT NULL DEFAULT 0 CHECK (ammoid BETWEEN 0 AND 4294967295),
+    knowntitles text COLLATE text_ci,
+    actionbars smallint NOT NULL DEFAULT 0 CHECK (actionbars BETWEEN 0 AND 255),
+    grantablelevels smallint NOT NULL DEFAULT 0 CHECK (grantablelevels BETWEEN 0 AND 255),
+    "order" smallint CHECK ("order" BETWEEN -128 AND 127),
+    creation_date timestamptz(0) NOT NULL DEFAULT date_trunc('second', statement_timestamp()),
+    deleteinfos_account bigint CHECK (deleteinfos_account BETWEEN 0 AND 4294967295),
+    deleteinfos_name varchar(12) COLLATE text_ci,
+    deletedate bigint CHECK (deletedate BETWEEN 0 AND 4294967295),
+    inntriggerid bigint NOT NULL CHECK (inntriggerid BETWEEN 0 AND 4294967295),
+    extrabonustalentcount int NOT NULL DEFAULT 0,
+    PRIMARY KEY (guid)
+);
+CREATE INDEX ON characters (account);
+CREATE INDEX ON characters (name);
+CREATE INDEX ON characters (online);
+
+CREATE TABLE chat_filter (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    word varchar(255) COLLATE text_ci NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE corpse (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    posx real NOT NULL DEFAULT 0,
+    posy real NOT NULL DEFAULT 0,
+    posz real NOT NULL DEFAULT 0,
+    orientation real NOT NULL DEFAULT 0,
+    mapid int NOT NULL DEFAULT 0 CHECK (mapid BETWEEN 0 AND 65535),
+    phasemask bigint NOT NULL DEFAULT 1 CHECK (phasemask BETWEEN 0 AND 4294967295),
+    displayid bigint NOT NULL DEFAULT 0 CHECK (displayid BETWEEN 0 AND 4294967295),
+    itemcache text COLLATE text_ci NOT NULL,
+    bytes1 bigint NOT NULL DEFAULT 0 CHECK (bytes1 BETWEEN 0 AND 4294967295),
+    bytes2 bigint NOT NULL DEFAULT 0 CHECK (bytes2 BETWEEN 0 AND 4294967295),
+    guildid bigint NOT NULL DEFAULT 0 CHECK (guildid BETWEEN 0 AND 4294967295),
+    flags smallint NOT NULL DEFAULT 0 CHECK (flags BETWEEN 0 AND 255),
+    dynflags smallint NOT NULL DEFAULT 0 CHECK (dynflags BETWEEN 0 AND 255),
+    time bigint NOT NULL DEFAULT 0 CHECK (time BETWEEN 0 AND 4294967295),
+    corpsetype smallint NOT NULL DEFAULT 0 CHECK (corpsetype BETWEEN 0 AND 255),
+    instanceid bigint NOT NULL DEFAULT 0 CHECK (instanceid BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid)
+);
+CREATE INDEX ON corpse (instanceid);
+CREATE INDEX ON corpse (time);
+CREATE INDEX ON corpse (corpsetype);
+
+CREATE TABLE creature_respawn (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    respawntime bigint NOT NULL DEFAULT 0 CHECK (respawntime BETWEEN 0 AND 4294967295),
+    mapid int NOT NULL DEFAULT 0 CHECK (mapid BETWEEN 0 AND 65535),
+    instanceid bigint NOT NULL DEFAULT 0 CHECK (instanceid BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, instanceid)
+);
+CREATE INDEX ON creature_respawn (instanceid);
+
+CREATE TABLE game_event_condition_save (
+    evententry smallint NOT NULL CHECK (evententry BETWEEN 0 AND 255),
+    condition_id bigint NOT NULL DEFAULT 0 CHECK (condition_id BETWEEN 0 AND 4294967295),
+    done real DEFAULT 0,
+    PRIMARY KEY (evententry, condition_id)
+);
+
+CREATE TABLE game_event_save (
+    evententry smallint NOT NULL CHECK (evententry BETWEEN 0 AND 255),
+    state smallint NOT NULL DEFAULT 1 CHECK (state BETWEEN 0 AND 255),
+    next_start bigint NOT NULL DEFAULT 0 CHECK (next_start BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (evententry)
+);
+
+CREATE TABLE gameobject_respawn (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    respawntime bigint NOT NULL DEFAULT 0 CHECK (respawntime BETWEEN 0 AND 4294967295),
+    mapid int NOT NULL DEFAULT 0 CHECK (mapid BETWEEN 0 AND 65535),
+    instanceid bigint NOT NULL DEFAULT 0 CHECK (instanceid BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, instanceid)
+);
+CREATE INDEX ON gameobject_respawn (instanceid);
+
+CREATE TABLE gm_subsurvey (
+    surveyid bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (surveyid BETWEEN 0 AND 4294967295),
+    questionid bigint NOT NULL DEFAULT 0 CHECK (questionid BETWEEN 0 AND 4294967295),
+    answer bigint NOT NULL DEFAULT 0 CHECK (answer BETWEEN 0 AND 4294967295),
+    answercomment text COLLATE text_ci NOT NULL,
+    PRIMARY KEY (surveyid, questionid)
+);
+
+CREATE TABLE gm_survey (
+    surveyid bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (surveyid BETWEEN 0 AND 4294967295),
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    mainsurvey bigint NOT NULL DEFAULT 0 CHECK (mainsurvey BETWEEN 0 AND 4294967295),
+    comment text COLLATE text_ci NOT NULL,
+    createtime bigint NOT NULL DEFAULT 0 CHECK (createtime BETWEEN 0 AND 4294967295),
+    maxmmr smallint NOT NULL,
+    PRIMARY KEY (surveyid)
+);
+
+CREATE TABLE gm_ticket (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    type smallint NOT NULL DEFAULT 0 CHECK (type BETWEEN 0 AND 255),
+    playerguid bigint NOT NULL DEFAULT 0 CHECK (playerguid BETWEEN 0 AND 4294967295),
+    name varchar(12) COLLATE text_ci NOT NULL,
+    description text COLLATE text_ci NOT NULL,
+    createtime bigint NOT NULL DEFAULT 0 CHECK (createtime BETWEEN 0 AND 4294967295),
+    mapid int NOT NULL DEFAULT 0 CHECK (mapid BETWEEN 0 AND 65535),
+    posx real NOT NULL DEFAULT 0,
+    posy real NOT NULL DEFAULT 0,
+    posz real NOT NULL DEFAULT 0,
+    lastmodifiedtime bigint NOT NULL DEFAULT 0 CHECK (lastmodifiedtime BETWEEN 0 AND 4294967295),
+    closedby int NOT NULL DEFAULT 0,
+    assignedto bigint NOT NULL DEFAULT 0 CHECK (assignedto BETWEEN 0 AND 4294967295),
+    comment text COLLATE text_ci NOT NULL,
+    response text COLLATE text_ci NOT NULL,
+    completed smallint NOT NULL DEFAULT 0 CHECK (completed BETWEEN 0 AND 255),
+    escalated smallint NOT NULL DEFAULT 0 CHECK (escalated BETWEEN 0 AND 255),
+    viewed smallint NOT NULL DEFAULT 0 CHECK (viewed BETWEEN 0 AND 255),
+    needmorehelp smallint NOT NULL DEFAULT 0 CHECK (needmorehelp BETWEEN 0 AND 255),
+    resolvedby int NOT NULL DEFAULT 0,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE group_member (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    memberguid bigint NOT NULL CHECK (memberguid BETWEEN 0 AND 4294967295),
+    memberflags smallint NOT NULL DEFAULT 0 CHECK (memberflags BETWEEN 0 AND 255),
+    subgroup smallint NOT NULL DEFAULT 0 CHECK (subgroup BETWEEN 0 AND 255),
+    roles smallint NOT NULL DEFAULT 0 CHECK (roles BETWEEN 0 AND 255),
+    PRIMARY KEY (memberguid)
+);
+
+CREATE TABLE groups (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    leaderguid bigint NOT NULL CHECK (leaderguid BETWEEN 0 AND 4294967295),
+    lootmethod smallint NOT NULL CHECK (lootmethod BETWEEN 0 AND 255),
+    looterguid bigint NOT NULL CHECK (looterguid BETWEEN 0 AND 4294967295),
+    lootthreshold smallint NOT NULL CHECK (lootthreshold BETWEEN 0 AND 255),
+    icon1 numeric(20) NOT NULL CHECK (icon1 BETWEEN 0 AND 18446744073709551615),
+    icon2 numeric(20) NOT NULL CHECK (icon2 BETWEEN 0 AND 18446744073709551615),
+    icon3 numeric(20) NOT NULL CHECK (icon3 BETWEEN 0 AND 18446744073709551615),
+    icon4 numeric(20) NOT NULL CHECK (icon4 BETWEEN 0 AND 18446744073709551615),
+    icon5 numeric(20) NOT NULL CHECK (icon5 BETWEEN 0 AND 18446744073709551615),
+    icon6 numeric(20) NOT NULL CHECK (icon6 BETWEEN 0 AND 18446744073709551615),
+    icon7 numeric(20) NOT NULL CHECK (icon7 BETWEEN 0 AND 18446744073709551615),
+    icon8 numeric(20) NOT NULL CHECK (icon8 BETWEEN 0 AND 18446744073709551615),
+    grouptype smallint NOT NULL CHECK (grouptype BETWEEN 0 AND 255),
+    difficulty smallint NOT NULL DEFAULT 0 CHECK (difficulty BETWEEN 0 AND 255),
+    raiddifficulty smallint NOT NULL DEFAULT 0 CHECK (raiddifficulty BETWEEN 0 AND 255),
+    masterlooterguid bigint NOT NULL CHECK (masterlooterguid BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid)
+);
+CREATE INDEX ON groups (leaderguid);
+
+CREATE TABLE guild (
+    guildid bigint NOT NULL DEFAULT 0 CHECK (guildid BETWEEN 0 AND 4294967295),
+    name varchar(24) COLLATE text_ci NOT NULL DEFAULT '',
+    leaderguid bigint NOT NULL DEFAULT 0 CHECK (leaderguid BETWEEN 0 AND 4294967295),
+    emblemstyle smallint NOT NULL DEFAULT 0 CHECK (emblemstyle BETWEEN 0 AND 255),
+    emblemcolor smallint NOT NULL DEFAULT 0 CHECK (emblemcolor BETWEEN 0 AND 255),
+    borderstyle smallint NOT NULL DEFAULT 0 CHECK (borderstyle BETWEEN 0 AND 255),
+    bordercolor smallint NOT NULL DEFAULT 0 CHECK (bordercolor BETWEEN 0 AND 255),
+    backgroundcolor smallint NOT NULL DEFAULT 0 CHECK (backgroundcolor BETWEEN 0 AND 255),
+    info varchar(500) COLLATE text_ci NOT NULL DEFAULT '',
+    motd varchar(128) COLLATE text_ci NOT NULL DEFAULT '',
+    createdate bigint NOT NULL DEFAULT 0 CHECK (createdate BETWEEN 0 AND 4294967295),
+    bankmoney numeric(20) NOT NULL DEFAULT 0 CHECK (bankmoney BETWEEN 0 AND 18446744073709551615),
+    PRIMARY KEY (guildid)
+);
+
+CREATE TABLE guild_bank_eventlog (
+    guildid bigint NOT NULL DEFAULT 0 CHECK (guildid BETWEEN 0 AND 4294967295),
+    logguid bigint NOT NULL DEFAULT 0 CHECK (logguid BETWEEN 0 AND 4294967295),
+    tabid smallint NOT NULL DEFAULT 0 CHECK (tabid BETWEEN 0 AND 255),
+    eventtype smallint NOT NULL DEFAULT 0 CHECK (eventtype BETWEEN 0 AND 255),
+    playerguid bigint NOT NULL DEFAULT 0 CHECK (playerguid BETWEEN 0 AND 4294967295),
+    itemormoney bigint NOT NULL DEFAULT 0 CHECK (itemormoney BETWEEN 0 AND 4294967295),
+    itemstackcount int NOT NULL DEFAULT 0 CHECK (itemstackcount BETWEEN 0 AND 65535),
+    desttabid smallint NOT NULL DEFAULT 0 CHECK (desttabid BETWEEN 0 AND 255),
+    timestamp bigint NOT NULL DEFAULT 0 CHECK (timestamp BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guildid, logguid, tabid)
+);
+CREATE INDEX ON guild_bank_eventlog (guildid);
+CREATE INDEX ON guild_bank_eventlog (logguid);
+CREATE INDEX ON guild_bank_eventlog (playerguid);
+
+CREATE TABLE guild_bank_item (
+    guildid bigint NOT NULL DEFAULT 0 CHECK (guildid BETWEEN 0 AND 4294967295),
+    tabid smallint NOT NULL DEFAULT 0 CHECK (tabid BETWEEN 0 AND 255),
+    slotid smallint NOT NULL DEFAULT 0 CHECK (slotid BETWEEN 0 AND 255),
+    item_guid bigint NOT NULL DEFAULT 0 CHECK (item_guid BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guildid, tabid, slotid)
+);
+CREATE INDEX ON guild_bank_item (guildid);
+CREATE INDEX ON guild_bank_item (item_guid);
+
+CREATE TABLE guild_bank_right (
+    guildid bigint NOT NULL DEFAULT 0 CHECK (guildid BETWEEN 0 AND 4294967295),
+    tabid smallint NOT NULL DEFAULT 0 CHECK (tabid BETWEEN 0 AND 255),
+    rid smallint NOT NULL DEFAULT 0 CHECK (rid BETWEEN 0 AND 255),
+    gbright smallint NOT NULL DEFAULT 0 CHECK (gbright BETWEEN 0 AND 255),
+    slotperday bigint NOT NULL DEFAULT 0 CHECK (slotperday BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guildid, tabid, rid)
+);
+CREATE INDEX ON guild_bank_right (guildid);
+
+CREATE TABLE guild_bank_tab (
+    guildid bigint NOT NULL DEFAULT 0 CHECK (guildid BETWEEN 0 AND 4294967295),
+    tabid smallint NOT NULL DEFAULT 0 CHECK (tabid BETWEEN 0 AND 255),
+    tabname varchar(16) COLLATE text_ci NOT NULL DEFAULT '',
+    tabicon varchar(100) COLLATE text_ci NOT NULL DEFAULT '',
+    tabtext varchar(500) COLLATE text_ci,
+    PRIMARY KEY (guildid, tabid)
+);
+CREATE INDEX ON guild_bank_tab (guildid);
+
+CREATE TABLE guild_eventlog (
+    guildid bigint NOT NULL CHECK (guildid BETWEEN 0 AND 4294967295),
+    logguid bigint NOT NULL CHECK (logguid BETWEEN 0 AND 4294967295),
+    eventtype smallint NOT NULL CHECK (eventtype BETWEEN 0 AND 255),
+    playerguid1 bigint NOT NULL CHECK (playerguid1 BETWEEN 0 AND 4294967295),
+    playerguid2 bigint NOT NULL CHECK (playerguid2 BETWEEN 0 AND 4294967295),
+    newrank smallint NOT NULL CHECK (newrank BETWEEN 0 AND 255),
+    timestamp bigint NOT NULL CHECK (timestamp BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guildid, logguid)
+);
+CREATE INDEX ON guild_eventlog (logguid);
+CREATE INDEX ON guild_eventlog (playerguid1);
+CREATE INDEX ON guild_eventlog (playerguid2);
+
+CREATE TABLE guild_member (
+    guildid bigint NOT NULL CHECK (guildid BETWEEN 0 AND 4294967295),
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    rank smallint NOT NULL CHECK (rank BETWEEN 0 AND 255),
+    pnote varchar(31) COLLATE text_ci NOT NULL DEFAULT '',
+    offnote varchar(31) COLLATE text_ci NOT NULL DEFAULT '',
+    UNIQUE (guid)
+);
+CREATE INDEX ON guild_member (guildid);
+CREATE INDEX ON guild_member (guildid, rank);
+
+CREATE TABLE guild_member_withdraw (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    tab0 bigint NOT NULL DEFAULT 0 CHECK (tab0 BETWEEN 0 AND 4294967295),
+    tab1 bigint NOT NULL DEFAULT 0 CHECK (tab1 BETWEEN 0 AND 4294967295),
+    tab2 bigint NOT NULL DEFAULT 0 CHECK (tab2 BETWEEN 0 AND 4294967295),
+    tab3 bigint NOT NULL DEFAULT 0 CHECK (tab3 BETWEEN 0 AND 4294967295),
+    tab4 bigint NOT NULL DEFAULT 0 CHECK (tab4 BETWEEN 0 AND 4294967295),
+    tab5 bigint NOT NULL DEFAULT 0 CHECK (tab5 BETWEEN 0 AND 4294967295),
+    money bigint NOT NULL DEFAULT 0 CHECK (money BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid)
+);
+
+CREATE TABLE guild_rank (
+    guildid bigint NOT NULL DEFAULT 0 CHECK (guildid BETWEEN 0 AND 4294967295),
+    rid smallint NOT NULL CHECK (rid BETWEEN 0 AND 255),
+    rname varchar(20) COLLATE text_ci NOT NULL DEFAULT '',
+    rights bigint DEFAULT 0 CHECK (rights BETWEEN 0 AND 4294967295),
+    bankmoneyperday bigint NOT NULL DEFAULT 0 CHECK (bankmoneyperday BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guildid, rid)
+);
+CREATE INDEX ON guild_rank (rid);
+
+CREATE TABLE instance (
+    id bigint NOT NULL DEFAULT 0 CHECK (id BETWEEN 0 AND 4294967295),
+    map int NOT NULL DEFAULT 0 CHECK (map BETWEEN 0 AND 65535),
+    resettime bigint NOT NULL DEFAULT 0 CHECK (resettime BETWEEN 0 AND 4294967295),
+    difficulty smallint NOT NULL DEFAULT 0 CHECK (difficulty BETWEEN 0 AND 255),
+    completedencounters bigint NOT NULL DEFAULT 0 CHECK (completedencounters BETWEEN 0 AND 4294967295),
+    data text COLLATE text_ci NOT NULL,
+    PRIMARY KEY (id)
+);
+CREATE INDEX ON instance (difficulty);
+CREATE INDEX ON instance (map);
+CREATE INDEX ON instance (resettime);
+
+CREATE TABLE instance_reset (
+    mapid int NOT NULL DEFAULT 0 CHECK (mapid BETWEEN 0 AND 65535),
+    difficulty smallint NOT NULL DEFAULT 0 CHECK (difficulty BETWEEN 0 AND 255),
+    resettime bigint NOT NULL DEFAULT 0 CHECK (resettime BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (mapid, difficulty)
+);
+CREATE INDEX ON instance_reset (difficulty);
+
+CREATE TABLE instance_saved_go_state_data (
+    id bigint NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    state smallint DEFAULT 0 CHECK (state BETWEEN 0 AND 255),
+    PRIMARY KEY (id, guid)
+);
+
+CREATE TABLE item_instance (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    itementry bigint DEFAULT 0 CHECK (itementry BETWEEN 0 AND 4294967295),
+    owner_guid bigint NOT NULL DEFAULT 0 CHECK (owner_guid BETWEEN 0 AND 4294967295),
+    creatorguid bigint NOT NULL DEFAULT 0 CHECK (creatorguid BETWEEN 0 AND 4294967295),
+    giftcreatorguid bigint NOT NULL DEFAULT 0 CHECK (giftcreatorguid BETWEEN 0 AND 4294967295),
+    count bigint NOT NULL DEFAULT 1 CHECK (count BETWEEN 0 AND 4294967295),
+    duration int NOT NULL DEFAULT 0,
+    charges text COLLATE text_ci,
+    flags bigint DEFAULT 0 CHECK (flags BETWEEN 0 AND 4294967295),
+    enchantments text COLLATE text_ci NOT NULL,
+    randompropertyid smallint NOT NULL DEFAULT 0,
+    durability int NOT NULL DEFAULT 0 CHECK (durability BETWEEN 0 AND 65535),
+    playedtime bigint NOT NULL DEFAULT 0 CHECK (playedtime BETWEEN 0 AND 4294967295),
+    text text COLLATE text_ci,
+    PRIMARY KEY (guid)
+);
+CREATE INDEX ON item_instance (owner_guid);
+
+CREATE TABLE item_loot_storage (
+    containerguid bigint NOT NULL CHECK (containerguid BETWEEN 0 AND 4294967295),
+    itemid bigint NOT NULL CHECK (itemid BETWEEN 0 AND 4294967295),
+    count bigint NOT NULL CHECK (count BETWEEN 0 AND 4294967295),
+    item_index bigint NOT NULL DEFAULT 0 CHECK (item_index BETWEEN 0 AND 4294967295),
+    randompropertyid int NOT NULL,
+    randomsuffix bigint NOT NULL CHECK (randomsuffix BETWEEN 0 AND 4294967295),
+    follow_loot_rules smallint NOT NULL CHECK (follow_loot_rules BETWEEN 0 AND 255),
+    freeforall smallint NOT NULL CHECK (freeforall BETWEEN 0 AND 255),
+    is_blocked smallint NOT NULL CHECK (is_blocked BETWEEN 0 AND 255),
+    is_counted smallint NOT NULL CHECK (is_counted BETWEEN 0 AND 255),
+    is_underthreshold smallint NOT NULL CHECK (is_underthreshold BETWEEN 0 AND 255),
+    needs_quest smallint NOT NULL CHECK (needs_quest BETWEEN 0 AND 255),
+    conditionlootid int NOT NULL DEFAULT 0
+);
+
+CREATE TABLE item_refund_instance (
+    item_guid bigint NOT NULL CHECK (item_guid BETWEEN 0 AND 4294967295),
+    player_guid bigint NOT NULL CHECK (player_guid BETWEEN 0 AND 4294967295),
+    paidmoney bigint NOT NULL DEFAULT 0 CHECK (paidmoney BETWEEN 0 AND 4294967295),
+    paidextendedcost int NOT NULL DEFAULT 0 CHECK (paidextendedcost BETWEEN 0 AND 65535),
+    PRIMARY KEY (item_guid, player_guid)
+);
+
+CREATE TABLE item_soulbound_trade_data (
+    itemguid bigint NOT NULL CHECK (itemguid BETWEEN 0 AND 4294967295),
+    allowedplayers text COLLATE text_ci NOT NULL,
+    PRIMARY KEY (itemguid)
+);
+
+CREATE TABLE lag_reports (
+    reportid bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (reportid BETWEEN 0 AND 4294967295),
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    lagtype smallint NOT NULL DEFAULT 0 CHECK (lagtype BETWEEN 0 AND 255),
+    mapid int NOT NULL DEFAULT 0 CHECK (mapid BETWEEN 0 AND 65535),
+    posx real NOT NULL DEFAULT 0,
+    posy real NOT NULL DEFAULT 0,
+    posz real NOT NULL DEFAULT 0,
+    latency bigint NOT NULL DEFAULT 0 CHECK (latency BETWEEN 0 AND 4294967295),
+    createtime bigint NOT NULL DEFAULT 0 CHECK (createtime BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (reportid)
+);
+
+CREATE TABLE lfg_data (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    dungeon bigint NOT NULL DEFAULT 0 CHECK (dungeon BETWEEN 0 AND 4294967295),
+    state smallint NOT NULL DEFAULT 0 CHECK (state BETWEEN 0 AND 255),
+    PRIMARY KEY (guid)
+);
+
+CREATE TABLE log_arena_fights (
+    fight_id bigint NOT NULL CHECK (fight_id BETWEEN 0 AND 4294967295),
+    time timestamp(0) NOT NULL,
+    type smallint NOT NULL CHECK (type BETWEEN 0 AND 255),
+    duration bigint NOT NULL CHECK (duration BETWEEN 0 AND 4294967295),
+    winner bigint NOT NULL CHECK (winner BETWEEN 0 AND 4294967295),
+    loser bigint NOT NULL CHECK (loser BETWEEN 0 AND 4294967295),
+    winner_tr int NOT NULL CHECK (winner_tr BETWEEN 0 AND 65535),
+    winner_mmr int NOT NULL CHECK (winner_mmr BETWEEN 0 AND 65535),
+    winner_tr_change smallint NOT NULL,
+    loser_tr int NOT NULL CHECK (loser_tr BETWEEN 0 AND 65535),
+    loser_mmr int NOT NULL CHECK (loser_mmr BETWEEN 0 AND 65535),
+    loser_tr_change smallint NOT NULL,
+    curronline bigint NOT NULL CHECK (curronline BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (fight_id)
+);
+
+CREATE TABLE log_arena_memberstats (
+    fight_id bigint NOT NULL CHECK (fight_id BETWEEN 0 AND 4294967295),
+    member_id smallint NOT NULL CHECK (member_id BETWEEN 0 AND 255),
+    name varchar(20) COLLATE text_ci NOT NULL,
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    team bigint NOT NULL CHECK (team BETWEEN 0 AND 4294967295),
+    account bigint NOT NULL CHECK (account BETWEEN 0 AND 4294967295),
+    ip varchar(15) COLLATE text_ci NOT NULL,
+    damage bigint NOT NULL CHECK (damage BETWEEN 0 AND 4294967295),
+    heal bigint NOT NULL CHECK (heal BETWEEN 0 AND 4294967295),
+    kblows bigint NOT NULL CHECK (kblows BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (fight_id, member_id)
+);
+
+CREATE TABLE log_encounter (
+    time timestamp(0) NOT NULL,
+    map int NOT NULL CHECK (map BETWEEN 0 AND 65535),
+    difficulty smallint NOT NULL CHECK (difficulty BETWEEN 0 AND 255),
+    credittype smallint NOT NULL CHECK (credittype BETWEEN 0 AND 255),
+    creditentry bigint NOT NULL CHECK (creditentry BETWEEN 0 AND 4294967295),
+    playersinfo text COLLATE text_ci NOT NULL
+);
+
+CREATE TABLE log_money (
+    sender_acc bigint NOT NULL CHECK (sender_acc BETWEEN 0 AND 4294967295),
+    sender_guid bigint NOT NULL CHECK (sender_guid BETWEEN 0 AND 4294967295),
+    sender_name text COLLATE text_ci NOT NULL,
+    sender_ip text COLLATE text_ci NOT NULL,
+    receiver_acc bigint NOT NULL CHECK (receiver_acc BETWEEN 0 AND 4294967295),
+    receiver_name text COLLATE text_ci NOT NULL,
+    money numeric(20) NOT NULL CHECK (money BETWEEN 0 AND 18446744073709551615),
+    topic text COLLATE text_ci NOT NULL,
+    date timestamp(0) NOT NULL,
+    type smallint NOT NULL CHECK (type BETWEEN -128 AND 127)
+);
+
+CREATE TABLE mail (
+    id bigint NOT NULL DEFAULT 0 CHECK (id BETWEEN 0 AND 4294967295),
+    messagetype smallint NOT NULL DEFAULT 0 CHECK (messagetype BETWEEN 0 AND 255),
+    stationery smallint NOT NULL DEFAULT 41 CHECK (stationery BETWEEN -128 AND 127),
+    mailtemplateid int NOT NULL DEFAULT 0 CHECK (mailtemplateid BETWEEN 0 AND 65535),
+    sender bigint NOT NULL DEFAULT 0 CHECK (sender BETWEEN 0 AND 4294967295),
+    receiver bigint NOT NULL DEFAULT 0 CHECK (receiver BETWEEN 0 AND 4294967295),
+    subject text COLLATE text_ci,
+    body text COLLATE text_ci,
+    has_items smallint NOT NULL DEFAULT 0 CHECK (has_items BETWEEN 0 AND 255),
+    expire_time bigint NOT NULL DEFAULT 0 CHECK (expire_time BETWEEN 0 AND 4294967295),
+    deliver_time bigint NOT NULL DEFAULT 0 CHECK (deliver_time BETWEEN 0 AND 4294967295),
+    money bigint NOT NULL DEFAULT 0 CHECK (money BETWEEN 0 AND 4294967295),
+    cod bigint NOT NULL DEFAULT 0 CHECK (cod BETWEEN 0 AND 4294967295),
+    checked smallint NOT NULL DEFAULT 0 CHECK (checked BETWEEN 0 AND 255),
+    PRIMARY KEY (id)
+);
+CREATE INDEX ON mail (receiver);
+
+CREATE TABLE mail_items (
+    mail_id bigint NOT NULL DEFAULT 0 CHECK (mail_id BETWEEN 0 AND 4294967295),
+    item_guid bigint NOT NULL DEFAULT 0 CHECK (item_guid BETWEEN 0 AND 4294967295),
+    receiver bigint NOT NULL DEFAULT 0 CHECK (receiver BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (item_guid)
+);
+CREATE INDEX ON mail_items (mail_id);
+CREATE INDEX ON mail_items (receiver);
+
+CREATE TABLE mail_server_template (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    senderentry bigint NOT NULL DEFAULT 0 CHECK (senderentry BETWEEN 0 AND 4294967295),
+    moneya bigint NOT NULL DEFAULT 0 CHECK (moneya BETWEEN 0 AND 4294967295),
+    moneyh bigint NOT NULL DEFAULT 0 CHECK (moneyh BETWEEN 0 AND 4294967295),
+    subject text COLLATE text_ci NOT NULL,
+    body text COLLATE text_ci NOT NULL,
+    active smallint NOT NULL DEFAULT 1 CHECK (active BETWEEN 0 AND 255),
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE pet_aura (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    casterguid numeric(20) NOT NULL DEFAULT 0 CHECK (casterguid BETWEEN 0 AND 18446744073709551615),
+    spell bigint NOT NULL DEFAULT 0 CHECK (spell BETWEEN 0 AND 4294967295),
+    effectmask smallint NOT NULL DEFAULT 0 CHECK (effectmask BETWEEN 0 AND 255),
+    recalculatemask smallint NOT NULL DEFAULT 0 CHECK (recalculatemask BETWEEN 0 AND 255),
+    stackcount smallint NOT NULL DEFAULT 1 CHECK (stackcount BETWEEN 0 AND 255),
+    amount0 int,
+    amount1 int,
+    amount2 int,
+    base_amount0 int,
+    base_amount1 int,
+    base_amount2 int,
+    maxduration int NOT NULL DEFAULT 0,
+    remaintime int NOT NULL DEFAULT 0,
+    remaincharges smallint NOT NULL DEFAULT 0 CHECK (remaincharges BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, casterguid, spell, effectmask)
+);
+
+CREATE TABLE pet_spell (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    spell bigint NOT NULL DEFAULT 0 CHECK (spell BETWEEN 0 AND 4294967295),
+    active smallint NOT NULL DEFAULT 0 CHECK (active BETWEEN 0 AND 255),
+    PRIMARY KEY (guid, spell)
+);
+
+CREATE TABLE pet_spell_cooldown (
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    spell bigint NOT NULL DEFAULT 0 CHECK (spell BETWEEN 0 AND 4294967295),
+    time bigint NOT NULL DEFAULT 0 CHECK (time BETWEEN 0 AND 4294967295),
+    categoryid bigint NOT NULL DEFAULT 0 CHECK (categoryid BETWEEN 0 AND 4294967295),
+    categoryend bigint NOT NULL DEFAULT 0 CHECK (categoryend BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, spell)
+);
+
+CREATE TABLE petition (
+    ownerguid bigint NOT NULL CHECK (ownerguid BETWEEN 0 AND 4294967295),
+    petitionguid bigint DEFAULT 0 CHECK (petitionguid BETWEEN 0 AND 4294967295),
+    petition_id bigint NOT NULL DEFAULT 0 CHECK (petition_id BETWEEN 0 AND 4294967295),
+    name varchar(24) COLLATE text_ci NOT NULL,
+    type smallint NOT NULL DEFAULT 0 CHECK (type BETWEEN 0 AND 255),
+    UNIQUE (ownerguid, petitionguid),
+    PRIMARY KEY (ownerguid, type)
+);
+CREATE INDEX ON petition (petition_id);
+
+CREATE TABLE petition_sign (
+    ownerguid bigint NOT NULL CHECK (ownerguid BETWEEN 0 AND 4294967295),
+    petitionguid bigint NOT NULL DEFAULT 0 CHECK (petitionguid BETWEEN 0 AND 4294967295),
+    petition_id bigint NOT NULL DEFAULT 0 CHECK (petition_id BETWEEN 0 AND 4294967295),
+    playerguid bigint NOT NULL DEFAULT 0 CHECK (playerguid BETWEEN 0 AND 4294967295),
+    player_account bigint NOT NULL DEFAULT 0 CHECK (player_account BETWEEN 0 AND 4294967295),
+    type smallint NOT NULL DEFAULT 0 CHECK (type BETWEEN 0 AND 255),
+    PRIMARY KEY (petition_id, playerguid)
+);
+CREATE INDEX ON petition_sign (ownerguid);
+CREATE INDEX ON petition_sign (playerguid);
+
+CREATE TABLE pool_quest_save (
+    pool_id bigint NOT NULL DEFAULT 0 CHECK (pool_id BETWEEN 0 AND 4294967295),
+    quest_id bigint NOT NULL DEFAULT 0 CHECK (quest_id BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (pool_id, quest_id)
+);
+
+CREATE TABLE profanity_name (
+    name varchar(12) COLLATE "C" NOT NULL,
+    PRIMARY KEY (name)
+);
+
+CREATE TABLE pvpstats_battlegrounds (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id >= 0),
+    winner_faction smallint NOT NULL CHECK (winner_faction BETWEEN -128 AND 127),
+    bracket_id smallint NOT NULL CHECK (bracket_id BETWEEN 0 AND 255),
+    type smallint NOT NULL CHECK (type BETWEEN 0 AND 255),
+    date timestamp(0) NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE pvpstats_players (
+    battleground_id numeric(20) NOT NULL CHECK (battleground_id BETWEEN 0 AND 18446744073709551615),
+    character_guid bigint NOT NULL CHECK (character_guid BETWEEN 0 AND 4294967295),
+    winner smallint NOT NULL CHECK (winner BETWEEN 0 AND 1),
+    score_killing_blows bigint CHECK (score_killing_blows BETWEEN 0 AND 4294967295),
+    score_deaths bigint CHECK (score_deaths BETWEEN 0 AND 4294967295),
+    score_honorable_kills bigint CHECK (score_honorable_kills BETWEEN 0 AND 4294967295),
+    score_bonus_honor bigint CHECK (score_bonus_honor BETWEEN 0 AND 4294967295),
+    score_damage_done bigint CHECK (score_damage_done BETWEEN 0 AND 4294967295),
+    score_healing_done bigint CHECK (score_healing_done BETWEEN 0 AND 4294967295),
+    attr_1 bigint DEFAULT 0 CHECK (attr_1 BETWEEN 0 AND 4294967295),
+    attr_2 bigint DEFAULT 0 CHECK (attr_2 BETWEEN 0 AND 4294967295),
+    attr_3 bigint DEFAULT 0 CHECK (attr_3 BETWEEN 0 AND 4294967295),
+    attr_4 bigint DEFAULT 0 CHECK (attr_4 BETWEEN 0 AND 4294967295),
+    attr_5 bigint DEFAULT 0 CHECK (attr_5 BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (battleground_id, character_guid)
+);
+
+CREATE TABLE quest_tracker (
+    id bigint NOT NULL DEFAULT 0 CHECK (id BETWEEN 0 AND 4294967295),
+    character_guid bigint NOT NULL DEFAULT 0 CHECK (character_guid BETWEEN 0 AND 4294967295),
+    quest_accept_time timestamp(0) NOT NULL,
+    quest_complete_time timestamp(0),
+    quest_abandon_time timestamp(0),
+    completed_by_gm smallint NOT NULL DEFAULT 0 CHECK (completed_by_gm BETWEEN -128 AND 127),
+    core_hash varchar(120) COLLATE text_ci NOT NULL DEFAULT '0',
+    core_revision varchar(120) COLLATE text_ci NOT NULL DEFAULT '0',
+    UNIQUE (id, character_guid, quest_accept_time)
+);
+
+CREATE TABLE recovery_item (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    guid bigint NOT NULL DEFAULT 0 CHECK (guid BETWEEN 0 AND 4294967295),
+    itementry bigint DEFAULT 0 CHECK (itementry BETWEEN 0 AND 4294967295),
+    itemguid bigint NOT NULL DEFAULT 0 CHECK (itemguid BETWEEN 0 AND 4294967295),
+    count bigint NOT NULL DEFAULT 0 CHECK (count BETWEEN 0 AND 4294967295),
+    source smallint NOT NULL DEFAULT 0 CHECK (source BETWEEN 0 AND 255),
+    money bigint NOT NULL DEFAULT 0 CHECK (money BETWEEN 0 AND 4294967295),
+    randompropertyid int NOT NULL DEFAULT 0,
+    enchantments varchar(512) COLLATE text_ci NOT NULL DEFAULT '',
+    creatorguid bigint NOT NULL DEFAULT 0 CHECK (creatorguid BETWEEN 0 AND 4294967295),
+    bound smallint NOT NULL DEFAULT 0 CHECK (bound BETWEEN 0 AND 255),
+    deletedate bigint CHECK (deletedate BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (id)
+);
+CREATE INDEX ON recovery_item (guid);
+
+CREATE TABLE recovery_item_loot (
+    recoveryid bigint NOT NULL CHECK (recoveryid BETWEEN 0 AND 4294967295),
+    itementry bigint NOT NULL CHECK (itementry BETWEEN 0 AND 4294967295),
+    count bigint NOT NULL CHECK (count BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (recoveryid, itementry)
+);
+
+CREATE TABLE reserved_name (
+    name varchar(12) COLLATE "C" NOT NULL,
+    PRIMARY KEY (name)
+);
+
+CREATE TABLE spam_reports (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    spamtype smallint NOT NULL CHECK (spamtype BETWEEN 0 AND 255),
+    spammerguid bigint NOT NULL DEFAULT 0 CHECK (spammerguid BETWEEN 0 AND 4294967295),
+    unk1 bigint DEFAULT 0 CHECK (unk1 BETWEEN 0 AND 4294967295),
+    mailidormessagetype bigint DEFAULT 0 CHECK (mailidormessagetype BETWEEN 0 AND 4294967295),
+    channelid bigint CHECK (channelid BETWEEN 0 AND 4294967295),
+    secondssincemessage bigint CHECK (secondssincemessage BETWEEN 0 AND 4294967295),
+    description text COLLATE text_ci,
+    time int,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE updates (
+    name varchar(200) COLLATE text_ci NOT NULL,
+    hash varchar(40) COLLATE text_ci DEFAULT '',
+    state varchar(8) COLLATE text_ci NOT NULL DEFAULT 'RELEASED' CHECK (state IN ('RELEASED','CUSTOM','MODULE','ARCHIVED','PENDING')),
+    timestamp timestamptz(0) NOT NULL DEFAULT date_trunc('second', statement_timestamp()),
+    speed bigint NOT NULL DEFAULT 0 CHECK (speed BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (name)
+);
+
+CREATE TABLE updates_include (
+    path varchar(200) COLLATE text_ci NOT NULL,
+    state varchar(8) COLLATE text_ci NOT NULL DEFAULT 'RELEASED' CHECK (state IN ('RELEASED','ARCHIVED','CUSTOM','PENDING')),
+    PRIMARY KEY (path)
+);
+
+CREATE TABLE warden_action (
+    wardenid int NOT NULL CHECK (wardenid BETWEEN 0 AND 65535),
+    action smallint CHECK (action BETWEEN 0 AND 255),
+    PRIMARY KEY (wardenid)
+);
+
+CREATE TABLE world_state (
+    id bigint NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    data text COLLATE text_ci,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE worldstates (
+    entry bigint NOT NULL DEFAULT 0 CHECK (entry BETWEEN 0 AND 4294967295),
+    value bigint NOT NULL DEFAULT 0 CHECK (value BETWEEN 0 AND 4294967295),
+    comment text COLLATE text_ci,
+    PRIMARY KEY (entry)
+);
+
+CREATE TABLE mail_server_character (
+    guid bigint NOT NULL CHECK (guid BETWEEN 0 AND 4294967295),
+    mailid bigint NOT NULL CHECK (mailid BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (guid, mailid),
+    FOREIGN KEY (mailid) REFERENCES mail_server_template (id) ON DELETE CASCADE
+);
+CREATE INDEX ON mail_server_character (mailid);
+
+CREATE TABLE mail_server_template_conditions (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    templateid bigint NOT NULL CHECK (templateid BETWEEN 0 AND 4294967295),
+    conditiontype varchar(12) COLLATE text_ci NOT NULL CHECK (conditiontype IN ('Level','PlayTime','Quest','Achievement','Reputation','Faction','Race','Class','AccountFlags')),
+    conditionvalue bigint NOT NULL CHECK (conditionvalue BETWEEN 0 AND 4294967295),
+    conditionstate bigint NOT NULL DEFAULT 0 CHECK (conditionstate BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (id),
+    FOREIGN KEY (templateid) REFERENCES mail_server_template (id) ON DELETE CASCADE
+);
+CREATE INDEX ON mail_server_template_conditions (templateid);
+
+CREATE TABLE mail_server_template_items (
+    id bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL CHECK (id BETWEEN 0 AND 4294967295),
+    templateid bigint NOT NULL CHECK (templateid BETWEEN 0 AND 4294967295),
+    faction varchar(8) COLLATE text_ci NOT NULL CHECK (faction IN ('Alliance','Horde')),
+    item bigint NOT NULL CHECK (item BETWEEN 0 AND 4294967295),
+    itemcount bigint NOT NULL CHECK (itemcount BETWEEN 0 AND 4294967295),
+    PRIMARY KEY (id),
+    FOREIGN KEY (templateid) REFERENCES mail_server_template (id) ON DELETE CASCADE
+);
+CREATE INDEX ON mail_server_template_items (templateid);
