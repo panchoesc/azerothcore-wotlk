@@ -16,6 +16,8 @@ before the merge. Such a run reports as `Build and tests of a branch`.
 What the checks cannot stop, so a reviewer has to look for it:
 
 - Tests and the build itself come from the pull request, so it can weaken a test.
+- The AI review can miss a serious bug. Of two reviews of the same files, only the second found one. A pass does not
+  replace the tests or reading the change.
 - A new workflow in a branch could report under the name of a required check.
 - A check is not repeated when the main branch moves. The same tests run again after each merge. If that run fails,
   fix or revert before anything else merges, except for the other half of a pair.
