@@ -2902,22 +2902,24 @@ inline void Guild::_RemoveItem(CharacterDatabaseTransaction trans, uint8 tabId, 
         pTab->SetItem(trans, slotId, nullptr);
 }
 
-bool Guild::_ReloadBankItems(Member& member)
+bool Guild::_ReloadBankItems(ObjectGuid playerGuid)
 {
     // This is an in-memory reload only. A partial read must never delete
     // durable items or let the next transfer overwrite an unknown slot.
     for (auto& tab : m_bankTabs)
         tab.Delete(nullptr, false);
 
-    auto rows = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_TRANSFER_BANK, member.GetGUID().GetCounter(), m_id));
+    auto rows = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_TRANSFER_BANK, playerGuid.GetCounter(), m_id));
     if (!rows)
         return false;
 
+    // The player may have left the guild since the move was queued. The bank must be reloaded all the same.
+    Member* member = GetMember(playerGuid);
     do
     {
         auto* fields = rows->Fetch();
-        for (uint8 i = 0; i < GUILD_BANK_MAX_TABS; ++i)
-            member.m_bankWithdraw[i] = fields[16 + i].IsNull() ? 0 : fields[16 + i].Get<uint32>();
+        for (uint8 i = 0; member && i < GUILD_BANK_MAX_TABS; ++i)
+            member->m_bankWithdraw[i] = fields[16 + i].IsNull() ? 0 : fields[16 + i].Get<uint32>();
 
         if (fields[14].IsNull())
             continue;
@@ -3072,8 +3074,7 @@ bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError
             m_bankEventLog[i].m_log.swap((*history)[i].m_log);
             m_bankEventLog[i].m_nextGUID = (*history)[i].m_nextGUID;
         }
-        Member* member = GetMember(session->GetPlayer()->GetGUID());
-        _bankItemsAvailable = member && _ReloadBankItems(*member);
+        _bankItemsAvailable = _ReloadBankItems(session->GetPlayer()->GetGUID());
         if (!_bankItemsAvailable)
             LOG_ERROR("guild", "Bank item moves disabled for guild {} pending reload", m_id);
         session->RequireTransferReload();

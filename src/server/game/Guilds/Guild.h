@@ -819,7 +819,7 @@ protected:
 
     std::vector<RankInfo> m_ranks;
     std::unordered_map<uint32, Member> m_members;
-    bool _ReloadBankItems(Member& member);
+    bool _ReloadBankItems(ObjectGuid playerGuid);
     bool _bankItemsAvailable = true;
     // Expires with the guild, so that a commit that finishes after a disband leaves it alone.
     std::shared_ptr<bool> _alive = std::make_shared<bool>(true);
