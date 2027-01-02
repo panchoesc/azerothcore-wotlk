@@ -133,6 +133,20 @@ void TransactionTask::CleanupOnFailure()
 
 bool TransactionWithResultTask::Execute()
 {
+    if (_before)
+    {
+        m_trans.swap(_before);
+        bool const ready = TransactionTask::Execute();
+        m_trans.swap(_before);
+        if (!ready)
+        {
+            // The second transaction never ran, whatever became of the first.
+            CleanupOnFailure();
+            m_result.set_value(TransactionResult{ TransactionResult::Rejected });
+            return false;
+        }
+    }
+
     bool const success = TransactionTask::Execute();
     if (success)
         _outcome.status = TransactionResult::Committed;
