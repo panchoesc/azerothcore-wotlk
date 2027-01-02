@@ -21,6 +21,7 @@
 
 #include "CharacterQueries.h"
 #include "../../../../project/database/Timing.h"
+#include "../../../../project/game/PendingTransfers.h"
 #include "ACSoap.h"
 #include "AppenderDB.h"
 #include "AsyncAcceptor.h"
@@ -416,6 +417,7 @@ int main(int argc, char** argv)
     sToCloud9Sidecar->Init(worldPort, realm.Id.Realm);
 
     WorldUpdateLoop();
+    Acore::PendingTransfers::Instance().FinishAll();
 
     // Shutdown starts here
     threadPool.reset();

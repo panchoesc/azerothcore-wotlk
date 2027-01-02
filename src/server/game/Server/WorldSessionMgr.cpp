@@ -90,6 +90,17 @@ WorldSession* WorldSessionMgr::FindOfflineSessionForCharacterGUID(ObjectGuid::Lo
     return nullptr;
 }
 
+bool WorldSessionMgr::TransferPending(uint32 accountId) const
+{
+    // A server that is stopping finishes its transfers instead of waiting for a later update.
+    if (World::IsStopped())
+        return false;
+
+    WorldSession const* session = FindSession(accountId);
+    WorldSession const* offline = FindOfflineSession(accountId);
+    return (session && session->TransferPending()) || (offline && offline->TransferPending());
+}
+
 void WorldSessionMgr::UpdateSessions(uint32 const diff)
 {
     _stalePruneTimer += diff;
@@ -127,10 +138,17 @@ void WorldSessionMgr::UpdateSessions(uint32 const diff)
 
         ///- Add new sessions
         WorldSession* sess = nullptr;
+        std::vector<WorldSession*> waiting;
         while (_addSessQueue.next(sess))
         {
-            AddSession_(sess);
+            // Replacing a session can log out its player.
+            if (TransferPending(sess->GetAccountId()))
+                waiting.push_back(sess);
+            else
+                AddSession_(sess);
         }
+
+        _addSessQueue.readd(waiting.begin(), waiting.end());
     }
 
     ///- Then send an update signal to remaining ones
@@ -142,6 +160,9 @@ void WorldSessionMgr::UpdateSessions(uint32 const diff)
         ///- and remove not active sessions from the list
         WorldSession* pSession = itr->second;
         WorldSessionFilter updater(pSession);
+
+        if (TransferPending(pSession->GetAccountId()))
+            continue;
 
         // pussywizard:
         if (pSession->HandleSocketClosed())
@@ -203,6 +224,9 @@ void WorldSessionMgr::UpdateSessions(uint32 const diff)
         next = itr;
         ++next;
         WorldSession* pSession = itr->second;
+        if (pSession->TransferPending())
+            continue;
+
         // A session with a logout already running leaves when that countdown ends, so closing the client early
         // with EXIT NOW doesn't shorten it. A client crash (or sudden ALT+F4) waits out the full interval so a
         // dropped connection can be reclaimed.

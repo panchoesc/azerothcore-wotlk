@@ -19,8 +19,8 @@
     \ingroup world
 */
 
-#include "CharacterQueries.h"
 #include "World.h"
+#include "../../../../project/game/PendingTransfers.h"
 #include "AccountMgr.h"
 #include "AchievementMgr.h"
 #include "AddonMgr.h"
@@ -34,6 +34,7 @@
 #include "Channel.h"
 #include "ChannelMgr.h"
 #include "CharacterDatabaseCleaner.h"
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "ChatPackets.h"
 #include "Common.h"
@@ -1227,6 +1228,7 @@ void World::Update(uint32 diff)
 
     {
         METRIC_TIMER("world_update_time", METRIC_TAG("type", "Update sessions"));
+        Acore::PendingTransfers::Instance().Update();
         sWorldSessionMgr->UpdateSessions(diff);
     }
 

@@ -96,6 +96,8 @@ public:
     void DoForAllOnlinePlayers(std::function<void(Player*)> exec);
 
 private:
+    bool TransferPending(uint32 accountId) const;
+
     LockedQueue<WorldSession*> _addSessQueue;
     void AddSession_(WorldSession* session);
 

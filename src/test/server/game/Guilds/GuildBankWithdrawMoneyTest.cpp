@@ -21,9 +21,8 @@
 #include "IntegrationTestFixture.h"
 #include "ScriptDefines/GuildScript.h"
 #include "Transaction.h"
-#include <chrono>
+#include <memory>
 #include <string_view>
-#include <thread>
 #include <vector>
 
 namespace
@@ -59,28 +58,16 @@ public:
     inline static std::vector<Call> Calls;
 };
 
-// The fixture has a real queue but no connection. Complete only requests
-// that explicitly wait for a transaction result, as a database worker would.
-struct WithdrawalWorker : TransactionWithResultTask
+// The fixture has a real queue but no connection. Report a result for the queued transfers, as a database worker would.
+struct TransferWorker : TransactionWithResultTask
 {
-    static void Run(std::stop_token stop)
+    static void Finish(TransactionResult::Status status)
     {
-        while (!stop.stop_requested())
-        {
-            std::unique_ptr<SQLOperation> op(CharacterDatabase.PopQueuedOperationForTest());
-            if (!op)
-            {
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-                continue;
-            }
-
+        while (std::unique_ptr<SQLOperation> op{ CharacterDatabase.PopQueuedOperationForTest() })
             if (auto* task = dynamic_cast<TransactionWithResultTask*>(op.get()))
-            {
-                EXPECT_NE(task->GetTransactionForTest(), nullptr);
-                (task->*&WithdrawalWorker::m_result).set_value(TransactionResult{ TransactionResult::Committed });
-                return;
-            }
-        }
+                (task->*&TransferWorker::m_result).set_value(TransactionResult{ status });
+
+        Acore::PendingTransfers::Instance().Update();
     }
 };
 
@@ -108,8 +95,9 @@ public:
 
     bool WithdrawWithCommit(WorldSession* session, uint32 amount, bool repair)
     {
-        std::jthread worker(WithdrawalWorker::Run);
-        return HandleMemberWithdrawMoney(session, amount, repair);
+        bool const queued = HandleMemberWithdrawMoney(session, amount, repair);
+        TransferWorker::Finish(TransactionResult::Committed);
+        return queued;
     }
 
     size_t GetMoneyLogCountForTest() const
@@ -219,6 +207,85 @@ TEST_F(GuildBankWithdrawMoneyTest, WithdrawGoldRankCanWithdrawGoldButNotRepair)
     EXPECT_EQ(PlayerObj->GetMoney(), 5000u);
     EXPECT_EQ(guild.GetTotalBankMoney(), 46000u);
     EXPECT_EQ(WithdrawMoneyHookCapture::Calls.size(), 1u);
+}
+
+TEST_F(GuildBankWithdrawMoneyTest, NothingChangesBeforeTheCommit)
+{
+    TestGuild guild(1, 50000);
+    guild.AddRankForTest(GR_GUILDMASTER, "Guild Master", GR_RIGHT_ALL, GUILD_WITHDRAW_MONEY_UNLIMITED);
+    guild.AddRankForTest(GR_OFFICER, "Gold Only", GR_RIGHT_EMPTY | GR_RIGHT_WITHDRAW_GOLD, 10000);
+    guild.AddMemberForTest(PlayerObj->GetGUID(), GR_OFFICER);
+    WorldSession* session = PlayerObj->GetSession();
+
+    ASSERT_TRUE(guild.HandleMemberWithdrawMoney(session, 4000, false));
+    EXPECT_TRUE(session->TransferPending());
+    EXPECT_TRUE(guild.BankLocked());
+    EXPECT_EQ(PlayerObj->GetMoney(), 1000u);
+    EXPECT_EQ(guild.GetTotalBankMoney(), 50000u);
+
+    // A second change must wait for the first one, and an unfinished commit does not hold the world.
+    EXPECT_FALSE(guild.HandleMemberWithdrawMoney(session, 1000, false));
+    Acore::PendingTransfers::Instance().Update();
+    EXPECT_TRUE(session->TransferPending());
+
+    // Gold that arrives in the meantime is kept.
+    PlayerObj->SetMoney(1500);
+    TransferWorker::Finish(TransactionResult::Committed);
+    EXPECT_FALSE(session->TransferPending());
+    EXPECT_FALSE(guild.BankLocked());
+    EXPECT_EQ(PlayerObj->GetMoney(), 5500u);
+    EXPECT_EQ(guild.GetTotalBankMoney(), 46000u);
+}
+
+TEST_F(GuildBankWithdrawMoneyTest, CommitAfterDisbandOnlySettlesTheGold)
+{
+    auto guild = std::make_unique<TestGuild>(1, 50000);
+    guild->AddRankForTest(GR_GUILDMASTER, "Guild Master", GR_RIGHT_ALL, GUILD_WITHDRAW_MONEY_UNLIMITED);
+    guild->AddMemberForTest(PlayerObj->GetGUID(), GR_GUILDMASTER);
+
+    ASSERT_TRUE(guild->HandleMemberWithdrawMoney(PlayerObj->GetSession(), 4000, false));
+    guild.reset();
+    TransferWorker::Finish(TransactionResult::Committed);
+    EXPECT_EQ(PlayerObj->GetMoney(), 5000u);
+    EXPECT_FALSE(PlayerObj->GetSession()->TransferPending());
+}
+
+TEST_F(GuildBankWithdrawMoneyTest, RepairPaysForWhatTheAllowanceCovers)
+{
+    TestGuild guild(1, 50000);
+    guild.AddRankForTest(GR_GUILDMASTER, "Guild Master", GR_RIGHT_ALL, GUILD_WITHDRAW_MONEY_UNLIMITED);
+    guild.AddRankForTest(GR_OFFICER, "Repair Only", GR_RIGHT_EMPTY | GR_RIGHT_WITHDRAW_REPAIR, 10000);
+    guild.AddMemberForTest(PlayerObj->GetGUID(), GR_OFFICER);
+
+    EXPECT_EQ(guild.HandleMemberRepair(PlayerObj->GetSession(),
+        { { ObjectGuid::Empty, 6000 }, { ObjectGuid::Empty, 7000 }, { ObjectGuid::Empty, 3000 } }), 9000u);
+    TransferWorker::Finish(TransactionResult::Committed);
+    EXPECT_EQ(PlayerObj->GetMoney(), 1000u);
+    EXPECT_EQ(guild.GetTotalBankMoney(), 41000u);
+    EXPECT_EQ(guild.GetMember(PlayerObj->GetGUID())->GetBankWithdrawValue(GUILD_BANK_MAX_TABS), 9000);
+    EXPECT_EQ(guild.GetMoneyLogCountForTest(), 2u);
+}
+
+TEST_F(GuildBankWithdrawMoneyTest, FailedTransferReloadsThePlayerAndUnlocks)
+{
+    WorldSession* session = PlayerObj->GetSession();
+    TransactionResult::Status seen = TransactionResult::Committed;
+    Acore::TransferResource const auction{ Acore::TransferResource::Kind::Auction, 7 };
+    Acore::PendingTransfers::Instance().Submit({ PlayerObj }, nullptr, CharacterDatabase.BeginTransaction(),
+        [&](TransactionResult result)
+    {
+        EXPECT_FALSE(session->TransferPending());
+        seen = result.status;
+        session->RequireTransferReload();
+    }, auction);
+
+    EXPECT_TRUE(Acore::PendingTransfers::Instance().Busy(auction));
+    EXPECT_TRUE(session->DeferSave());
+    TransferWorker::Finish(TransactionResult::Rejected);
+    EXPECT_EQ(seen, TransactionResult::Rejected);
+    EXPECT_FALSE(Acore::PendingTransfers::Instance().Busy(auction));
+    EXPECT_TRUE(session->NeedsTransferReload());
+    EXPECT_EQ(DrainQueuedCharacterOperations(), 0u);
 }
 
 TEST_F(GuildBankWithdrawMoneyTest, GuildMasterCanWithdrawGoldAndRepair)

@@ -20,6 +20,7 @@
 */
 
 #include "WorldSession.h"
+#include "../../../../project/game/PendingTransfers.h"
 #include "AccountMgr.h"
 #include "BanMgr.h"
 #include "BattlegroundMgr.h"
@@ -176,6 +177,10 @@ WorldSession::~WorldSession()
     ///- unload player if not unloaded
     if (_player)
         LogoutPlayer(true);
+
+    // A login that stopped after it was confirmed has no player whose logout would clear the flag.
+    if (_confirmedLogin && !ObjectAccessor::FindConnectedPlayer(_confirmedLogin))
+        MarkCharacterOffline(_confirmedLogin);
 
     /// - If have unclosed socket, close it
     if (m_Socket)
@@ -485,6 +490,9 @@ void WorldSession::LogUnprocessedTail(WorldPacket* packet)
 /// Update the WorldSession (triggered by World update)
 bool WorldSession::Update(uint32 diff, PacketFilter& updater)
 {
+    if (_transferPending && !World::IsStopped())
+        return true;
+
     ///- Before we process anything:
     /// If necessary, kick the player because the client didn't send anything for too long
     /// (or they've been idling in character select)
@@ -512,7 +520,10 @@ bool WorldSession::Update(uint32 diff, PacketFilter& updater)
 
     constexpr uint32 MAX_PROCESSED_PACKETS_IN_SAME_WORLDSESSION_UPDATE = 150;
 
-    while (!_transferReload && m_Socket && _recvQueue.next(packet, updater))
+    if (_waitingPacket && m_Socket && updater.ProcessUnsafe())
+        RetryWaitingPacket();
+
+    while (!_transferReload && !_transferPending && !_waitingPacket && m_Socket && _recvQueue.next(packet, updater))
     {
         _recvQueueCount.fetch_sub(1, std::memory_order_relaxed);
         _recvQueueBytes.fetch_sub(packet->size(), std::memory_order_relaxed);
@@ -690,6 +701,10 @@ bool WorldSession::Update(uint32 diff, PacketFilter& updater)
         _recvQueue.readd(requeuePackets.begin(), requeuePackets.end());
     }
 
+    // The handler above may have queued a transfer. Nothing may save or log out the player before its result.
+    if (_transferPending && !World::IsStopped())
+        return true;
+
     METRIC_VALUE("processed_packets", processedPackets);
     METRIC_VALUE("addon_messages", _addonMessageReceiveCount.load());
     _addonMessageReceiveCount = 0;
@@ -816,6 +831,9 @@ void WorldSession::SendPlayTimeWarning(PlayTimeFlag flag, int32 playTimeRemainin
 /// %Log the player out
 void WorldSession::LogoutPlayer(bool save, bool redirecting)
 {
+    if (_transferPending)
+        Acore::PendingTransfers::Instance().Finish(this);
+
     // finish pending transfers before starting the logout
     while (_player && _player->IsBeingTeleportedFar())
         HandleMoveWorldportAck();
@@ -998,19 +1016,25 @@ void WorldSession::LogoutPlayer(bool save, bool redirecting)
         SendPacket(WorldPackets::Character::LogoutComplete().Write());
         LOG_DEBUG("network", "SESSION: Sent SMSG_LOGOUT_COMPLETE Message");
 
-        //! Mark all characters of the account offline, unless a script running several per account handles it instead
-        if (!redirecting && sScriptMgr->OnPlayerCanMarkAccountOffline(playerGuid, GetAccountId()))
-        {
-            CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_ACCOUNT_ONLINE);
-            stmt->SetData(0, GetAccountId());
-            CharacterDatabase.Execute(stmt);
-        }
+        if (!redirecting)
+            MarkCharacterOffline(playerGuid);
     }
 
     m_playerLogout = false;
     m_playerSave = false;
     m_playerRecentlyLogout = true;
     SetLogoutStartTime(0);
+}
+
+//! Mark all characters of the account offline, unless a script running several per account handles it instead
+void WorldSession::MarkCharacterOffline(ObjectGuid guid)
+{
+    if (!sScriptMgr->OnPlayerCanMarkAccountOffline(guid, GetAccountId()))
+        return;
+
+    CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UPD_ACCOUNT_ONLINE);
+    stmt->SetData(0, GetAccountId());
+    CharacterDatabase.Execute(stmt);
 }
 
 /// Kick a player out of the World
@@ -1800,6 +1824,12 @@ void WorldSession::SetPacketLogging(bool state)
 
 std::unique_ptr<WorldPacket> WorldSession::NextQueuedPacket()
 {
+    if (_transferPending)
+        return nullptr;
+
+    if (_waitingPacket)
+        return std::move(_waitingPacket);
+
     WorldPacket* packet = nullptr;
     if (!_recvQueue.next(packet))
         return nullptr;
@@ -1807,6 +1837,29 @@ std::unique_ptr<WorldPacket> WorldSession::NextQueuedPacket()
     _recvQueueCount.fetch_sub(1, std::memory_order_relaxed);
     _recvQueueBytes.fetch_sub(packet->size(), std::memory_order_relaxed);
     return std::unique_ptr<WorldPacket>(packet);
+}
+
+void WorldSession::RetryPacket(WorldPacket const& packet)
+{
+    _waitingPacket = std::make_unique<WorldPacket>(packet);
+    _waitingPacket->rpos(0);
+}
+
+void WorldSession::RetryWaitingPacket()
+{
+    auto packet = std::move(_waitingPacket);
+    ClientOpcodeHandler const* handler = opcodeTable[static_cast<OpcodeClient>(packet->GetOpcode())];
+    // It was read and validated once. The player may have left the world since.
+    if (handler->Status != STATUS_LOGGEDIN || (_player && _player->IsInWorld()))
+        handler->Call(this, *packet);
+}
+
+void WorldSession::SaveAfterTransfer()
+{
+    bool const save = _saveAfterTransfer && !_transferPending && !_transferReload;
+    _saveAfterTransfer = false;
+    if (save && _player)
+        _player->SaveToDB(false, false);
 }
 
 void WorldSession::LoadPermissions()

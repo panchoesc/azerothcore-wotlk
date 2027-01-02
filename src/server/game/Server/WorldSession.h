@@ -38,6 +38,7 @@
 #include <array>
 #include <atomic>
 #include <cstddef>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -61,6 +62,7 @@ class WorldSocket;
 class AsynchPetSummon;
 struct AreaTableEntry;
 struct AuctionEntry;
+class AuctionHouseObject;
 struct DeclinedName;
 struct ItemTemplate;
 struct MovementInfo;
@@ -746,7 +748,11 @@ public:                                                 // opcodes handlers
     void HandlePlayerLoginOpcode(WorldPacket& recvPacket);
     void HandleCharEnum(PreparedQueryResult result);
     void HandlePlayerLoginFromDB(LoginQueryHolder const& holder);
+    // Mark the character online and report whether that committed. Call before the login queries are queued.
+    void ConfirmOnline(ObjectGuid guid, std::function<void(bool)> done);
     void HandlePlayerLoginToCharInWorld(Player* pCurrChar);
+    void StartLogin(ObjectGuid guid);
+    void ResumeLogin(WorldSession& offline);
     void HandlePlayerLoginToCharOutOfWorld(Player* pCurrChar);
     void HandleCharFactionOrRaceChange(WorldPacket& recvData);
     void HandleCharFactionOrRaceChangeCallback(std::shared_ptr<CharacterFactionChangeInfo> factionChangeInfo, PreparedQueryResult result);
@@ -1260,6 +1266,21 @@ public:                                                 // opcodes handlers
     void SetOfflineTime(uint32 time) { _offlineTime = time; }
     uint32 GetOfflineTime() const { return _offlineTime; }
     bool NeedsTransferReload() const { return _transferReload; }
+
+    // An ownership change of this player is queued and its result is not known yet, see PendingTransfers.
+    bool TransferPending() const { return _transferPending; }
+    void SetTransferPending(bool pending) { _transferPending = pending; }
+    // True if the player must not be saved now. A save that only has to wait runs when the transfer is published.
+    bool DeferSave()
+    {
+        _saveAfterTransfer = _saveAfterTransfer || _transferPending;
+        return _transferPending || _transferReload;
+    }
+    void SaveAfterTransfer();
+
+    // Keep a packet that needs something another transfer has locked, and everything behind it, for later.
+    void RetryPacket(WorldPacket const& packet);
+    bool PacketWaiting() const { return _waitingPacket != nullptr; }
     void RequireTransferReload()
     {
         _transferReload = true;
@@ -1392,7 +1413,19 @@ private:
     uint32 m_currentVendorEntry;
     ObjectGuid m_currentBankerGUID;
     uint32 _offlineTime;
+    void RetryWaitingPacket();
+    void MarkCharacterOffline(ObjectGuid guid);
+    bool AuctionLocked(WorldPacket const& packet, uint32 auctionId);
+    bool GuildBankLocked(WorldPacket const& packet);
+    void CompleteAuctionBid(AuctionHouseObject& auctionHouse, std::shared_ptr<AuctionEntry> const& proposed,
+        bool buyout, int64 goldChange, TransactionResult result, std::function<void()> const& publish);
+
+    ObjectGuid _confirmedLogin; // marked online, but not in the world yet
+
     bool _transferReload = false;
+    bool _transferPending = false;
+    bool _saveAfterTransfer = false;
+    std::unique_ptr<WorldPacket> _waitingPacket;
     bool _kicked;
     // Packets cooldown
     time_t _calendarEventCreationCooldown;

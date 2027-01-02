@@ -15,7 +15,6 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "../../../../project/database/Timing.h"
 #include "AccountMgr.h"
 #include "AreaDefines.h"
 #include "ArenaTeamMgr.h"
@@ -758,111 +757,150 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPacket& recvData)
     }
 
     // pussywizard:
-    if (WorldSession* sess = sWorldSessionMgr->FindOfflineSession(GetAccountId()))
+    if (WorldSession* offline = sWorldSessionMgr->FindOfflineSession(GetAccountId()))
     {
-        Player* p = sess->GetPlayer();
-        if (!p || sess->IsKicked())
+        Player* p = offline->GetPlayer();
+        // pussywizard: players stay ingame no matter what (prevent abuse), but allow to turn it off to stop crashing
+        if (!p || offline->IsKicked() ||
+            (p->GetGUID() == playerGuid && !sWorld->getBoolConfig(CONFIG_ENABLE_LOGIN_AFTER_DC)))
         {
             SendCharLoginFailed(LoginFailureReason::DuplicateCharacter);
             return;
         }
 
         if (p->GetGUID() != playerGuid)
-            sess->KickPlayer("No return, go to normal loading"); // no return, go to normal loading
-        else
         {
-            // pussywizard: players stay ingame no matter what (prevent abuse), but allow to turn it off to stop crashing
-            if (!sWorld->getBoolConfig(CONFIG_ENABLE_LOGIN_AFTER_DC))
-            {
-                SendCharLoginFailed(LoginFailureReason::DuplicateCharacter);
-                return;
-            }
-
-            uint8 limitA = 10, limitB = 10, limitC = 10; // pussywizard: this somehow froze (probably, ahh crash logs ...), and while (far) have never frozen in LogoutPlayer o_O maybe it's the combination of while(far); while(near);
-            while (sess->GetPlayer() && (sess->GetPlayer()->IsBeingTeleportedFar() || (sess->GetPlayer()->IsInWorld() && sess->GetPlayer()->IsBeingTeleportedNear())))
-            {
-                if (limitA == 0 || --limitA == 0)
-                {
-                    LOG_INFO("misc", "HandlePlayerLoginOpcode A");
-                    break;
-                }
-                while (sess->GetPlayer() && sess->GetPlayer()->IsBeingTeleportedFar())
-                {
-                    if (limitB == 0 || --limitB == 0)
-                    {
-                        LOG_INFO("misc", "HandlePlayerLoginOpcode B");
-                        break;
-                    }
-                    sess->HandleMoveWorldportAck();
-                }
-                while (sess->GetPlayer() && sess->GetPlayer()->IsInWorld() && sess->GetPlayer()->IsBeingTeleportedNear())
-                {
-                    if (limitC == 0 || --limitC == 0)
-                    {
-                        LOG_INFO("misc", "HandlePlayerLoginOpcode C");
-                        break;
-                    }
-
-                    Player* plMover = sess->GetPlayer()->m_mover->ToPlayer();
-                    if (!plMover)
-                        break;
-
-                    WorldPacket pkt(MSG_MOVE_TELEPORT_ACK, 20);
-                    pkt << plMover->GetPackGUID();
-                    pkt << uint32(0); // flags
-                    pkt << uint32(0); // time
-                    sess->HandleMoveTeleportAck(pkt);
-                }
-            }
-            if (!p->FindMap() || !p->IsInWorld() || sess->IsKicked())
-            {
-                SendCharLoginFailed(LoginFailureReason::DuplicateCharacter);
-                return;
-            }
-
-            sess->SetPlayer(nullptr);
-            SetPlayer(p);
-            p->SetSession(this);
-            delete p->PlayerTalkClass;
-            p->PlayerTalkClass = new PlayerMenu(p->GetSession());
-            HandlePlayerLoginToCharInWorld(p);
+            // Its logout marks the whole account offline, so it has to come before this character is marked online.
+            offline->KickPlayer("No return, go to normal loading");
+            RetryPacket(recvData);
             return;
         }
     }
 
-    std::shared_ptr<LoginQueryHolder> holder = std::make_shared<LoginQueryHolder>(GetAccountId(), playerGuid);
-    if (!holder->Initialize())
-        return;
+    StartLogin(playerGuid);
+}
 
+void WorldSession::StartLogin(ObjectGuid guid)
+{
+    bool const resume = sWorldSessionMgr->FindOfflineSession(GetAccountId()) != nullptr;
     m_playerLoading = true;
-    AddQueryHolderCallback(CharacterDatabase.DelayQueryHolder(holder)).AfterComplete([this](SQLQueryHolderBase const& holder)
+    ConfirmOnline(guid, [this, guid, resume](bool confirmed)
     {
-        HandlePlayerLoginFromDB(static_cast<LoginQueryHolder const&>(holder));
+        if (!confirmed)
+        {
+            m_playerLoading = false;
+            KickPlayer("Character login persistence failed");
+            return;
+        }
+
+        if (WorldSession* offline = sWorldSessionMgr->FindOfflineSession(GetAccountId()))
+        {
+            ResumeLogin(*offline);
+            return;
+        }
+
+        // The character left the world in the meantime, which marked it offline again.
+        if (resume)
+        {
+            StartLogin(guid);
+            return;
+        }
+
+        // Queued behind the confirmation, so the character cannot miss anything that was sent to it while offline.
+        std::shared_ptr<LoginQueryHolder> holder = std::make_shared<LoginQueryHolder>(GetAccountId(), guid);
+        if (!holder->Initialize())
+        {
+            m_playerLoading = false;
+            return;
+        }
+
+        AddQueryHolderCallback(CharacterDatabase.DelayQueryHolder(holder)).AfterComplete(
+            [this](SQLQueryHolderBase const& holder)
+        {
+            HandlePlayerLoginFromDB(static_cast<LoginQueryHolder const&>(holder));
+        });
     });
 }
 
-namespace
+// Take over a character that stayed in the world when its connection was lost.
+void WorldSession::ResumeLogin(WorldSession& offline)
 {
-    // Called on the world thread. Headless login callers consume GetPlayer()
-    // immediately on return. Keep the player private until both commits finish.
-    bool ConfirmOnline(uint32 account, ObjectGuid guid)
+    Player* p = offline.GetPlayer();
+    uint8 limitA = 10, limitB = 10, limitC = 10; // pussywizard: this somehow froze (probably, ahh crash logs ...), and while (far) have never frozen in LogoutPlayer o_O maybe it's the combination of while(far); while(near);
+    while (offline.GetPlayer() && (offline.GetPlayer()->IsBeingTeleportedFar() || (offline.GetPlayer()->IsInWorld() && offline.GetPlayer()->IsBeingTeleportedNear())))
     {
-        auto login = LoginDatabase.BeginTransaction();
-        login->Append(LoginStatement(LOGIN_UPD_ACCOUNT_ONLINE, realm.Id.Realm, account));
-        login->Append(LoginStatement(LOGIN_GUARD_ONLINE, account, realm.Id.Realm));
-        if (!DatabaseTiming::Wait(LoginDatabase.AsyncCommitTransaction(login).m_future, "_auth"))
-            return false;
+        if (limitA == 0 || --limitA == 0)
+        {
+            LOG_INFO("misc", "HandlePlayerLoginOpcode A");
+            break;
+        }
+        while (offline.GetPlayer() && offline.GetPlayer()->IsBeingTeleportedFar())
+        {
+            if (limitB == 0 || --limitB == 0)
+            {
+                LOG_INFO("misc", "HandlePlayerLoginOpcode B");
+                break;
+            }
+            offline.HandleMoveWorldportAck();
+        }
+        while (offline.GetPlayer() && offline.GetPlayer()->IsInWorld() && offline.GetPlayer()->IsBeingTeleportedNear())
+        {
+            if (limitC == 0 || --limitC == 0)
+            {
+                LOG_INFO("misc", "HandlePlayerLoginOpcode C");
+                break;
+            }
 
-        if (sToCloud9Sidecar->ClusterModeEnabled())
-            return true;
+            Player* plMover = offline.GetPlayer()->m_mover->ToPlayer();
+            if (!plMover)
+                break;
+
+            WorldPacket pkt(MSG_MOVE_TELEPORT_ACK, 20);
+            pkt << plMover->GetPackGUID();
+            pkt << uint32(0); // flags
+            pkt << uint32(0); // time
+            offline.HandleMoveTeleportAck(pkt);
+        }
+    }
+
+    if (!p || !p->FindMap() || !p->IsInWorld() || offline.IsKicked())
+    {
+        m_playerLoading = false;
+        SendCharLoginFailed(LoginFailureReason::DuplicateCharacter);
+        return;
+    }
+
+    offline.SetPlayer(nullptr);
+    SetPlayer(p);
+    p->SetSession(this);
+    delete p->PlayerTalkClass;
+    p->PlayerTalkClass = new PlayerMenu(p->GetSession());
+    HandlePlayerLoginToCharInWorld(p);
+}
+
+void WorldSession::ConfirmOnline(ObjectGuid guid, std::function<void(bool)> done)
+{
+    _confirmedLogin = guid;
+    auto login = LoginDatabase.BeginTransaction();
+    login->Append(LoginStatement(LOGIN_UPD_ACCOUNT_ONLINE, realm.Id.Realm, GetAccountId()));
+    login->Append(LoginStatement(LOGIN_GUARD_ONLINE, GetAccountId(), realm.Id.Realm));
+    AddTransactionCallback(LoginDatabase.AsyncCommitTransaction(login)).AfterComplete(
+        [this, guid, done = std::move(done)](TransactionResult account)
+    {
+        if (!account || sToCloud9Sidecar->ClusterModeEnabled())
+        {
+            done(bool(account));
+            return;
+        }
 
         auto transaction = CharacterDatabase.BeginTransaction();
         auto* online = CharacterDatabase.GetPreparedStatement(CHAR_UPD_CHAR_ONLINE);
         online->SetData(0, guid.GetCounter());
         transaction->Append(online);
-        transaction->Append(CharacterStatement(CHAR_GUARD_ONLINE, guid.GetCounter(), account));
-        return DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(transaction).m_future, "_characters");
-    }
+        transaction->Append(CharacterStatement(CHAR_GUARD_ONLINE, guid.GetCounter(), GetAccountId()));
+        AddTransactionCallback(CharacterDatabase.AsyncCommitTransaction(transaction)).AfterComplete(
+            [done](TransactionResult character) { done(bool(character)); });
+    });
 }
 
 void WorldSession::HandlePlayerLoginFromDB(LoginQueryHolder const& holder)
@@ -884,18 +922,7 @@ void WorldSession::HandlePlayerLoginFromDB(LoginQueryHolder const& holder)
         return;
     }
 
-    if (!ConfirmOnline(GetAccountId(), playerGuid))
-    {
-        // LoadFromDB has attached auras, events and social state. The player
-        // has not entered the map, so no map removal will clean them up.
-        KickPlayer("Character login persistence failed");
-        pCurrChar->CleanupsBeforeDelete();
-        sSocialMgr->RemovePlayerSocial(playerGuid);
-        SetPlayer(nullptr);
-        delete pCurrChar;
-        m_playerLoading = false;
-        return;
-    }
+    _confirmedLogin.Clear();
 
     pCurrChar->GetMotionMaster()->Initialize();
     pCurrChar->SendDungeonDifficulty(false);
@@ -1211,13 +1238,7 @@ void WorldSession::HandlePlayerLoginToCharInWorld(Player* pCurrChar)
 {
     ChatHandler chH = ChatHandler(this);
     m_playerLoading = true;
-
-    if (!ConfirmOnline(GetAccountId(), pCurrChar->GetGUID()))
-    {
-        m_playerLoading = false;
-        KickPlayer("Character reconnect persistence failed");
-        return;
-    }
+    _confirmedLogin.Clear();
 
     // Exit vehicle on reconnect - the client has fully reset so
     // the player can no longer control the vehicle. Without this

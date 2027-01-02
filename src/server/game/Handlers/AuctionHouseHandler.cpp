@@ -15,8 +15,9 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "../../../../project/game/WorldTransfer.h"
 #include "../../../../project/game/GoldChange.h"
+#include "../../../../project/game/PendingTransfers.h"
+#include "../../../../project/game/WorldTransfer.h"
 #include "AuctionHouseMgr.h"
 #include "AuctionHouseSearcher.h"
 #include "CharacterQueries.h"
@@ -455,6 +456,16 @@ void WorldSession::HandleAuctionSellItem(WorldPacket& recvData)
     }
 }
 
+// True if another bid on the auction is still being saved. The packet runs again once that has an outcome.
+bool WorldSession::AuctionLocked(WorldPacket const& packet, uint32 auctionId)
+{
+    if (!Acore::PendingTransfers::Instance().Busy({ Acore::TransferResource::Kind::Auction, auctionId }))
+        return false;
+
+    RetryPacket(packet);
+    return true;
+}
+
 //this function is called when client bids or buys out auction
 void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
 {
@@ -466,6 +477,9 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
 
     if (!auctionId || !price)
         return;                                             //check for cheaters
+
+    if (AuctionLocked(recvData, auctionId))
+        return;
 
     if (sWorld->getBoolConfig(CONFIG_TRIAL_RESTRICTION_AUCTION) && IsTrialAccount())
     {
@@ -547,93 +561,124 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
         return;
     }
 
+    if (!Acore::WorldTransfer::Ready(player))
+        return;
+
     auto next = Acore::GoldAfterChange(*player, -int32(cost), true);
     if (!next)
         return;
 
+    // Save the inventory together with the gold. Otherwise an item that was sold to pay for the bid could come back.
+    auto checkpoint = CharacterDatabase.BeginTransaction();
+    player->SaveInventoryAndGoldToDB(checkpoint);
+
     auto trans = std::make_shared<Acore::WorldTransfer>();
     trans->Append(CharacterStatement(CHAR_GUARD_AUCTION, auction->Id, auction->bidder.GetCounter(), auction->bid));
     bool const buyout = auction->buyout && price >= auction->buyout;
-    AuctionEntry proposed = *auction;
+    // The queued mails and notifications refer to the proposal, so it has to live as long as they do.
+    auto proposed = std::make_shared<AuctionEntry>(*auction);
     if (auction->bidder && auction->bidder != player->GetGUID())
-        sAuctionMgr->SendAuctionOutbiddedMail(&proposed, total, player, trans);
+        sAuctionMgr->SendAuctionOutbiddedMail(proposed.get(), total, player, trans);
 
-    proposed.bidder = player->GetGUID();
-    proposed.bid = total;
+    proposed->bidder = player->GetGUID();
+    proposed->bid = total;
     if (buyout)
     {
-        sAuctionMgr->SendAuctionSalePendingMail(&proposed, trans);
-        sAuctionMgr->SendAuctionSuccessfulMail(&proposed, trans);
-        sAuctionMgr->SendAuctionWonMail(&proposed, trans);
-        proposed.DeleteFromDB(trans);
+        sAuctionMgr->SendAuctionSalePendingMail(proposed.get(), trans);
+        sAuctionMgr->SendAuctionSuccessfulMail(proposed.get(), trans);
+        sAuctionMgr->SendAuctionWonMail(proposed.get(), trans);
+        proposed->DeleteFromDB(trans);
     }
     else
     {
         auto* bid = CharacterDatabase.GetPreparedStatement(CHAR_UPD_AUCTION_BID);
-        bid->SetArguments(proposed.bidder.GetCounter(), proposed.bid, proposed.Id);
+        bid->SetArguments(proposed->bidder.GetCounter(), proposed->bid, proposed->Id);
         trans->Append(bid);
     }
 
     auto* gold = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
     gold->SetArguments(*next, player->GetGUID().GetCounter());
     trans->Append(gold);
-    auto result = DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(trans).m_future, "_characters");
+
+    Acore::PendingTransfers::Instance().Submit({ player }, checkpoint, trans,
+        [this, trans, proposed, auctionHouse, buyout, change = int64(*next) - player->GetMoney()]
+        (TransactionResult result)
+    {
+        CompleteAuctionBid(*auctionHouse, proposed, buyout, change, result, [trans] { trans->Publish(); });
+    }, { Acore::TransferResource::Kind::Auction, auction->Id });
+}
+
+// The auction was locked since the bid was queued, so nobody else has changed or removed it.
+void WorldSession::CompleteAuctionBid(AuctionHouseObject& auctionHouse, std::shared_ptr<AuctionEntry> const& proposed,
+    bool buyout, int64 goldChange, TransactionResult result, std::function<void()> const& publish)
+{
+    AuctionEntry* auction = auctionHouse.GetAuction(proposed->Id);
+    if (!auction)
+    {
+        LOG_ERROR("entities.player.auctionhouse", "Auction #{} disappeared while a bid was saved", proposed->Id);
+        RequireTransferReload();
+        return;
+    }
+
     if (!result)
     {
         auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_AUCTION_OUTCOME,
-            auction->Id, auction->item_guid.GetCounter(), proposed.bidder.GetCounter()));
-        if (!snapshot)
+            auction->Id, auction->item_guid.GetCounter(), proposed->bidder.GetCounter()));
+        bool const known = snapshot != nullptr;
+        bool const removed = known && snapshot->Fetch()[1].IsNull();
+        if (known && !removed)
         {
-            RequireTransferReload();
-            return;
-        }
-
-        auto fields = snapshot->Fetch();
-        bool const removed = fields[1].IsNull();
-        if (!removed)
-        {
+            auto fields = snapshot->Fetch();
             auction->bidder = ObjectGuid::Create<HighGuid::Player>(fields[2].Get<uint32>());
             auction->bid = fields[3].Get<uint32>();
             sAuctionMgr->GetAuctionHouseSearcher()->UpdateBid(auction);
         }
 
-        bool const persisted = result.status == TransactionResult::Unknown && fields[0].Get<uint32>() == *next &&
-            (buyout ? removed && !fields[4].IsNull() && fields[4].Get<uint32>() == proposed.bidder.GetCounter()
-                    : !removed && auction->bidder == proposed.bidder && auction->bid == total);
+        // The inventory was marked as saved, and that save may be what failed.
+        bool persisted = false;
+        if (known && result.status == TransactionResult::Unknown)
+        {
+            auto fields = snapshot->Fetch();
+            persisted = buyout
+                ? removed && !fields[4].IsNull() && fields[4].Get<uint32>() == proposed->bidder.GetCounter()
+                : !removed && auction->bidder == proposed->bidder && auction->bid == proposed->bid;
+        }
+
         if (!persisted)
         {
             if (removed)
             {
                 sAuctionMgr->RemoveAItem(auction->item_guid);
-                auctionHouse->RemoveAuction(auction);
+                auctionHouse.RemoveAuction(auction);
             }
-            SendAuctionCommandResult(&proposed, AUCTION_PLACE_BID, ERR_AUCTION_DATABASE_ERROR);
+            SendAuctionCommandResult(proposed.get(), AUCTION_PLACE_BID, ERR_AUCTION_DATABASE_ERROR);
+            RequireTransferReload();
             return;
         }
     }
 
-    player->SetMoney(*next);
-    auction->bidder = proposed.bidder;
-    auction->bid = total;
-    trans->Publish();
-    player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_AUCTION_BID, total);
+    Acore::PublishGold(*_player, goldChange);
+    auction->bidder = proposed->bidder;
+    auction->bid = proposed->bid;
+    publish();
+    _player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_AUCTION_BID, proposed->bid);
     if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
     {
         LOG_GM(GetAccountId(), "GM {} (Account: {}) placed bid on auction: {} (Item: {} Count: {}) Bid: {}",
-            player->GetName(), GetAccountId(), auction->Id, auction->item_template, auction->itemCount, total);
+            _player->GetName(), GetAccountId(), auction->Id, auction->item_template, auction->itemCount, auction->bid);
     }
     LOG_INFO("entities.player.auctionhouse", "Auction #{} bid {} by {} for item {} (count {}, buyout {})",
-        auction->Id, total, proposed.bidder.GetCounter(), auction->item_template, auction->itemCount, buyout);
+        auction->Id, auction->bid, auction->bidder.GetCounter(), auction->item_template, auction->itemCount, buyout);
     if (buyout)
     {
-        sScriptMgr->OnAuctionSuccessful(auctionHouse, auction);
+        sScriptMgr->OnAuctionSuccessful(&auctionHouse, auction);
         sAuctionMgr->RemoveAItem(auction->item_guid);
-        auctionHouse->RemoveAuction(auction);
+        auctionHouse.RemoveAuction(auction);
     }
     else
         sAuctionMgr->GetAuctionHouseSearcher()->UpdateBid(auction);
 
-    SendAuctionCommandResult(&proposed, AUCTION_PLACE_BID, ERR_AUCTION_OK);
+    SendAuctionCommandResult(proposed.get(), AUCTION_PLACE_BID, ERR_AUCTION_OK);
 }
 
 //this void is called when auction_owner cancels his auction
@@ -643,6 +688,9 @@ void WorldSession::HandleAuctionRemoveItem(WorldPacket& recvData)
     uint32 auctionId;
     recvData >> auctioneer;
     recvData >> auctionId;
+
+    if (AuctionLocked(recvData, auctionId))
+        return;
 
     if (sWorld->getBoolConfig(CONFIG_TRIAL_RESTRICTION_AUCTION) && IsTrialAccount())
     {

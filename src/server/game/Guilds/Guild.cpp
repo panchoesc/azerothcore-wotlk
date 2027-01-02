@@ -15,12 +15,14 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "CharacterQueries.h"
-#include "StringFormat.h"
 #include "Guild.h"
+#include "../../../../project/game/GoldChange.h"
+#include "../../../../project/game/PendingTransfers.h"
+#include "../../../../project/game/WorldTransfer.h"
 #include "Bag.h"
 #include "CalendarMgr.h"
 #include "CharacterCache.h"
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "Config.h"
 #include "DatabaseEnv.h"
@@ -33,14 +35,14 @@
 #include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "Player.h"
-#include "../../../../project/game/GoldChange.h"
-#include "../../../../project/game/WorldTransfer.h"
 #include "RBAC.h"
 #include "ScriptMgr.h"
 #include "SocialMgr.h"
+#include "StringFormat.h"
 #include "World.h"
 #include "WorldSession.h"
 #include <boost/iterator/counting_iterator.hpp>
+#include <numeric>
 
 #define MAX_GUILD_BANK_TAB_TEXT_LEN 500
 #define EMBLEM_PRICE 10 * GOLD
@@ -1742,9 +1744,15 @@ void Guild::HandleMemberDepositMoney(WorldSession* session, uint32 amount)
         return;
     }
 
-    if (!_CommitBankMoney(player, amount, GUILD_BANK_LOG_DEPOSIT_MONEY))
-        return;
+    _CommitBankMoney(player, { amount }, GUILD_BANK_LOG_DEPOSIT_MONEY, [this, amount](Player* player)
+    {
+        _LogDeposit(player, amount);
+    });
+}
 
+void Guild::_LogDeposit(Player* player, uint32 amount) const
+{
+    WorldSession* session = player->GetSession();
     if (session->HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
     {
         LOG_GM(session->GetAccountId(), "GM {} (Account: {}) deposited {} to guild bank (Guild: {} GuildId: {})",
@@ -1787,9 +1795,56 @@ bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool
     // Call script after validation and before money transfer.
     sScriptMgr->OnGuildMemberWitdrawMoney(this, player, amount, repair);
 
-    if (!_CommitBankMoney(player, amount, repair ? GUILD_BANK_LOG_REPAIR_MONEY : GUILD_BANK_LOG_WITHDRAW_MONEY))
-        return false;
+    return _CommitBankMoney(player, { amount }, repair ? GUILD_BANK_LOG_REPAIR_MONEY : GUILD_BANK_LOG_WITHDRAW_MONEY,
+        [this, amount](Player* player) { _LogWithdrawal(player, amount); });
+}
 
+uint32 Guild::HandleMemberRepair(WorldSession* session, std::vector<std::pair<ObjectGuid, uint32>> const& costs)
+{
+    Player* player = session->GetPlayer();
+    Member const* member = GetMember(player->GetGUID());
+    if (!member || (member->GetRankId() != GR_GUILDMASTER &&
+        !(_GetRankRights(member->GetRankId()) & GR_RIGHT_WITHDRAW_REPAIR)))
+        return 0;
+
+    // Pay for as many items as the bank and the daily allowance cover, in one commit.
+    uint64 left = std::min<uint64>(m_bankMoney, uint32(_GetMemberRemainingMoney(*member)));
+    left = std::min<uint64>(left, MAX_MONEY_AMOUNT);
+    uint32 total = 0;
+    std::vector<uint32> amounts;
+    std::vector<ObjectGuid> items;
+    for (auto const& [item, cost] : costs)
+    {
+        uint32 amount = cost;
+        if (amount > left)
+            continue;
+
+        sScriptMgr->OnGuildMemberWitdrawMoney(this, player, amount, true);
+        if (amount > left)
+            continue;
+
+        left -= amount;
+        total += amount;
+        amounts.push_back(amount);
+        items.push_back(item);
+    }
+
+    bool const queued = _CommitBankMoney(player, amounts, GUILD_BANK_LOG_REPAIR_MONEY,
+        [this, amounts, items](Player* player)
+    {
+        for (uint32 amount : amounts)
+            _LogWithdrawal(player, amount);
+
+        for (ObjectGuid guid : items)
+            if (Item* item = player->GetItemByGuid(guid))
+                player->DurabilityRepair(item->GetPos(), false, 0.0f, false);
+    });
+    return queued ? total : 0;
+}
+
+void Guild::_LogWithdrawal(Player* player, uint32 amount) const
+{
+    WorldSession* session = player->GetSession();
     if (session->HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
     {
         LOG_GM(session->GetAccountId(), "GM {} (Account: {}) withdrew {} from guild bank (Guild: {} GuildId: {})",
@@ -1803,8 +1858,6 @@ bool Guild::HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool
                     Acore::StringFormat(
                     "(guild, members: {}, new amount: {}, leader guid low: {}, withdrawer level: {})",
                     GetMemberCount(), GetTotalBankMoney(), GetLeaderGUID().GetCounter(), player->GetLevel()), 4));
-
-    return true;
 }
 
 void Guild::HandleMemberLogout(WorldSession* session)
@@ -2549,14 +2602,29 @@ void Guild::_DeleteBankItems(CharacterDatabaseTransaction trans, bool removeItem
     m_bankTabs.clear();
 }
 
-bool Guild::_CommitBankMoney(Player* player, uint32 amount, GuildBankEventLogTypes eventType)
+Acore::TransferResource Guild::_BankResource() const
+{
+    return { Acore::TransferResource::Kind::Guild, m_id };
+}
+
+bool Guild::BankLocked() const
+{
+    return Acore::PendingTransfers::Instance().Busy(_BankResource());
+}
+
+// Queues one change of the bank balance, with a log entry for each amount. Returns false if it was refused. Gold and
+// allowance change when it has committed, and only then does `done` run.
+bool Guild::_CommitBankMoney(Player* player, std::vector<uint32> const& amounts, GuildBankEventLogTypes eventType,
+    std::function<void(Player*)> done)
 {
     bool const deposit = eventType == GUILD_BANK_LOG_DEPOSIT_MONEY;
     bool const repair = eventType == GUILD_BANK_LOG_REPAIR_MONEY;
+    uint64 const total = std::accumulate(amounts.begin(), amounts.end(), uint64(0));
     auto* member = GetMember(player->GetGUID());
-    if (!member || !amount || amount > MAX_MONEY_AMOUNT)
+    if (!member || !total || total > MAX_MONEY_AMOUNT || BankLocked() || player->GetSession()->TransferPending())
         return false;
 
+    uint32 const amount = uint32(total);
     if (deposit ? !player->HasEnoughMoney(amount) || m_bankMoney > GUILD_BANK_MONEY_LIMIT - amount : m_bankMoney < amount)
         return false;
 
@@ -2565,13 +2633,14 @@ bool Guild::_CommitBankMoney(Player* player, uint32 amount, GuildBankEventLogTyp
     trans->Append(CharacterStatement(CHAR_GUARD_BANK_BALANCE, m_id, m_bankMoney));
     trans->Append(CharacterStatement(deposit ? CHAR_CREDIT_GUILD : CHAR_DEBIT_GUILD, amount, m_id));
 
-    std::optional<uint32> gold;
+    int64 goldChange = 0;
     if (!repair)
     {
-        gold = Acore::GoldAfterChange(*player, deposit ? -int32(amount) : int32(amount), true);
+        auto const gold = Acore::GoldAfterChange(*player, deposit ? -int32(amount) : int32(amount), true);
         if (!gold)
             return false;
 
+        goldChange = int64(*gold) - player->GetMoney();
         auto* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
         stmt->SetArguments(*gold, guid);
         trans->Append(stmt);
@@ -2583,42 +2652,59 @@ bool Guild::_CommitBankMoney(Player* player, uint32 amount, GuildBankEventLogTyp
 
     // Stage eviction of an old log entry as well as the new entry. Failed
     // withdrawals must not consume a daily allowance or an event identifier.
-    auto& history = m_bankEventLog[GUILD_BANK_MAX_TABS];
-    auto staged = history;
-    staged.AddEvent(trans, m_id, staged.GetNextGUID(), eventType, GUILD_BANK_MONEY_LOGS_TAB,
-        player->GetGUID(), amount, uint16(0), uint8(0));
+    auto staged = std::make_shared<LogHolder<BankEventLogEntry>>(m_bankEventLog[GUILD_BANK_MAX_TABS]);
+    for (uint32 entry : amounts)
+        staged->AddEvent(trans, m_id, staged->GetNextGUID(), eventType, GUILD_BANK_MONEY_LOGS_TAB,
+            player->GetGUID(), entry, uint16(0), uint8(0));
 
-    auto result = DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(trans).m_future, "_characters");
-    if (!result)
+    Acore::PendingTransfers::Instance().Submit({ player }, nullptr, trans,
+        [this, alive = std::weak_ptr<bool>(_alive), session = player->GetSession(), guid, amount, amounts, eventType,
+            deposit, goldChange, staged, done = std::move(done), before = m_bankMoney](TransactionResult result)
     {
-        auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_BANK_BALANCES, guid, m_id));
-        if (!snapshot)
+        Player* player = session->GetPlayer();
+        if (alive.expired())
         {
-            player->GetSession()->RequireTransferReload();
-            return false;
+            // The guild was disbanded behind this change, so only the gold is left to settle.
+            if (result)
+                Acore::PublishGold(*player, goldChange);
+            else
+                session->RequireTransferReload();
+            return;
         }
 
-        auto fields = snapshot->Fetch();
-        m_bankMoney = fields[0].Get<uint64>();
-        if (result.status == TransactionResult::Unknown)
+        if (!result)
         {
-            if (gold)
-                player->SetMoney(fields[1].Get<uint32>());
-            member->m_bankWithdraw[GUILD_BANK_MAX_TABS] = fields[2].Get<uint32>();
-        }
-        return false;
-    }
+            auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_BANK_BALANCES, guid, m_id));
+            if (!snapshot)
+            {
+                session->RequireTransferReload();
+                return;
+            }
 
-    m_bankMoney = deposit ? m_bankMoney + amount : m_bankMoney - amount;
-    if (gold)
-        player->SetMoney(*gold);
-    if (!deposit)
-        member->m_bankWithdraw[GUILD_BANK_MAX_TABS] = withdrawn + amount;
-    history.m_log.swap(staged.m_log);
-    history.m_nextGUID = staged.m_nextGUID;
-    sScriptMgr->OnGuildBankEvent(this, uint8(eventType), GUILD_BANK_MAX_TABS, guid, amount, 0, 0);
-    std::string aux = Acore::Impl::ByteArrayToHexStr(reinterpret_cast<uint8*>(&m_bankMoney), 8, true);
-    _BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());
+            // The balance was guarded and has been locked since, so its value says whether the commit happened.
+            uint64 const bank = snapshot->Fetch()[0].Get<uint64>();
+            if (result.status != TransactionResult::Unknown || bank != (deposit ? before + amount : before - amount))
+            {
+                m_bankMoney = bank;
+                return;
+            }
+        }
+
+        m_bankMoney = deposit ? m_bankMoney + amount : m_bankMoney - amount;
+        Acore::PublishGold(*player, goldChange);
+        Member* member = GetMember(player->GetGUID());
+        if (member && !deposit)
+            member->m_bankWithdraw[GUILD_BANK_MAX_TABS] += amount;
+
+        auto& history = m_bankEventLog[GUILD_BANK_MAX_TABS];
+        history.m_log.swap(staged->m_log);
+        history.m_nextGUID = staged->m_nextGUID;
+        for (uint32 entry : amounts)
+            sScriptMgr->OnGuildBankEvent(this, uint8(eventType), GUILD_BANK_MAX_TABS, guid, entry, 0, 0);
+        std::string aux = Acore::Impl::ByteArrayToHexStr(reinterpret_cast<uint8*>(&m_bankMoney), 8, true);
+        _BroadcastEvent(GE_BANK_MONEY_SET, ObjectGuid::Empty, aux.c_str());
+        done(player);
+    }, _BankResource());
     return true;
 }
 
@@ -2848,7 +2934,7 @@ void Guild::_MoveItems(MoveItemData* pSrc, MoveItemData* pDest, uint32 splitedAm
 {
     Player* player = pSrc->GetPlayer();
     Member* member = GetMember(player->GetGUID());
-    if (!_bankItemsAvailable || !member || player->GetSession()->NeedsTransferReload())
+    if (!_bankItemsAvailable || !member || BankLocked() || !Acore::WorldTransfer::Ready(player))
         return;
 
     // 1. Initialize source item
@@ -2867,46 +2953,60 @@ void Guild::_MoveItems(MoveItemData* pSrc, MoveItemData* pDest, uint32 splitedAm
     if (!pSrc->HasWithdrawRights(pDest))
         return; // Player has no rights to withdraw items from source
 
-    if ((!pSrc->IsBank() || !pDest->IsBank()) && !Acore::WorldTransfer::Checkpoint(player))
-        return;
+    // Staging the checkpoint marks the inventory as saved. Commit it even if nothing moves.
+    CharacterDatabaseTransaction checkpoint;
+    if (!pSrc->IsBank() || !pDest->IsBank())
+        checkpoint = Acore::WorldTransfer::Checkpoint({ player });
 
+    if (_TryMoveItems(pSrc, pDest, splitedAmount, checkpoint))
+        return; // The commit sends the changes
+
+    if (checkpoint)
+        CharacterDatabase.CommitTransaction(checkpoint);
+
+    // 7. Send changes
+    for (auto const& [tabId, slots] : _ChangedBankSlots(pSrc, pDest))
+        _SendBankContentUpdate(tabId, slots);
+}
+
+// Returns true if a move was queued.
+bool Guild::_TryMoveItems(MoveItemData* pSrc, MoveItemData* pDest, uint32 splitedAmount,
+    CharacterDatabaseTransaction checkpoint)
+{
     // 5. Check split
     if (splitedAmount)
     {
         // 5.1. Clone source item
         if (!pSrc->CloneItem(splitedAmount))
-            return; // Item could not be cloned
+            return false; // Item could not be cloned
 
         // 5.2. Move splited item to destination
-        _DoItemsMove(pSrc, pDest, true, splitedAmount);
+        return _DoItemsMove(pSrc, pDest, true, checkpoint, splitedAmount);
     }
-    else // 6. No split
-    {
-        // 6.1. Try to merge items in destination (pDest->GetItem() == nullptr)
-        if (!_DoItemsMove(pSrc, pDest, false)) // Item could not be merged
-        {
-            // 6.2. Try to swap items
-            // 6.2.1. Initialize destination item
-            if (!pDest->InitItem())
-                return;
 
-            // 6.2.2. Check rights to store item in source (opposite direction)
-            if (!pSrc->HasStoreRights(pDest))
-                return; // Player has no rights to store item in source (opposite direction)
+    // 6. No split
+    // 6.1. Try to merge items in destination (pDest->GetItem() == nullptr)
+    if (_DoItemsMove(pSrc, pDest, false, checkpoint))
+        return true;
 
-            if (!pDest->HasWithdrawRights(pSrc))
-                return; // Player has no rights to withdraw item from destination (opposite direction)
+    // 6.2. Try to swap items
+    // 6.2.1. Initialize destination item
+    if (!pDest->InitItem())
+        return false;
 
-            // 6.2.3. Swap items (pDest->GetItem() != nullptr)
-            _DoItemsMove(pSrc, pDest, true);
-        }
-    }
-    // 7. Send changes
-    if (_bankItemsAvailable && !player->GetSession()->NeedsTransferReload())
-        _SendBankContentUpdate(pSrc, pDest);
+    // 6.2.2. Check rights to store item in source (opposite direction)
+    if (!pSrc->HasStoreRights(pDest))
+        return false; // Player has no rights to store item in source (opposite direction)
+
+    if (!pDest->HasWithdrawRights(pSrc))
+        return false; // Player has no rights to withdraw item from destination (opposite direction)
+
+    // 6.2.3. Swap items (pDest->GetItem() != nullptr)
+    return _DoItemsMove(pSrc, pDest, true, checkpoint);
 }
 
-bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError, uint32 splitedAmount)
+bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError,
+    CharacterDatabaseTransaction checkpoint, uint32 splitedAmount)
 {
     Item* pDestItem = pDest->GetItem();
     bool swap = (pDestItem != nullptr);
@@ -2926,7 +3026,7 @@ bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError
     if (swap)
         pSrc->LogAction(pDest);
 
-    auto history = m_bankEventLog;
+    auto history = std::make_shared<decltype(m_bankEventLog)>(m_bankEventLog);
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
     // 3. Log bank events
     pDest->LogBankEvent(trans, pSrc, pSrcItem->GetCount());
@@ -2947,22 +3047,37 @@ bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError
     if (swap)
         pSrc->StoreItem(trans, pDestItem);
 
-    if (!DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(trans).m_future, "_characters"))
+    Player* player = pSrc->GetPlayer();
+    Acore::PendingTransfers::Instance().Submit({ player }, checkpoint, trans,
+        [this, alive = std::weak_ptr<bool>(_alive), session = player->GetSession(), history,
+            changes = _ChangedBankSlots(pSrc, pDest)](TransactionResult result)
     {
-        // A failed commit is terminal for this move. Returning false would
-        // retry the same pointers as a swap, even after a merge deleted them.
-        for (std::size_t i = 0; i < history.size(); ++i)
+        if (alive.expired())
         {
-            m_bankEventLog[i].m_log.swap(history[i].m_log);
-            m_bankEventLog[i].m_nextGUID = history[i].m_nextGUID;
+            // Disbanding queued the deletion of the bank behind this move.
+            if (!result)
+                session->RequireTransferReload();
+            return;
         }
-        Player* player = pSrc->GetPlayer();
-        Member* member = GetMember(player->GetGUID());
+
+        if (result)
+        {
+            for (auto const& [tabId, slots] : changes)
+                _SendBankContentUpdate(tabId, slots);
+            return;
+        }
+
+        for (std::size_t i = 0; i < history->size(); ++i)
+        {
+            m_bankEventLog[i].m_log.swap((*history)[i].m_log);
+            m_bankEventLog[i].m_nextGUID = (*history)[i].m_nextGUID;
+        }
+        Member* member = GetMember(session->GetPlayer()->GetGUID());
         _bankItemsAvailable = member && _ReloadBankItems(*member);
         if (!_bankItemsAvailable)
             LOG_ERROR("guild", "Bank item moves disabled for guild {} pending reload", m_id);
-        player->GetSession()->RequireTransferReload();
-    }
+        session->RequireTransferReload();
+    }, _BankResource());
     return true;
 }
 
@@ -2980,36 +3095,24 @@ void Guild::_SendBankMoneyUpdate(WorldSession* session) const
     _SendBankList(session);
 }
 
-void Guild::_SendBankContentUpdate(MoveItemData* pSrc, MoveItemData* pDest) const
+std::vector<std::pair<uint8, SlotIds>> Guild::_ChangedBankSlots(MoveItemData* pSrc, MoveItemData* pDest)
 {
     ASSERT(pSrc->IsBank() || pDest->IsBank());
 
-    uint8 tabId = 0;
-    SlotIds slots;
+    std::vector<std::pair<uint8, SlotIds>> changes;
     if (pSrc->IsBank()) // B ->
+        changes.push_back({ pSrc->GetContainer(), { pSrc->GetSlotId() } });
+
+    if (pDest->IsBank()) // -> B
     {
-        tabId = pSrc->GetContainer();
-        slots.insert(pSrc->GetSlotId());
-        if (pDest->IsBank()) // B -> B
-        {
-            // Same tab - add destination slots to collection
-            if (pDest->GetContainer() == pSrc->GetContainer())
-                pDest->CopySlots(slots);
-            else // Different tabs - send second message
-            {
-                SlotIds destSlots;
-                pDest->CopySlots(destSlots);
-                _SendBankContentUpdate(pDest->GetContainer(), destSlots);
-            }
-        }
-    }
-    else if (pDest->IsBank()) // C -> B
-    {
-        tabId = pDest->GetContainer();
-        pDest->CopySlots(slots);
+        // Different tabs need a message each
+        if (changes.empty() || pDest->GetContainer() != pSrc->GetContainer())
+            changes.insert(changes.begin(), { pDest->GetContainer(), { } });
+
+        pDest->CopySlots(changes.front().second);
     }
 
-    _SendBankContentUpdate(tabId, slots);
+    return changes;
 }
 
 void Guild::_SendBankContentUpdate(uint8 tabId, SlotIds slots) const

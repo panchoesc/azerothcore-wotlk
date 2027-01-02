@@ -44,6 +44,8 @@ target_link_libraries(game-interface
 add_library(game STATIC
   ${PRIVATE_SOURCES})
 
+target_sources(game PRIVATE "${CMAKE_SOURCE_DIR}/project/game/PendingTransfers.cpp")
+
 add_dependencies(game revision.h)
 
 target_include_directories(game

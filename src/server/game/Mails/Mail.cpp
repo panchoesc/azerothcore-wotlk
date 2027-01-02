@@ -15,8 +15,8 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "../../../../project/game/WorldTransfer.h"
 #include "Mail.h"
+#include "../../../../project/game/WorldTransfer.h"
 #include "AuctionHouseMgr.h"
 #include "BattlegroundMgr.h"
 #include "CalendarMgr.h"
@@ -289,17 +289,28 @@ void MailDraft::SendMailTo(CharacterDatabaseTransaction trans, MailReceiver cons
         m->checked = checked;
         m->state = MAIL_STATE_UNCHANGED;
 
-        Acore::WorldTransfer::AfterCommit(trans,
-            [pReceiver, mail = std::move(pending), items = std::move(m_items)]() mutable
+        auto deliver = [mail = std::move(pending), items = std::move(m_items)](Player* player) mutable
         {
             auto* delivered = new Mail(std::move(mail));
-            pReceiver->AddMail(delivered);
+            player->AddMail(delivered);
             for (auto const& [id, item] : items)
-                pReceiver->AddMItem(item);
+                player->AddMItem(item);
 
             // Announce last so an immediate inbox push sees the attachments.
-            pReceiver->AddNewMailDeliverTime(delivered->deliver_time);
-        });
+            player->AddNewMailDeliverTime(delivered->deliver_time);
+        };
+
+        if (Acore::WorldTransfer::IsDeferred(trans))
+            Acore::WorldTransfer::AfterCommit(trans,
+                [guid = pReceiver->GetGUID(), mailId, deliver = std::move(deliver)]() mutable
+            {
+                // A receiver who left, or who came back and loaded the mail already, has it from the database.
+                Player* player = ObjectAccessor::FindConnectedPlayer(guid);
+                if (player && !player->GetMail(mailId))
+                    deliver(player);
+            });
+        else
+            deliver(pReceiver);
         m_items.clear();
     }
     else if (!m_items.empty())

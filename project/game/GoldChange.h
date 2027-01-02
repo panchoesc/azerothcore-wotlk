@@ -1,9 +1,11 @@
-#pragma once
+#ifndef PROJECT_GAME_GOLD_CHANGE_H
+#define PROJECT_GAME_GOLD_CHANGE_H
 
 #include "Player.h"
 #include "ScriptMgr.h"
 #include "World.h"
 #include "WorldSession.h"
+#include <algorithm>
 #include <optional>
 
 namespace Acore
@@ -34,4 +36,11 @@ namespace Acore
 
         return uint32(next);
     }
+
+    // Publish a committed change. It is relative, because the player can gain or lose gold while the commit is queued.
+    inline void PublishGold(Player& player, int64 change)
+    {
+        player.SetMoney(uint32(std::clamp<int64>(int64(player.GetMoney()) + change, 0, MAX_MONEY_AMOUNT)));
+    }
 }
+#endif

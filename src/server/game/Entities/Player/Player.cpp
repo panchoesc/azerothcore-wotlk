@@ -4881,18 +4881,73 @@ void Player::DurabilityPointLossForEquipSlot(EquipmentSlots slot)
 
 uint32 Player::DurabilityRepairAll(bool cost, float discountMod, bool guildBank)
 {
-    uint32 TotalCost = 0;
+    std::vector<uint16> positions;
     // equipped, backpack, bags itself
     for (uint8 i = EQUIPMENT_SLOT_START; i < INVENTORY_SLOT_ITEM_END; i++)
-        TotalCost += DurabilityRepair(((INVENTORY_SLOT_BAG_0 << 8) | i), cost, discountMod, guildBank);
+        positions.push_back((INVENTORY_SLOT_BAG_0 << 8) | i);
 
     // bank, buyback and keys not repaired
 
     // items in inventory bags
     for (uint8 j = INVENTORY_SLOT_BAG_START; j < INVENTORY_SLOT_BAG_END; j++)
         for (uint8 i = 0; i < MAX_BAG_SIZE; i++)
-            TotalCost += DurabilityRepair(((j << 8) | i), cost, discountMod, guildBank);
+            positions.push_back((j << 8) | i);
+
+    if (cost && guildBank)
+        return GuildBankRepair(positions, discountMod);
+
+    uint32 TotalCost = 0;
+    for (uint16 pos : positions)
+        TotalCost += DurabilityRepair(pos, cost, discountMod, false);
     return TotalCost;
+}
+
+uint32 Player::GuildBankRepair(std::vector<uint16> const& positions, float discountMod)
+{
+    Guild* guild = GetGuild();
+    if (!guild)
+        return 0;
+
+    std::vector<std::pair<ObjectGuid, uint32>> costs;
+    for (uint16 pos : positions)
+        if (Item* item = GetItemByPos(pos))
+            if (uint32 const cost = GetRepairCost(item, discountMod).value_or(0))
+                costs.emplace_back(item->GetGUID(), cost);
+
+    return guild->HandleMemberRepair(GetSession(), costs);
+}
+
+// The price of a full repair, 0 if the item is not damaged. Empty if it cannot be repaired.
+Optional<uint32> Player::GetRepairCost(Item const* item, float discountMod) const
+{
+    uint32 const maxDurability = item->GetUInt32Value(ITEM_FIELD_MAXDURABILITY);
+    uint32 const LostDurability = maxDurability - item->GetUInt32Value(ITEM_FIELD_DURABILITY);
+    if (!LostDurability)
+        return 0;
+
+    ItemTemplate const* ditemProto = item->GetTemplate();
+
+    DurabilityCostsEntry const* dcost = sDurabilityCostsStore.LookupEntry(ditemProto->ItemLevel);
+    if (!dcost)
+    {
+        LOG_ERROR("entities.player", "RepairDurability: Wrong item lvl {}", ditemProto->ItemLevel);
+        return std::nullopt;
+    }
+
+    uint32 dQualitymodEntryId = (ditemProto->Quality + 1) * 2;
+    DurabilityQualityEntry const* dQualitymodEntry = sDurabilityQualityStore.LookupEntry(dQualitymodEntryId);
+    if (!dQualitymodEntry)
+    {
+        LOG_ERROR("entities.player", "RepairDurability: Wrong dQualityModEntry {}", dQualitymodEntryId);
+        return std::nullopt;
+    }
+
+    uint32 dmultiplier = dcost->multiplier[ItemSubClassToDurabilityMultiplierId(ditemProto->Class, ditemProto->SubClass)];
+    uint32 costs = uint32(LostDurability * dmultiplier * double(dQualitymodEntry->quality_mod));
+
+    costs = uint32(costs * discountMod * sWorld->getRate(RATE_REPAIRCOST));
+
+    return std::max(costs, 1u);                             //fix for ITEM_QUALITY_ARTIFACT
 }
 
 uint32 Player::DurabilityRepair(uint16 pos, bool cost, float discountMod, bool guildBank)
@@ -4909,61 +4964,18 @@ uint32 Player::DurabilityRepair(uint16 pos, bool cost, float discountMod, bool g
 
     uint32 curDurability = item->GetUInt32Value(ITEM_FIELD_DURABILITY);
 
+    if (cost && guildBank)
+        return GuildBankRepair({ pos }, discountMod);
+
     if (cost)
     {
-        uint32 LostDurability = maxDurability - curDurability;
-        if (LostDurability > 0)
-        {
-            ItemTemplate const* ditemProto = item->GetTemplate();
+        auto const costs = GetRepairCost(item, discountMod);
+        // LOG_DEBUG("entities.player", "You do not have enough money");
+        if (!costs || !HasEnoughMoney(*costs))
+            return TotalCost;
 
-            DurabilityCostsEntry const* dcost = sDurabilityCostsStore.LookupEntry(ditemProto->ItemLevel);
-            if (!dcost)
-            {
-                LOG_ERROR("entities.player", "RepairDurability: Wrong item lvl {}", ditemProto->ItemLevel);
-                return TotalCost;
-            }
-
-            uint32 dQualitymodEntryId = (ditemProto->Quality + 1) * 2;
-            DurabilityQualityEntry const* dQualitymodEntry = sDurabilityQualityStore.LookupEntry(dQualitymodEntryId);
-            if (!dQualitymodEntry)
-            {
-                LOG_ERROR("entities.player", "RepairDurability: Wrong dQualityModEntry {}", dQualitymodEntryId);
-                return TotalCost;
-            }
-
-            uint32 dmultiplier = dcost->multiplier[ItemSubClassToDurabilityMultiplierId(ditemProto->Class, ditemProto->SubClass)];
-            uint32 costs = uint32(LostDurability * dmultiplier * double(dQualitymodEntry->quality_mod));
-
-            costs = uint32(costs * discountMod * sWorld->getRate(RATE_REPAIRCOST));
-
-            if (costs == 0)                                   //fix for ITEM_QUALITY_ARTIFACT
-                costs = 1;
-
-            if (guildBank)
-            {
-                if (GetGuildId() == 0)
-                {
-                    // LOG_DEBUG("entities.player", "You are not member of a guild");
-                    return TotalCost;
-                }
-
-                Guild* guild = sGuildMgr->GetGuildById(GetGuildId());
-                if (!guild)
-                    return TotalCost;
-
-                if (!guild->HandleMemberWithdrawMoney(GetSession(), costs, true))
-                    return TotalCost;
-
-                TotalCost = costs;
-            }
-            else if (!HasEnoughMoney(costs))
-            {
-                // LOG_DEBUG("entities.player", "You do not have enough money");
-                return TotalCost;
-            }
-            else
-                ModifyMoney(-int32(costs));
-        }
+        if (*costs)
+            ModifyMoney(-int32(*costs));
     }
 
     item->SetUInt32Value(ITEM_FIELD_DURABILITY, maxDurability);

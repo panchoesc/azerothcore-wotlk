@@ -18,12 +18,17 @@
 #ifndef AZEROTHCORE_GUILD_H
 #define AZEROTHCORE_GUILD_H
 
+#include "../../../../project/game/PendingTransfers.h"
 #include "Item.h"
 #include "ObjectMgr.h"
 #include "Optional.h"
 #include "Player.h"
+#include <functional>
+#include <memory>
 #include <set>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 class Item;
 
@@ -722,7 +727,12 @@ public:
     void HandleRemoveRank(WorldSession* session, uint8 rankId);
     void HandleRemoveLowestRank(WorldSession* session);
     void HandleMemberDepositMoney(WorldSession* session, uint32 amount);
+    // True if the withdrawal was accepted and its commit queued. The balances change when it has committed.
     bool HandleMemberWithdrawMoney(WorldSession* session, uint32 amount, bool repair = false);
+    // Repairs the items that the bank can pay for once the payment has committed. Returns what they cost.
+    uint32 HandleMemberRepair(WorldSession* session, std::vector<std::pair<ObjectGuid, uint32>> const& costs);
+    // An earlier change of the bank is still being saved. Changes are refused until it has an outcome.
+    bool BankLocked() const;
     void HandleMemberLogout(WorldSession* session);
     void HandleDisband(WorldSession* session);
 
@@ -811,6 +821,8 @@ protected:
     std::unordered_map<uint32, Member> m_members;
     bool _ReloadBankItems(Member& member);
     bool _bankItemsAvailable = true;
+    // Expires with the guild, so that a commit that finishes after a disband leaves it alone.
+    std::shared_ptr<bool> _alive = std::make_shared<bool>(true);
     std::vector<BankTab> m_bankTabs;
 
     // These are actually ordered lists. The first element is the oldest entry.
@@ -852,7 +864,11 @@ private:
     void _UpdateAccountsNumber();
     bool _IsLeader(Player* player) const;
     void _DeleteBankItems(CharacterDatabaseTransaction trans, bool removeItemsFromDB = false);
-    bool _CommitBankMoney(Player* player, uint32 amount, GuildBankEventLogTypes eventType);
+    bool _CommitBankMoney(Player* player, std::vector<uint32> const& amounts, GuildBankEventLogTypes eventType,
+        std::function<void(Player*)> done);
+    void _LogDeposit(Player* player, uint32 amount) const;
+    void _LogWithdrawal(Player* player, uint32 amount) const;
+    Acore::TransferResource _BankResource() const;
     bool _ModifyBankMoney(CharacterDatabaseTransaction trans, uint64 amount, bool add);
     void _SetLeaderGUID(Member& pLeader);
 
@@ -875,11 +891,14 @@ private:
     Item* _GetItem(uint8 tabId, uint8 slotId) const;
     void _RemoveItem(CharacterDatabaseTransaction trans, uint8 tabId, uint8 slotId);
     void _MoveItems(MoveItemData* pSrc, MoveItemData* pDest, uint32 splitedAmount);
-    bool _DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError, uint32 splitedAmount = 0);
+    bool _TryMoveItems(MoveItemData* pSrc, MoveItemData* pDest, uint32 splitedAmount,
+        CharacterDatabaseTransaction checkpoint);
+    bool _DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError,
+        CharacterDatabaseTransaction checkpoint, uint32 splitedAmount = 0);
 
     void _SendBankContent(WorldSession* session, uint8 tabId, bool sendAllSlots) const;
     void _SendBankMoneyUpdate(WorldSession* session) const;
-    void _SendBankContentUpdate(MoveItemData* pSrc, MoveItemData* pDest) const;
+    static std::vector<std::pair<uint8, SlotIds>> _ChangedBankSlots(MoveItemData* pSrc, MoveItemData* pDest);
     void _SendBankContentUpdate(uint8 tabId, SlotIds slots) const;
     void _SendBankList(WorldSession* session = nullptr, uint8 tabId = 0, bool sendFullSlots = false, SlotIds* slots = nullptr) const;
 
