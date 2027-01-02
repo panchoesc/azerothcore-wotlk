@@ -1,0 +1,153 @@
+# Builds and tests every pull request of the panchoesc forks. mod-playerbots calls this file too.
+# pull_request_target makes GitHub use this file from the main branch, so a change cannot weaken its own checks.
+# The jobs run code from the pull request. They have a read-only token and no secrets. See project/gate/README.md.
+name: Build and tests
+on:
+  pull_request_target:
+    branches: [Playerbot]
+    types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches: [Playerbot]
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: tests-${{ github.repository }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash  # unlike the default, this fails when any command of a pipe fails
+
+env:
+  RULES: ${{ github.event_name == 'push' && github.repository == 'panchoesc/azerothcore-wotlk' && github.sha || 'Playerbot' }}
+
+jobs:
+  pair:
+    if: github.repository_owner == 'panchoesc' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      core_base: ${{ steps.pair.outputs.core_base }}
+      core_head: ${{ steps.pair.outputs.core_head }}
+      bots_base: ${{ steps.pair.outputs.bots_base }}
+      bots_head: ${{ steps.pair.outputs.bots_head }}
+      docs_only: ${{ steps.changed.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {repository: panchoesc/azerothcore-wotlk, ref: "${{ env.RULES }}", path: gate, sparse-checkout: project/gate, persist-credentials: false}
+      - id: pair
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.event.repository.name }}
+          BASE: ${{ github.event_name == 'push' && github.sha || github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          base=$(gh api "repos/panchoesc/$REPO/commits/$BASE" --jq .sha)
+          bash gate/project/gate/run.sh pair "$REPO" "$base" "$HEAD" "$BRANCH" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+      - id: changed
+        env:
+          core_base: ${{ steps.pair.outputs.core_base }}
+          core_head: ${{ steps.pair.outputs.core_head }}
+          bots_base: ${{ steps.pair.outputs.bots_base }}
+          bots_head: ${{ steps.pair.outputs.bots_head }}
+        run: |
+          bash gate/project/gate/run.sh merge
+          cd gate/project/gate
+          python3 -B -c "import policy, sys; print('docs_only=' + str(policy.docs_only(sys.stdin.read().splitlines())).lower())" \
+            < "$GITHUB_WORKSPACE/ac/changed" | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: pair
+    if: needs.pair.outputs.docs_only == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env: &commits
+      core_base: ${{ needs.pair.outputs.core_base }}
+      core_head: ${{ needs.pair.outputs.core_head }}
+      bots_base: ${{ needs.pair.outputs.bots_base }}
+      bots_head: ${{ needs.pair.outputs.bots_head }}
+    steps:
+      - &rules
+        uses: actions/checkout@v7
+        with: {repository: panchoesc/azerothcore-wotlk, ref: "${{ env.RULES }}", path: gate, sparse-checkout: project/gate, persist-credentials: false}
+      - &merge
+        run: bash gate/project/gate/run.sh merge
+      - &deps
+        run: bash gate/project/gate/run.sh deps
+      - uses: actions/cache/restore@v4
+        with:
+          path: ac/cache
+          key: ccache-${{ github.sha }}
+          restore-keys: ccache-
+      - name: Build
+        run: bash gate/project/gate/run.sh build
+      - name: Save the compiler cache
+        if: github.event_name == 'push'
+        uses: actions/cache/save@v4
+        with:
+          path: ac/cache
+          key: ccache-${{ github.sha }}
+      - name: Unit tests
+        run: bash gate/project/gate/run.sh unit
+      - run: tar -C ac -cf programs.tar stack/build.json build/src/server/apps/{authserver,worldserver} build/src/server/database/character_{faults,workload}
+      - uses: actions/upload-artifact@v4
+        with: {name: programs, path: programs.tar, retention-days: 2}
+
+  live:
+    needs: [pair, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [live, bots]
+    name: ${{ matrix.test == 'live' && 'Smoke, trades and dropped connections' || 'Bot run' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env: *commits
+    steps:
+      - *rules
+      - *merge
+      - *deps
+      - uses: actions/download-artifact@v4
+        with: {name: programs}
+      - run: |
+          tar -C ac -xf programs.tar
+          bash gate/project/gate/run.sh data
+          bash gate/project/gate/run.sh database
+      - uses: actions/setup-go@v5
+        if: matrix.test == 'live'
+        with: {go-version-file: core/e2e/go.mod, cache: false}
+      - name: Test
+        run: bash gate/project/gate/run.sh ${{ matrix.test }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.test }}
+          retention-days: 7
+          path: |
+            ac/*.json
+            ac/e2e.txt
+            ac/stack/live/*.log
+            ac/stack/live/run.json
+
+  result:
+    # Only a run that took its rules from Playerbot may report under the name that a merge requires.
+    name: ${{ github.event_name == 'push' && 'Build and tests of a branch' || 'Build and tests' }}
+    needs: [pair, build, live]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          PAIR: ${{ needs.pair.result }}
+          DOCS_ONLY: ${{ needs.pair.outputs.docs_only }}
+          BUILD: ${{ needs.build.result }}
+          LIVE: ${{ needs.live.result }}
+        run: |
+          echo "pair $PAIR, only documentation: $DOCS_ONLY, build $BUILD, live tests $LIVE" | tee -a "$GITHUB_STEP_SUMMARY"
+          [[ $PAIR == success ]]
+          [[ $DOCS_ONLY == true || ( $BUILD == success && $LIVE == success ) ]]
