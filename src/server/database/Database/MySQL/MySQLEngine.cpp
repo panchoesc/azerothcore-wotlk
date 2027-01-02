@@ -340,7 +340,8 @@ bool MySQLEngine::Execute(PreparedStatementBase* stmt)
     if (mysql_stmt_execute(msql_STMT))
     {
         uint32 lErrno = mysql_errno(m_Mysql);
-        LOG_ERROR("sql.sql", "SQL(p): {}\n [ERROR]: [{}] {}", m_mStmt->getQueryString(), lErrno, mysql_stmt_error(msql_STMT));
+        LOG_ERROR("sql.sql", "SQL(p): {}\n [ERROR]: [{}] {}", m_mStmt->getQueryString(), lErrno,
+            mysql_stmt_error(msql_STMT));
         if (_HandleMySQLErrno(lErrno, mysql_stmt_error(msql_STMT)))
         {
             LOG_ERROR("sql.sql", "MySQL write outcome unknown. Statement {} will not be replayed.", index);
