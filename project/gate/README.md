@@ -27,8 +27,8 @@ What the checks cannot stop, so a reviewer has to look for it:
 The AI review is limited to a number per month, and every new commit needs a new one, even if only a message changed.
 So ask for it last:
 
-1. Review the whole change yourself against the rules in `AGENTS.md`. Fix what you find, commit, and repeat until a
-   review finds nothing.
+1. Review the whole change yourself against the rules in `AGENTS.md`. Fix what you find, commit, and repeat until
+   nothing is left that must be fixed.
 2. Post the self-review for the final commit. Get `Rules` and `Build and tests` passing on it, in both pull requests
    of a pair.
 3. Ask for the AI review, once for the pair. It does not start while either check is missing or red.
