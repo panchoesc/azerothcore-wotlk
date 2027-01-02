@@ -45,6 +45,9 @@ A server and a bots pull request with the same branch name are tested together, 
 the last push to either, turn the other one into a draft and back, which tests it again with the final partner.
 Merge only when both are green, right after each other, the server first.
 
+To repeat the tests without a new commit, turn the pull request into a draft and back. Editing the description repeats
+only the rules.
+
 | Step | Fails when |
 | --- | --- |
 | Build, unit and project tests | Something does not compile or a test fails |
