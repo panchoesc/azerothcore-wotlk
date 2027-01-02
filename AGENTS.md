@@ -83,8 +83,24 @@ module's `AGENTS.md`, this section wins.
 - **These repositories are public.** Never commit passwords, connection strings, tokens or client data (`maps`,
   `vmaps`, `mmaps`, `dbc`). The local test database login `acore`/`acore` is fine.
 - **Do not copy code from other projects** without checking the license and naming the source in the pull request.
+- **Checks decide the merge.** Read `project/gate/README.md` before you open a pull request.
+  Never weaken a check to pass.
 - **Report honestly.** If a check fails or was skipped, say so with the output. Never disable or skip a test to pass.
 - **Stop and ask** if a task needs a paid service, a secret, or a change to its own pass check.
 
 End every task with a pull request that has: what changed, each pass check with its result, what is untested, and the
 next suggested task. Keep it under 300 words and link to the report file.
+
+## Code Review Rules
+
+For every reviewer of the panchoesc fork, Codex included. CI covers formatting and the description. Report as serious:
+
+- Gold, items, mail, bids or saves that can be lost, doubled or left with two owners after a rejection, a lost
+  connection, a crash or a relog. Retrying a write is safe only when it was certainly not sent.
+- Success shown or logged before the database confirmed it, or an unknown outcome treated as a rejection.
+- A database wait on the world thread or a map thread, or data shared between threads without protection.
+- A removed, skipped or weakened test or check, or a claim in the description that the change does not support.
+- SQL whose `WHERE` can catch other rows, values put into SQL as text, and secrets or player data.
+- A second purpose in the same pull request.
+
+Give the failing sequence and the line. Anything else is advice.
