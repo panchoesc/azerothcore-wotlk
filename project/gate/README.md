@@ -68,6 +68,11 @@ every comment thread must be resolved before the merge. Fix it, or reply with wh
 
 ## GitHub settings
 
+GitHub blocks `pull_request_target` in public repositories unless the owner allows it. Without that, both checks end
+in `startup_failure` with no jobs, which is not a pass. In each fork an owner adds a policy under Settings, Actions,
+Policies. It targets `project-gate.yml` and `project-rules.yml`, and its "Restrict events" allows
+`pull_request_target` and `push`.
+
 `ruleset.json` makes GitHub enforce the checks: no direct push, no force push, no merge without all three checks
 or with an unresolved comment thread, and nobody is exempt. An owner imports it in each
 fork under Settings, Rules, Rulesets, New ruleset, Import a ruleset.
