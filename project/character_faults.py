@@ -393,7 +393,7 @@ def interruptions(server):
                 server.stop()
                 worker.resume()
                 if mode == "short":
-                    worker.read("TRACE sql-error")
+                    worker.read("MySQL connection was lost before sending")
                     server.start()
                     result = worker.result()
                 else:
