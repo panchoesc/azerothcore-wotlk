@@ -520,7 +520,7 @@ bool WorldSession::Update(uint32 diff, PacketFilter& updater)
 
     constexpr uint32 MAX_PROCESSED_PACKETS_IN_SAME_WORLDSESSION_UPDATE = 150;
 
-    if (_waitingPacket && m_Socket && updater.ProcessUnsafe())
+    if (_waitingPacket && !_transferReload && m_Socket && updater.ProcessUnsafe())
         RetryWaitingPacket();
 
     while (!_transferReload && !_transferPending && !_waitingPacket && m_Socket && _recvQueue.next(packet, updater))
@@ -1824,7 +1824,7 @@ void WorldSession::SetPacketLogging(bool state)
 
 std::unique_ptr<WorldPacket> WorldSession::NextQueuedPacket()
 {
-    if (_transferPending)
+    if (TransferBlocked())
         return nullptr;
 
     if (_waitingPacket)
@@ -1852,6 +1852,13 @@ void WorldSession::RetryWaitingPacket()
     // It was read and validated once. The player may have left the world since.
     if (handler->Status != STATUS_LOGGEDIN || (_player && _player->IsInWorld()))
         handler->Call(this, *packet);
+}
+
+void WorldSession::RequireTransferReload()
+{
+    _transferReload = true;
+    _waitingPacket.reset();
+    KickPlayer("Reload required after unconfirmed inventory transfer");
 }
 
 void WorldSession::SaveAfterTransfer()

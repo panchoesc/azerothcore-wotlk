@@ -673,7 +673,7 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
     Player* player = _player;
 
     Mail* m = player->GetMail(mailId);
-    if (TransferPending() || !m || m->state == MAIL_STATE_DELETED ||
+    if (TransferBlocked() || !m || m->state == MAIL_STATE_DELETED ||
         m->deliver_time > GameTime::GetGameTime().count())
     {
         player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_INTERNAL_ERROR);

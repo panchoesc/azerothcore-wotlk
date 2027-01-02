@@ -2621,7 +2621,7 @@ bool Guild::_CommitBankMoney(Player* player, std::vector<uint32> const& amounts,
     bool const repair = eventType == GUILD_BANK_LOG_REPAIR_MONEY;
     uint64 const total = std::accumulate(amounts.begin(), amounts.end(), uint64(0));
     auto* member = GetMember(player->GetGUID());
-    if (!member || !total || total > MAX_MONEY_AMOUNT || BankLocked() || player->GetSession()->TransferPending())
+    if (!member || !total || total > MAX_MONEY_AMOUNT || BankLocked() || player->GetSession()->TransferBlocked())
         return false;
 
     uint32 const amount = uint32(total);
@@ -3077,6 +3077,12 @@ bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError
         _bankItemsAvailable = _ReloadBankItems(session->GetPlayer()->GetGUID());
         if (!_bankItemsAvailable)
             LOG_ERROR("guild", "Bank item moves disabled for guild {} pending reload", m_id);
+        else
+        {
+            // A member may have opened the tab while the move was in memory.
+            for (auto const& [tabId, slots] : changes)
+                _SendBankContentUpdate(tabId, slots);
+        }
         session->RequireTransferReload();
     }, _BankResource());
     return true;

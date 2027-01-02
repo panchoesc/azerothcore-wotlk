@@ -288,6 +288,34 @@ TEST_F(GuildBankWithdrawMoneyTest, FailedTransferReloadsThePlayerAndUnlocks)
     EXPECT_EQ(DrainQueuedCharacterOperations(), 0u);
 }
 
+// A trade gives the player gold while a deposit waits for the bank. If the trade is refused, the deposit must not
+// spend the gold that the partner keeps.
+TEST_F(GuildBankWithdrawMoneyTest, RefusedTransferDropsTheWaitingDeposit)
+{
+    TestGuild guild(1, 50000);
+    guild.AddRankForTest(GR_GUILDMASTER, "Guild Master", GR_RIGHT_ALL, GUILD_WITHDRAW_MONEY_UNLIMITED);
+    guild.AddMemberForTest(PlayerObj->GetGUID(), GR_GUILDMASTER);
+
+    WorldSession* session = PlayerObj->GetSession();
+    session->RetryPacket(WorldPacket(CMSG_GUILD_BANK_DEPOSIT_MONEY));
+    ASSERT_TRUE(session->PacketWaiting());
+
+    PlayerObj->SetMoney(6000);
+    Acore::PendingTransfers::Instance().Submit({ PlayerObj }, nullptr, CharacterDatabase.BeginTransaction(),
+        [session](TransactionResult) { session->RequireTransferReload(); });
+    TransferWorker::Finish(TransactionResult::Rejected);
+
+    EXPECT_FALSE(session->PacketWaiting());
+    EXPECT_EQ(session->NextQueuedPacket(), nullptr);
+
+    guild.HandleMemberDepositMoney(session, 6000);
+    EXPECT_FALSE(guild.HandleMemberWithdrawMoney(session, 1000, false));
+    EXPECT_FALSE(session->TransferPending());
+    EXPECT_FALSE(guild.BankLocked());
+    EXPECT_EQ(guild.GetTotalBankMoney(), 50000u);
+    EXPECT_EQ(DrainQueuedCharacterOperations(), 0u);
+}
+
 TEST_F(GuildBankWithdrawMoneyTest, GuildMasterCanWithdrawGoldAndRepair)
 {
     TestGuild guild(1, 50000);

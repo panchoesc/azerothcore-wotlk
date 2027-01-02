@@ -1274,18 +1274,17 @@ public:                                                 // opcodes handlers
     bool DeferSave()
     {
         _saveAfterTransfer = _saveAfterTransfer || _transferPending;
-        return _transferPending || _transferReload;
+        return TransferBlocked();
     }
+    // True if the gold and items in memory are not known to match the database, so nothing may be based on them.
+    bool TransferBlocked() const { return _transferPending || _transferReload; }
     void SaveAfterTransfer();
 
     // Keep a packet that needs something another transfer has locked, and everything behind it, for later.
     void RetryPacket(WorldPacket const& packet);
     bool PacketWaiting() const { return _waitingPacket != nullptr; }
-    void RequireTransferReload()
-    {
-        _transferReload = true;
-        KickPlayer("Reload required after unconfirmed inventory transfer");
-    }
+    // Log the player out without saving. A packet that waits is dropped, as it was sent for the state that is given up.
+    void RequireTransferReload();
 
     bool IsKicked() const { return _kicked; }
     void SetKicked(bool val) { _kicked = val; }

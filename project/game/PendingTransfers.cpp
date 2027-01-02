@@ -11,8 +11,7 @@ namespace Acore
     bool WorldTransfer::Ready(Player const* player)
     {
         auto const* session = player->GetSession();
-        return player->IsInWorld() && !player->IsBeingTeleported() && !session->NeedsTransferReload() &&
-            !session->TransferPending();
+        return player->IsInWorld() && !player->IsBeingTeleported() && !session->TransferBlocked();
     }
 
     CharacterDatabaseTransaction WorldTransfer::Checkpoint(std::initializer_list<Player*> players)

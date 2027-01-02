@@ -47,7 +47,9 @@ A probe asks the world for the time every 50 ms. Its longest silence is the long
 | Guild bank item move | 10.0 s | 56 ms | 13 ms |
 | Trade, then a player disconnects | 11.0 s | 59 ms | 8 ms |
 
-In every case nothing was shown before the commit, and the database held the right result afterwards.
+In every case the result was reported only after the commit, and the database held the right result afterwards.
+In a trade, the item and gold fields of the two players change in memory first, as before, so their clients can show
+them while the commit waits. Both players are locked until then, and a refused trade logs them out to reload.
 
 ## Other checks
 
@@ -94,9 +96,10 @@ characters are saved at the same time, every save waits for all the ones ahead o
 came about 45 s after the start, when all bots were saved together: 110 to 320 operations were waiting, a commit took
 10 to 15 ms, and the last one waited 1 to 2.5 s.
 
-Ticket 18 measured 18.9 s on another machine with a queue of 201, which works out at about 90 ms
-per commit there. So the delay is the length of the burst times the cost of one commit. It is not caused by a slow query, and ticket 18 found
-it on the version before it too. The runs save every minute, where the default is 15, which makes bursts more frequent.
+Ticket 18 measured 18.9 s on another machine with a queue of 201, which works out at about 90 ms per commit there. So
+the delay is the length of the burst times the cost of one commit. It is not caused by a slow query, and ticket 18
+found it on the version before it too. The runs save every minute, where the default is 15, which makes bursts more
+frequent.
 
 Players no longer notice this as a freeze, but their trade still waits for the queue. Spreading the saves of a burst, or
 more than one worker with a fixed worker per character, would shorten it. Neither is part of this change.
@@ -108,6 +111,10 @@ Claude Opus 5.6, against `.agents/docs/code-review.md` and `self-review-rules.md
 - A completion runs later, so it looks up its auction, guild, mail and items again.
 - The automatic reviewer found that a guild bank was not reloaded if its move failed after the player had been removed
   from the guild. Fixed. It has no test of its own.
+- It also found that after a refused trade, a guild deposit that was waiting for the bank could still spend the gold of
+  that trade, which the partner kept too. The waiting packet is now dropped, and no transfer starts from a balance that
+  has to be reloaded. A unit test covers it.
+- Members who opened a guild bank tab during a move that failed are sent its restored slots. This has no test.
 - A disbanded guild, a player who disconnects and a shutdown in the middle of a transfer are handled. The first has a
   unit test, the second is in the table above.
 - Auction expiry skips an auction that is locked by a bid, and takes it in a later round.
