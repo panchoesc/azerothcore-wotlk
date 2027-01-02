@@ -233,7 +233,8 @@ def generate(pool):
     try:
         owners = load(pool, lambda sql: mysql(sql, database.name))
         database.describe()
-        names = {owner: [p for o, _, p in files(pool) if o == owner] for owner in [None, *set(owners.values()) - {None}]}
+        names = {owner: [p for o, _, p in files(pool) if o == owner]
+                 for owner in [None, *set(owners.values()) - {None}]}
         result = {}
         for owner, paths in names.items():
             folder = owner / "data/postgres" / pool if owner else ROOT / "project/sql/postgres" / pool
@@ -256,7 +257,8 @@ def generate(pool):
             result[folder / "schema.sql"] = schema + "\n" + "\n".join(map(database.create, tables))
             seed = "-- Starting data and the MySQL updates it contains. Written by snapshot.py.\n" + header
             for table in tables:
-                seed += "\n" + text if (text := database.seed(table, "state<>'MODULE'" if table == "updates" else "TRUE")) else ""
+                if text := database.seed(table, "state<>'MODULE'" if table == "updates" else "TRUE"):
+                    seed += "\n" + text
             if owner:
                 listed = ",".join(quote(p.name) for p in paths)
                 seed += "\n" + database.seed("updates", f"name IN ({listed})")
