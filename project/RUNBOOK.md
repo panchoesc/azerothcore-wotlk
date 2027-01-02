@@ -73,6 +73,16 @@ configured test data is disposable. Start with `project/stack.sh start 0`, verif
 the realm address and run `make -C e2e e2e-smoke`. Record passed, failed, skipped
 and disabled tests separately. Stop the managed test realm even after a failure.
 
+## Faults and held queues
+
+`project/stack.sh faults characters --output "$out/faults.json"` starts its own MySQL
+instance and breaks it in different ways. It needs Linux and the `character_faults` target.
+
+`project/waits/test.sh` needs a running disposable realm without bots and the `E2E_*`
+settings of the smoke suite. It holds the characters queue for 10 s while test players log
+in, trade, take mail, bid and use the guild bank. Each action must finish correctly, and no
+world update may stand still. Set `WOW_WAITS_HOLD` for a shorter hold.
+
 ## Character replay
 
 Use an idle local MySQL instance, with the project realm stopped and no overlapping

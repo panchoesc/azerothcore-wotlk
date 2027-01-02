@@ -1,7 +1,8 @@
 # Measuring performance and detecting asset loss
 
 Use the [original MySQL reference](reports/016/report.md) and the
-[prepared extraction](reports/017/report.md) as separate checkpoints. Preserve both.
+[prepared extraction](reports/017/report.md) as separate checkpoints, followed by the
+[inline extraction](reports/018/report.md). Preserve all three.
 The [runbook](RUNBOOK.md) lists commands. A diagnostic run cannot replace a missing
 measurement in a release comparison.
 
@@ -58,6 +59,9 @@ not identify the cause or establish a speedup.
   end-to-end completion and group drain. A transaction can be one driver call containing
   many statements. Count calls and rows per action, completed operations per second,
   lock waits, deadlocks, CPU and peak RSS with their scope.
+- Time a wait for a queued commit as a wait of the thread that blocks. `DB_WAIT` records
+  these. Before it existed, a world update could stand still behind the characters queue
+  while the recorded database wait was zero.
 - For updates over 500 ms list duration, per-pool wait, slowest named statements and
   nearby bot population, login, save and map activity. Charge synchronous work to the
   world thread only while it blocks. Concurrent worker time can overlap.

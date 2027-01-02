@@ -2,7 +2,8 @@
 
 Use MySQL as the reference. Select the engine independently for each pool. The measured
 configuration supports local PostgreSQL for auth. Characters, world and playerbots still
-use MySQL at this checkpoint. A passing auth test tells us nothing about character saves.
+use MySQL. A passing auth test tells us nothing about character saves. Translating the
+character queries to PostgreSQL has not started.
 
 ## Where to make a change
 
@@ -44,17 +45,21 @@ the server. Plan those changes together.
    engine once the MySQL checkpoint is reproducible. Keep the reports separate.
 
 The [prepared extraction](reports/017/report.md) verified 490 registrations and the
-generated catalogue. Its longest literal was 1,077 bytes. The character PostgreSQL
-file is a placeholder. Inline character SQL and cross-pool cleanup still need work.
+generated catalogue. Its longest literal was 1,077 bytes. The
+[inline extraction](reports/018/report.md) then moved the character SQL that was built in
+place, in the core and in the bots module, and replaced the bot cleanup that read two
+databases in one query. The module registers its own statements from its `data/queries/`
+directory. `PlayerDump` and `CharacterDatabaseCleaner` still build SQL in place, because
+their table names are dynamic. The character PostgreSQL file is a placeholder.
 
 ## Transactions and disconnections
 
-The local PostgreSQL auth implementation distinguishes these cases. Verify the behavior
-again on every new driver and pool before relying on it.
+Both drivers distinguish these cases. Verify the behavior again on every new driver and
+pool before relying on it.
 
 | Observation | Safe action |
 | --- | --- |
-| The connection failed before a write was sent | Reconnect, restore prepared statements, execute the pending write once. |
+| The connection failed before a write was sent | Reconnect, restore prepared statements, execute the pending write once. This includes a connection that died while idle and one that a failed keepalive ping closed. |
 | A transaction lost its connection before COMMIT was sent | Retry the whole transaction from BEGIN, up to three total attempts. |
 | A standalone write or COMMIT may have executed and the response was lost | Log the unknown outcome, reconnect and reconcile persisted state. Never replay blindly. |
 | Reconnection fails persistently | Log each attempt. After five attempts three seconds apart, follow the ten-second fatal delay and terminate. |
@@ -65,6 +70,28 @@ hide retries. Keep secrets and bound values out of diagnostic logs. Distinguish 
 rejections, deadlocks, transport failures and lost acknowledgements. PostgreSQL aborts
 a transaction after a statement error. MySQL may leave earlier changes pending.
 Always verify rollback from a different session.
+
+The client library reports the same error for a connection that died while idle and for a
+reply that was lost. Look at the socket before sending to tell them apart. MySQL once
+skipped this and [dropped the first write](reports/018/follow-up/idle-writes.md) after an
+idle disconnect.
+
+## Changes of ownership
+
+Trades, mail, auction bids, guild bank moves and the online flag at login must not show
+a result before it is saved. They must not wait for it either: every character commit goes
+through one queue, and a wait on the world thread stops the whole world behind it.
+
+- Stage the SQL and its guards in a `WorldTransfer`, then hand it to
+  `PendingTransfers::Submit` with the players, a completion and, for a guild or an auction,
+  the shared resource. `PendingTransfers::Update` runs the completion on the world thread.
+- Until then the players' sessions handle no packets, save nothing and do not log out.
+  A second change to the same guild or auction waits for the first.
+- The completion looks up players, items, guilds and auctions again. They can be gone.
+- Save dirty state in a checkpoint ahead of the change. If either commit fails, call
+  `RequireTransferReload`, because the items in memory are already marked as saved.
+- Never call `m_future.get()` in game code. `project/tests/test_world_waits.py` checks this.
+- Start these changes on the world thread, not on a map thread.
 
 ## Traps in the next extraction
 
