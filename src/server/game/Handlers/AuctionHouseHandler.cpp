@@ -577,7 +577,7 @@ void WorldSession::HandleAuctionPlaceBid(WorldPacket& recvData)
     auto* gold = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
     gold->SetArguments(*next, player->GetGUID().GetCounter());
     trans->Append(gold);
-    auto result = CharacterDatabase.AsyncCommitTransaction(trans).m_future.get();
+    auto result = DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(trans).m_future, "_characters");
     if (!result)
     {
         auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_AUCTION_OUTCOME,

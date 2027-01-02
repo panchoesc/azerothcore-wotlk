@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 POOLS = ("auth", "characters", "world", "playerbots")
 CALL = re.compile(r"DB_CALL (\d+) (\w+) (sync|async) (-?\d+) (\d+) (\d+) (\d+)")
 QUEUE = re.compile(r"DB_QUEUE (\d+) (\w+) (\d+) (\d+)")
+WAIT = re.compile(r"DB_WAIT (\d+) (\w+) (\d+) (\d+)")
 UPDATE = re.compile(r"WORLD_UPDATE (\d+) (\d+)")
 
 
@@ -103,6 +104,13 @@ def measurements(directory, start, end):
                 if start <= int(stamp) / 1e6 <= end:
                     pools[pool]["queue_us"].append(int(delay))
                     pools[pool]["depth"].append(int(depth))
+            elif match := WAIT.search(row):
+                stamp, pool, delay, tick = map(lambda v: int(v) if v.isdigit() else v, match.groups())
+                if start <= (tick or stamp) / 1e6 <= end:
+                    pools[pool]["blocked_us"].append(delay)
+                    if tick and server == "worldserver":
+                        waits[tick].append((delay, pool, "queued_commit"))
+                        pools[pool]["wait_us"].append(delay)
             elif match := CALL.search(row):
                 stamp, pool, kind, index, elapsed, acquisition, tick = match.groups()
                 if not start <= (int(tick) or int(stamp)) / 1e6 <= end:
@@ -140,7 +148,7 @@ def measurements(directory, start, end):
     if not calls:
         for update in slow:
             update.update(wait_us=None, db_percent=None, slowest=None)
-    metrics = ("driver_us", "transaction_us", "queue_us", "depth", "acquire_us", "wait_us")
+    metrics = ("driver_us", "transaction_us", "queue_us", "depth", "acquire_us", "wait_us", "blocked_us")
     return dict(start=start, end=end, world_us=distribution(updates.values()),
                 over_ms={str(t): sum(v > t * 1000 for v in updates.values()) for t in (50, 100, 500)},
                 slow=slow, pools={p: {k: distribution(values[k]) for k in metrics} for p, values in pools.items()},

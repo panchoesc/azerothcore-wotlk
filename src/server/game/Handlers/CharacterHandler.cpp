@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "../../../../project/database/Timing.h"
 #include "AccountMgr.h"
 #include "AreaDefines.h"
 #include "ArenaTeamMgr.h"
@@ -849,7 +850,7 @@ namespace
         auto login = LoginDatabase.BeginTransaction();
         login->Append(LoginStatement(LOGIN_UPD_ACCOUNT_ONLINE, realm.Id.Realm, account));
         login->Append(LoginStatement(LOGIN_GUARD_ONLINE, account, realm.Id.Realm));
-        if (!LoginDatabase.AsyncCommitTransaction(login).m_future.get())
+        if (!DatabaseTiming::Wait(LoginDatabase.AsyncCommitTransaction(login).m_future, "_auth"))
             return false;
 
         if (sToCloud9Sidecar->ClusterModeEnabled())
@@ -860,7 +861,7 @@ namespace
         online->SetData(0, guid.GetCounter());
         transaction->Append(online);
         transaction->Append(CharacterStatement(CHAR_GUARD_ONLINE, guid.GetCounter(), account));
-        return CharacterDatabase.AsyncCommitTransaction(transaction).m_future.get();
+        return DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(transaction).m_future, "_characters");
     }
 }
 

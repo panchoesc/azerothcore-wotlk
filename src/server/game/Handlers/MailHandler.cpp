@@ -637,7 +637,7 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
 
         player->SaveInventoryAndGoldToDB(trans);
         player->_SaveMail(trans);
-        if (!CharacterDatabase.AsyncCommitTransaction(trans).m_future.get())
+        if (!DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(trans).m_future, "_characters"))
         {
             player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_INTERNAL_ERROR);
             RequireTransferReload();
@@ -688,7 +688,7 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
     auto* gold = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
     gold->SetArguments(*next, guid);
     trans->Append(gold);
-    auto result = CharacterDatabase.AsyncCommitTransaction(trans).m_future.get();
+    auto result = DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(trans).m_future, "_characters");
     if (!result)
     {
         auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAIL_BALANCES, mailId, guid));

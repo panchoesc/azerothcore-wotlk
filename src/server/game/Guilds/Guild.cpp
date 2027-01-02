@@ -2588,7 +2588,7 @@ bool Guild::_CommitBankMoney(Player* player, uint32 amount, GuildBankEventLogTyp
     staged.AddEvent(trans, m_id, staged.GetNextGUID(), eventType, GUILD_BANK_MONEY_LOGS_TAB,
         player->GetGUID(), amount, uint16(0), uint8(0));
 
-    auto result = CharacterDatabase.AsyncCommitTransaction(trans).m_future.get();
+    auto result = DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(trans).m_future, "_characters");
     if (!result)
     {
         auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_BANK_BALANCES, guid, m_id));
@@ -2947,7 +2947,7 @@ bool Guild::_DoItemsMove(MoveItemData* pSrc, MoveItemData* pDest, bool sendError
     if (swap)
         pSrc->StoreItem(trans, pDestItem);
 
-    if (!CharacterDatabase.AsyncCommitTransaction(trans).m_future.get())
+    if (!DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(trans).m_future, "_characters"))
     {
         // A failed commit is terminal for this move. Returning false would
         // retry the same pointers as a swap, even after a merge deleted them.

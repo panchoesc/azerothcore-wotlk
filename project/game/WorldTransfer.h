@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../database/Timing.h"
 #include "DatabaseEnv.h"
 #include "Player.h"
 #include "WorldSession.h"
@@ -31,7 +32,7 @@ namespace Acore
             if (second)
                 second->SaveToDB(transaction, false, false);
 
-            return CharacterDatabase.AsyncCommitTransaction(transaction).m_future.get();
+            return DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(transaction).m_future, "_characters");
         }
 
         static void AfterCommit(CharacterDatabaseTransaction const& transaction, std::function<void()> action)

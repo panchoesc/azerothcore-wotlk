@@ -738,7 +738,7 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
         {
             _player->SaveInventoryAndGoldToDB(settlement);
             trader->SaveInventoryAndGoldToDB(settlement);
-            if (!CharacterDatabase.AsyncCommitTransaction(settlement).m_future.get())
+            if (!DatabaseTiming::Wait(CharacterDatabase.AsyncCommitTransaction(settlement).m_future, "_characters"))
             {
                 info.Status = TRADE_STATUS_TRADE_CANCELED;
                 trader->GetSession()->SendTradeStatus(info);
