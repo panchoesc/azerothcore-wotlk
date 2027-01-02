@@ -81,7 +81,21 @@ def initialize(suite, stack):
             action = f"ALTER COLUMN id RESTART WITH {next_id}" if pg else f"AUTO_INCREMENT={next_id}"
             sql.append(f"ALTER TABLE {table} {action}")
         execute(pg, ";\n".join(sql) + ";")
+        freeze(pg, suite)
     return tables
+
+
+def freeze(pg, suite):
+    """Give both engines the same value where a starting row took the time of its insert."""
+    owner = f"'{suite.schema}'" if pg else "DATABASE()"
+    columns = execute(pg, "SELECT table_name, column_name FROM information_schema.columns "
+                          f"WHERE table_schema={owner} AND data_type LIKE 'timestamp%' "
+                          "AND (column_default LIKE '%statement_timestamp%' "
+                          "OR column_default LIKE 'CURRENT_TIMESTAMP%');")
+    sql, mark = [preamble(pg, suite)], '"' if pg else "`"
+    for table, column in (row.split("\t") for row in columns):
+        sql.append(f"UPDATE {mark}{table}{mark} SET {column}='2020-01-01' WHERE {column} > '2026-01-01'")
+    execute(pg, ";\n".join(sql) + ";")
 
 
 def preamble(pg, suite):

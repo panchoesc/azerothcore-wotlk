@@ -42,5 +42,7 @@ cases = {
     "CHAR_SEL_CHECK_NAME": [("Élène",), ("élène",), ("Nobody",)],
     "CHAR_SEL_SUM_CHARS": [(1,), (4294967295,)],
     # No conflict, the same item elsewhere, another item in an occupied slot, and both at once.
-    "CHAR_REP_INVENTORY_ITEM": [(1, 0, 25, 13), (1, 0, 26, 13), (1, 0, 26, 14), (1, 0, 23, 11), (2, 0, 23, 12)],
+    # Slot 23 is also taken in bag 10 and by player 2. Then the same slot number in two bags, both ways.
+    "CHAR_REP_INVENTORY_ITEM": [(1, 0, 25, 13), (1, 0, 26, 13), (1, 0, 26, 14), (1, 0, 23, 11), (2, 0, 23, 12),
+                                (1, 10, 26, 16), (1, 10, 23, 17)],
 }

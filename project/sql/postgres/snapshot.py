@@ -1,7 +1,7 @@
 """Write a pool's PostgreSQL snapshot from a fresh MySQL database, or check the committed one.
 
 Run from the core root with the local databases up:
-    python3 -B project/sql/postgres/snapshot.py characters [--check]
+    python3 -B project/sql/postgres/snapshot.py characters [--check | --check-schema]
 Tables that a module adds go to that module's data/postgres/<pool> directory.
 """
 import argparse
@@ -275,10 +275,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pool", choices=["characters"])
     parser.add_argument("--check", action="store_true", help="fail if the committed files differ")
+    parser.add_argument("--check-schema", action="store_true", help="the same, for the tables alone")
     args = parser.parse_args()
     stale = False
     for path, text in generate(args.pool).items():
-        if args.check:
+        if args.check_schema and path.name != "schema.sql":
+            continue
+        if args.check or args.check_schema:
             if not path.exists() or path.read_text() != text:
                 print("Stale:", path)
                 stale = True

@@ -49,4 +49,9 @@ if ! "${mysqladmin[@]}" ping &> /dev/null; then
   done
   "${mysqladmin[@]}" ping > /dev/null || { tail -20 "$AC/mysql.log" >&2; exit 1; }
 fi
+if [[ $* == characters ]]; then
+  # Otherwise the queries would be compared on tables that the server no longer has.
+  python3 -B project/sql/postgres/snapshot.py characters --check-schema ||
+    { echo 'PROBLEM: the PostgreSQL tables are out of date. See project/sql/postgres/snapshot.py' >&2; exit 1; }
+fi
 python3 -B project/compare/run.py "$@"

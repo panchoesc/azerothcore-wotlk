@@ -50,8 +50,10 @@ maximum = 4294967295
 rows = {
     "characters(guid,account,name,taximask,innTriggerId)": [(1, 1, "Élène", "", 0), (2, 1, "Other", "", 0),
                                                             (3, 2, "Third", "", 0)],
-    "item_instance(guid,owner_guid,enchantments)": [(10, 1, ""), (11, 1, ""), (12, 2, "")],
-    "character_inventory(guid,bag,slot,item)": [(1, 0, 23, 10), (1, 0, 24, 11), (2, 0, 23, 12)],
+    "item_instance(guid,owner_guid,enchantments)": [(10, 1, ""), (11, 1, ""), (12, 2, ""),
+                                                    (15, 1, "")],
+    "character_inventory(guid,bag,slot,item)": [(1, 0, 23, 10), (1, 0, 24, 11), (2, 0, 23, 12),
+                                                (1, 10, 23, 15)],
     "guild(guildid,name,leaderguid,info,motd)": [(1, "Élite", 1, note, "")],
 }
 identities = {}

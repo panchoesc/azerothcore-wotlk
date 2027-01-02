@@ -8,13 +8,15 @@ You need MySQL 8, PostgreSQL 16 or newer and Python 3.10. You do not need to bui
 sudo apt-get install -y postgresql mysql-server
 ln -sfn "$(realpath ../mod-playerbots)" modules/mod-playerbots
 
-project/compare/local.sh characters                   # all, about 10 seconds
+project/compare/local.sh characters                   # all, about 20 seconds
 project/compare/local.sh characters CHAR_INS_CHANNEL  # only this one
 project/compare/local.sh stop                         # when you are done
 ```
 
-The servers are private and live in `/tmp/wow-sql-<uid>`. Nothing else on the machine is touched. MariaDB does not work.
-On GitHub the check "Queries on both engines" runs the same command, so you can also push and read its log.
+The servers are private and live in `/tmp/wow-sql-<uid>`. On Ubuntu the script also unloads the AppArmor profile that
+keeps `mysqld` out of that folder, until the next restart. MariaDB does not work.
+On GitHub the check "Queries on both engines" runs the same command, so you can also push and read its log. It fails
+when the PostgreSQL tables no longer match a fresh MySQL.
 
 ## Add a PostgreSQL version of a characters query
 
@@ -30,7 +32,8 @@ Queries of mod-playerbots live in that repository: `data/queries/characters.post
   the type of every result column. Queries that PostgreSQL already runs need no second version.
 - `REPLACE INTO` deletes every row that conflicts on any unique key, and columns left out go back to their defaults.
   With one unique key use `ON CONFLICT ... DO UPDATE` and reset the left-out columns. With more than one, follow
-  `CHAR_REP_INVENTORY_ITEM`.
+  `CHAR_REP_INVENTORY_ITEM`. That form is right for one writer at a time, which is the default
+  (`CharacterDatabase.WorkerThreads = 1`). Of two writers on one key, the second fails.
 - `INSERT IGNORE` also hides errors other than duplicates. Say in the pull request what each one hid.
 - `DELETE a FROM a JOIN b` becomes `DELETE FROM a USING b` or `WHERE NOT EXISTS`.
 - For the time use `floor(extract(epoch from statement_timestamp()))::bigint`, never `now()`.
@@ -44,8 +47,10 @@ A case is a list of bindings. All of them run in order in one transaction. Reads
 
 - At least one case must return or change a row. The tool fails otherwise. Aim for that in every case but one.
 - For a write with a conflict, cover no conflict and a conflict on each unique key.
-- Add a row that must not change, such as another player's.
+- Add a row that must not change for each column of the `WHERE` or key: another player, another bag, another slot.
+  Without it, a query that forgets that column still passes.
 - Use `4294967295` for unsigned columns where it fits, and `bytes` with a zero byte for binary ones.
 - A case that fails on both engines proves nothing. Never make a case weaker to get `same`.
 
-`same` covers the SQL only. It does not run the server's C++ drivers or two players at once.
+`same` covers the SQL only. It compares printed values, so a `numeric` passes where the server reads a `bigint`: check
+the type of every calculated column yourself. It does not run the server's C++ drivers or two players at once.
