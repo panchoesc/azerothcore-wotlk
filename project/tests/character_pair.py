@@ -28,8 +28,14 @@ def measure(args):
     if args.mode == 'snapshot':
         stack.start(investigate.state(), 50, benchmark=True, fresh=True, collector="direct")
         stack.stop(investigate.state())
+        run = investigate.state()
+        if not run.get("clean_stop"):
+            raise RuntimeError("Snapshot requires a clean shutdown")
+        # Only archived runs are eligible sources. Use the same archive
+        # layout as stack.start while still holding the stack lock.
+        stack.LIVE.rename(stack.STACK / f"run-{run['started']}")
         args.directory.mkdir()
-        write(args.directory / "hashes.json", investigate.snapshot(investigate.state()['trial'], args.directory))
+        write(args.directory / "hashes.json", investigate.snapshot(run["trial"], args.directory))
         return
     if args.mode == 'world':
         hashes = json.loads((args.directory / 'hashes.json').read_text())
