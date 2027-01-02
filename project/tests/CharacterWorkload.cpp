@@ -48,6 +48,18 @@ namespace
         return result;
     }
 
+#ifdef CHARACTER_FAULT_TEST
+    // The ad-hoc path needs its own check. The input selects this synthetic statement and never reaches the SQL.
+    constexpr char RawWrite[] = "INSERT INTO recovery_item (Guid, ItemEntry, Count) VALUES (1, 2589, 1)";
+
+    void DrainWorker()
+    {
+        auto marker = CharacterDatabase.DelayQueryHolder(std::make_shared<SQLQueryHolder<CharacterDatabaseConnection>>());
+        if (marker.m_future.wait_for(30s) != std::future_status::ready)
+            throw std::runtime_error("Queue timed out");
+    }
+#endif
+
     void Run(std::string const& line)
     {
         std::istringstream input(line.substr(1));
@@ -94,9 +106,25 @@ namespace
                 CharacterDatabase.DirectExecute(query.release());
         }
 #ifdef CHARACTER_FAULT_TEST
-        // The ad-hoc path needs its own check. The values select the synthetic statement and never reach the SQL.
         else if (line.front() == 'R')
-            CharacterDatabase.DirectExecute("INSERT INTO recovery_item (Guid, ItemEntry, Count) VALUES (1, 2589, 1)");
+            CharacterDatabase.DirectExecute(RawWrite);
+        else if (line.front() == 'r')
+        {
+            CharacterDatabase.Execute(RawWrite);
+            DrainWorker();
+        }
+        else if (line.front() == 'd')
+        {
+            for (auto& query : batch)
+                CharacterDatabase.Execute(query.release());
+
+            DrainWorker();
+        }
+        else if (line.front() == 'K')
+        {
+            CharacterDatabase.KeepAlive();
+            DrainWorker();
+        }
 #endif
         else if (line.front() == 'T')
         {

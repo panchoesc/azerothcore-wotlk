@@ -246,6 +246,26 @@ def idle_losses(server):
                 sent=rounds, saved=saved, runs=runs,
                 safe=saved == rounds and not any(run["unknown_logged"] for run in runs) and
                 all(run["worker_success"] for run in runs))
+
+    # A failed keepalive closes the socket. The connection that reconnects first then gets its number, so the other
+    # one must not mistake that healthy socket for its own.
+    for path, modes in (("raw", "Rr"), ("prepared", "Dd"), ("transaction", "DT")):
+        for order in (modes, modes[::-1]):
+            server.reset(fixture())
+            runs = []
+            with Probe(server) as worker:
+                for _ in range(3):
+                    kill()
+                    worker.send(copper, "K")
+                    worker.result()
+                    for mode in order:
+                        worker.send(insert if mode == "D" else copper, mode)
+                        runs.append(worker.result())
+            saved = int(server.sql("SELECT COUNT(*) FROM recovery_item")[0])
+            saved += int(server.sql("SELECT money FROM characters WHERE guid=1")[0]) - 100000
+            results[f"keepalive.{path}.{order}"] = dict(
+                sent=6, saved=saved, runs=runs,
+                safe=saved == 6 and not any(run["unknown_logged"] for run in runs))
     return results
 
 
@@ -619,7 +639,8 @@ def main():
     report = dict(seed=SEED, engine="mysql", fixture=digest(fixture()), path="core driver, synthetic actions")
     with sandbox() as server:
         report["version"] = server.sql("SELECT VERSION()")[0]
-        for name, run in [("idle", idle_losses), ("interruptions", interruptions), ("cleanups", cleanups), ("faults", faults),
+        for name, run in [("idle", idle_losses), ("interruptions", interruptions), ("cleanups", cleanups),
+                          ("faults", faults),
                           ("transactions", transactions), ("additional", lambda db: transactions(db, extra_actions)),
                           ("corruptions", corruptions), ("deadlock", deadlock),
                           ("transfers", transfer_checks), ("bank", guild_preconditions),

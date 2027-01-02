@@ -250,13 +250,14 @@ bool MySQLEngine::EnsureConnected()
         return false;
 
     // An idle server sends nothing. Data or EOF is its goodbye, or a TLS session ticket, and a ping tells them apart.
+    // Without a vio, a failed ping has closed the socket, and the number in net.fd may belong to another connection.
 #ifdef _WIN32
     WSAPOLLFD socket{ m_Mysql->net.fd, POLLRDNORM, 0 };
-    if (WSAPoll(&socket, 1, 0) <= 0)
+    if (m_Mysql->net.vio && WSAPoll(&socket, 1, 0) <= 0)
         return true;
 #else
     pollfd socket{ m_Mysql->net.fd, POLLIN, 0 };
-    if (poll(&socket, 1, 0) <= 0)
+    if (m_Mysql->net.vio && poll(&socket, 1, 0) <= 0)
         return true;
 #endif
 
