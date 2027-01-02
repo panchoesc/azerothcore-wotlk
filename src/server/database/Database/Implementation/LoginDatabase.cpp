@@ -28,6 +28,9 @@ void LoginDatabaseConnection::DoPrepareStatements()
         m_stmts.resize(queries.size());
         for (uint32 i = 0; i < queries.size(); ++i)
         {
+            if (queries[i].Name.empty())
+                continue;
+
             PrepareStatement(i, queries[i].Sql, queries[i].Flags, queries[i].Result);
             if (m_prepareError)
             {
