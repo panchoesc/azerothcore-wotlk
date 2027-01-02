@@ -697,7 +697,11 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
     auto* gold = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
     gold->SetArguments(*next, guid);
     trans->Append(gold);
-    Acore::PendingTransfers::Instance().Submit({ player }, nullptr, trans,
+
+    // Save the inventory together with the gold. Otherwise an item that was sold before could come back.
+    auto checkpoint = CharacterDatabase.BeginTransaction();
+    player->SaveInventoryAndGoldToDB(checkpoint);
+    Acore::PendingTransfers::Instance().Submit({ player }, checkpoint, trans,
         [this, mailId, guid, taken, change = int64(*next) - player->GetMoney()](TransactionResult result)
     {
         Mail* mail = _player->GetMail(mailId);
@@ -712,12 +716,12 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
                 if (mail)
                     mail->money = left;
             }
-            else
-                RequireTransferReload();
         }
 
         if (!committed)
         {
+            // The inventory was marked as saved, and that save may be what failed.
+            RequireTransferReload();
             _player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_INTERNAL_ERROR);
             return;
         }

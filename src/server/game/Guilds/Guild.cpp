@@ -2634,6 +2634,7 @@ bool Guild::_CommitBankMoney(Player* player, std::vector<uint32> const& amounts,
     trans->Append(CharacterStatement(deposit ? CHAR_CREDIT_GUILD : CHAR_DEBIT_GUILD, amount, m_id));
 
     int64 goldChange = 0;
+    CharacterDatabaseTransaction checkpoint;
     if (!repair)
     {
         auto const gold = Acore::GoldAfterChange(*player, deposit ? -int32(amount) : int32(amount), true);
@@ -2644,6 +2645,10 @@ bool Guild::_CommitBankMoney(Player* player, std::vector<uint32> const& amounts,
         auto* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
         stmt->SetArguments(*gold, guid);
         trans->Append(stmt);
+
+        // Save the inventory together with the gold. Otherwise an item that was sold for it could come back.
+        checkpoint = CharacterDatabase.BeginTransaction();
+        player->SaveInventoryAndGoldToDB(checkpoint);
     }
 
     uint32 const withdrawn = uint32(member->m_bankWithdraw[GUILD_BANK_MAX_TABS]);
@@ -2657,9 +2662,9 @@ bool Guild::_CommitBankMoney(Player* player, std::vector<uint32> const& amounts,
         staged->AddEvent(trans, m_id, staged->GetNextGUID(), eventType, GUILD_BANK_MONEY_LOGS_TAB,
             player->GetGUID(), entry, uint16(0), uint8(0));
 
-    Acore::PendingTransfers::Instance().Submit({ player }, nullptr, trans,
+    Acore::PendingTransfers::Instance().Submit({ player }, checkpoint, trans,
         [this, alive = std::weak_ptr<bool>(_alive), session = player->GetSession(), guid, amount, amounts, eventType,
-            deposit, goldChange, staged, done = std::move(done), before = m_bankMoney](TransactionResult result)
+            deposit, repair, goldChange, staged, done = std::move(done), before = m_bankMoney](TransactionResult result)
     {
         Player* player = session->GetPlayer();
         if (alive.expired())
@@ -2686,6 +2691,9 @@ bool Guild::_CommitBankMoney(Player* player, std::vector<uint32> const& amounts,
             if (result.status != TransactionResult::Unknown || bank != (deposit ? before + amount : before - amount))
             {
                 m_bankMoney = bank;
+                // The inventory was marked as saved, and that save may be what failed.
+                if (!repair)
+                    session->RequireTransferReload();
                 return;
             }
         }
