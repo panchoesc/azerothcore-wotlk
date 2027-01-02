@@ -11,6 +11,7 @@ import shutil
 import signal
 import subprocess as sp
 import tempfile
+import threading
 import time
 import uuid
 
@@ -39,6 +40,8 @@ class Instance:
                        "--secure-file-priv=NULL", f"--plugin-dir={prefix}/lib/mysql/plugin",
                        f"--lc-messages-dir={prefix}/share/mysql", "--skip-networking", "--mysqlx=OFF",
                        "--skip-log-bin", "--innodb-buffer-pool-size=64M"]
+        if os.geteuid() == 0:
+            self.server.append("--user=root")  # mysqld refuses root unless told
         self.process = None
 
     def start(self):
@@ -198,6 +201,72 @@ def faults(server):
                              **result)
     return results
 
+
+
+def idle_losses(server):
+    """A connection that dies between two writes must not cost the next write."""
+    insert = [("INS_RECOVERY_ITEM", 1, 2589, 100, 1, 1, 0, 0, "", 0, 0)]
+    copper = [("UDP_CHAR_MONEY_ACCUMULATIVE", 1, 1)]
+    results = {}
+
+    def kill():
+        rows = server.sql("SELECT id FROM information_schema.processlist WHERE user='acore'")
+        require(rows, "No driver connection to kill")
+        server.sql(";".join(f"KILL {row}" for row in rows))
+        for _ in range(100):
+            if server.sql("SELECT COUNT(*) FROM information_schema.processlist WHERE user='acore'") == ["0"]:
+                # The client socket sees the close just after the server drops the thread.
+                time.sleep(.1)
+                return
+            time.sleep(.02)
+        raise TimeoutError("Connections survived KILL")
+
+    def outage():
+        server.stop()
+        timer = threading.Timer(2, server.start)
+        timer.start()
+        return timer
+
+    for cause, rounds in (("kill", 3), ("restart", 1)):
+        for path, mode, batch in (("raw", "R", insert), ("prepared", "D", insert), ("transaction", "T", copper)):
+            server.reset(fixture())
+            runs = []
+            with Probe(server) as worker:
+                for _ in range(rounds):
+                    timer = kill() if cause == "kill" else outage()
+                    worker.send(batch, mode)
+                    runs.append(worker.result())
+                    if timer:
+                        timer.join()
+            if path == "transaction":
+                saved = int(server.sql("SELECT money FROM characters WHERE guid=1")[0]) - 100000
+            else:
+                saved = int(server.sql("SELECT COUNT(*) FROM recovery_item")[0])
+            results[f"{cause}.{path}"] = dict(
+                sent=rounds, saved=saved, runs=runs,
+                safe=saved == rounds and not any(run["unknown_logged"] for run in runs) and
+                all(run["worker_success"] for run in runs))
+
+    # A failed keepalive closes the socket. The connection that reconnects first then gets its number, so the other
+    # one must not mistake that healthy socket for its own.
+    for path, modes in (("raw", "Rr"), ("prepared", "Dd"), ("transaction", "DT")):
+        for order in (modes, modes[::-1]):
+            server.reset(fixture())
+            runs = []
+            with Probe(server) as worker:
+                for _ in range(3):
+                    kill()
+                    worker.send(copper, "K")
+                    worker.result()
+                    for mode in order:
+                        worker.send(insert if mode == "D" else copper, mode)
+                        runs.append(worker.result())
+            saved = int(server.sql("SELECT COUNT(*) FROM recovery_item")[0])
+            saved += int(server.sql("SELECT money FROM characters WHERE guid=1")[0]) - 100000
+            results[f"keepalive.{path}.{order}"] = dict(
+                sent=6, saved=saved, runs=runs,
+                safe=saved == 6 and not any(run["unknown_logged"] for run in runs))
+    return results
 
 
 def cleanups(server):
@@ -570,7 +639,8 @@ def main():
     report = dict(seed=SEED, engine="mysql", fixture=digest(fixture()), path="core driver, synthetic actions")
     with sandbox() as server:
         report["version"] = server.sql("SELECT VERSION()")[0]
-        for name, run in [("interruptions", interruptions), ("cleanups", cleanups), ("faults", faults),
+        for name, run in [("idle", idle_losses), ("interruptions", interruptions), ("cleanups", cleanups),
+                          ("faults", faults),
                           ("transactions", transactions), ("additional", lambda db: transactions(db, extra_actions)),
                           ("corruptions", corruptions), ("deadlock", deadlock),
                           ("transfers", transfer_checks), ("bank", guild_preconditions),
@@ -580,6 +650,7 @@ def main():
             args.output.write_text(json.dumps(report, indent=2) + "\n")
             print(name, len(report[name]), flush=True)
     failures = [case for case, row in report["faults"].items() if not row["safe"]]
+    failures.extend("idle." + k for k, row in report["idle"].items() if not row["safe"])
     failures.extend(k for k, row in report["interruptions"].items() if not row["safe"])
     failures.extend(sorted({row["action"] for row in report["races"] if not row["safe"]}))
     if failures:
