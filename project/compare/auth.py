@@ -4,7 +4,19 @@ from pathlib import Path
 schema = "wow_auth"
 mysql_dirs = [Path("data/sql") / folder for folder in
               ("base/db_auth", "updates/db_auth", "updates/pending_db_auth")]
-postgres_schema = Path("project/sql/postgres/auth/schema.sql")
+partial = False
+
+
+def postgres_schemas():
+    return [Path("project/sql/postgres/auth/schema.sql")]
+
+
+def load_mysql(run):
+    for folder in mysql_dirs:
+        for file in sorted(folder.glob("*.sql")):
+            run(file.read_text())
+
+
 ip = "10.0.0.1"
 new_ip = "10.0.0.2"
 name = "élÈNE"

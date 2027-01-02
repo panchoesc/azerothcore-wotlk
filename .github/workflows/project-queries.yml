@@ -1,0 +1,60 @@
+# Compares the named queries on MySQL and PostgreSQL. It needs no server build. mod-playerbots calls this file too.
+# See project/compare/README.md.
+name: Queries
+on:
+  pull_request:
+    paths:
+      - .github/workflows/project-queries.yml
+      - data/sql/**/*db_auth/**
+      - data/sql/**/*db_characters/**
+      - project/compare/**
+      - project/query_sources.py
+      - project/sql/**
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: queries-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  queries:
+    name: Queries on both engines
+    if: github.repository_owner == 'panchoesc'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: panchoesc/azerothcore-wotlk
+          ref: Playerbot
+          path: gate
+          sparse-checkout: project/gate
+          persist-credentials: false
+      - name: Merge this change and its partner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.event.repository.name }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          base=$(gh api "repos/panchoesc/$REPO/commits/$BASE" --jq .sha)
+          bash gate/project/gate/run.sh pair "$REPO" "$base" "$HEAD" "$BRANCH" | tee pair
+          env $(cat pair) bash gate/project/gate/run.sh merge
+      - name: Install what the runner lacks
+        run: |
+          if ! command -v mysqld || ! ls /usr/lib/postgresql/*/bin/initdb; then
+            sudo apt-get update -q
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q postgresql mysql-server
+          fi
+      - name: Accounts
+        run: core/project/compare/local.sh auth | tail -3
+      - name: Characters
+        run: core/project/compare/local.sh characters | tee -a "$GITHUB_STEP_SUMMARY"
