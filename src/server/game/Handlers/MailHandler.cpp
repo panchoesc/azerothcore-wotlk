@@ -15,11 +15,13 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "CharacterQueries.h"
+#include "../../../../project/game/GoldChange.h"
+#include "../../../../project/game/PendingTransfers.h"
+#include "../../../../project/game/WorldTransfer.h"
 #include "AccountMgr.h"
-#include "Chat.h"
-#include "RBAC.h"
 #include "CharacterCache.h"
+#include "CharacterQueries.h"
+#include "Chat.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
@@ -31,8 +33,7 @@
 #include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "Player.h"
-#include "../../../../project/game/GoldChange.h"
-#include "../../../../project/game/WorldTransfer.h"
+#include "RBAC.h"
 #include "ScriptMgr.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -567,7 +568,8 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
     uint8 msg = _player->CanStoreItem(NULL_BAG, NULL_SLOT, dest, it, false);
     if (msg == EQUIP_ERR_OK)
     {
-        if (!Acore::WorldTransfer::Checkpoint(player))
+        auto checkpoint = Acore::WorldTransfer::Checkpoint({ player });
+        if (!checkpoint)
         {
             player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_INTERNAL_ERROR);
             return;
@@ -637,16 +639,22 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
 
         player->SaveInventoryAndGoldToDB(trans);
         player->_SaveMail(trans);
-        if (!CharacterDatabase.AsyncCommitTransaction(trans).m_future.get())
+        Acore::PendingTransfers::Instance().Submit({ player }, checkpoint, trans,
+            [this, trans, mailId, itemLowGuid, count,
+                storedGuid = stored ? stored->GetGUID() : ObjectGuid::Empty](TransactionResult result)
         {
-            player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_INTERNAL_ERROR);
-            RequireTransferReload();
-            return;
-        }
+            if (!result)
+            {
+                _player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_INTERNAL_ERROR);
+                RequireTransferReload();
+                return;
+            }
 
-        trans->Publish();
-        player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_OK, 0, itemLowGuid, count);
-        sScriptMgr->OnPlayerAfterTakeItemFromMail(player, stored, count);
+            trans->Publish();
+            _player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_OK, 0, itemLowGuid, count);
+            if (Item* item = _player->GetItemByGuid(storedGuid))
+                sScriptMgr->OnPlayerAfterTakeItemFromMail(_player, item, count);
+        });
     }
     else
         player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_EQUIP_ERROR, msg);
@@ -665,7 +673,8 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
     Player* player = _player;
 
     Mail* m = player->GetMail(mailId);
-    if (!m || m->state == MAIL_STATE_DELETED || m->deliver_time > GameTime::GetGameTime().count())
+    if (TransferBlocked() || !m || m->state == MAIL_STATE_DELETED ||
+        m->deliver_time > GameTime::GetGameTime().count())
     {
         player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_INTERNAL_ERROR);
         return;
@@ -688,32 +697,42 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
     auto* gold = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
     gold->SetArguments(*next, guid);
     trans->Append(gold);
-    auto result = CharacterDatabase.AsyncCommitTransaction(trans).m_future.get();
-    if (!result)
+    Acore::PendingTransfers::Instance().Submit({ player }, nullptr, trans,
+        [this, mailId, guid, taken, change = int64(*next) - player->GetMoney()](TransactionResult result)
     {
-        auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAIL_BALANCES, mailId, guid));
-        if (snapshot)
+        Mail* mail = _player->GetMail(mailId);
+        bool committed = result;
+        if (!result)
         {
-            auto fields = snapshot->Fetch();
-            m->money = fields[1].Get<uint32>();
-            if (result.status == TransactionResult::Unknown)
-                player->SetMoney(fields[0].Get<uint32>());
+            auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAIL_BALANCES, mailId, guid));
+            if (snapshot)
+            {
+                uint32 const left = snapshot->Fetch()[1].Get<uint32>();
+                committed = result.status == TransactionResult::Unknown && !left;
+                if (mail)
+                    mail->money = left;
+            }
+            else
+                RequireTransferReload();
         }
-        else
-            RequireTransferReload();
 
-        player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_INTERNAL_ERROR);
-        return;
-    }
+        if (!committed)
+        {
+            _player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_INTERNAL_ERROR);
+            return;
+        }
 
-    m->money = 0;
-    player->SetMoney(*next);
-    if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
-    {
-        LOG_GM(GetAccountId(), "GM {} (Account: {}) took mail money: {} from mailbox",
-            player->GetName(), GetAccountId(), taken);
-    }
-    player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_OK);
+        if (mail)
+            mail->money = 0;
+
+        Acore::PublishGold(*_player, change);
+        if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
+        {
+            LOG_GM(GetAccountId(), "GM {} (Account: {}) took mail money: {} from mailbox",
+                _player->GetName(), GetAccountId(), taken);
+        }
+        _player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_OK);
+    });
 }
 
 //called when player lists his received mails

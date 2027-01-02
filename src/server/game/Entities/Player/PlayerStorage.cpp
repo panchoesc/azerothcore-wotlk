@@ -7236,7 +7236,7 @@ bool Player::_LoadHomeBind(PreparedQueryResult result)
 
 void Player::SaveToDB(bool create, bool logout)
 {
-    if (GetSession()->NeedsTransferReload())
+    if (GetSession()->DeferSave())
         return;
 
     CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
@@ -7248,7 +7248,7 @@ void Player::SaveToDB(bool create, bool logout)
 
 void Player::SaveToDB(CharacterDatabaseTransaction trans, bool create, bool logout)
 {
-    if (GetSession()->NeedsTransferReload())
+    if (GetSession()->DeferSave())
         return;
 
     // delay auto save at any saves (manual, in code, or autosave)
@@ -7325,7 +7325,7 @@ void Player::AdditionalSavingAddMask(uint8 mask)
 // fast save function for item/money cheating preventing - save only inventory and money state
 void Player::SaveInventoryAndGoldToDB(CharacterDatabaseTransaction trans)
 {
-    if (GetSession()->NeedsTransferReload())
+    if (GetSession()->DeferSave())
         return;
 
     _SaveInventory(trans);
@@ -7334,7 +7334,7 @@ void Player::SaveInventoryAndGoldToDB(CharacterDatabaseTransaction trans)
 
 void Player::SaveGoldToDB(CharacterDatabaseTransaction trans)
 {
-    if (GetSession()->NeedsTransferReload())
+    if (GetSession()->DeferSave())
         return;
 
     CharacterDatabasePreparedStatement* stmt = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);

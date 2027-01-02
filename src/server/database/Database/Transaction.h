@@ -101,6 +101,8 @@ class AC_DATABASE_API TransactionWithResultTask : public TransactionTask
 {
 public:
     TransactionWithResultTask(std::shared_ptr<TransactionBase> trans) : TransactionTask(trans) { }
+    TransactionWithResultTask(std::shared_ptr<TransactionBase> before, std::shared_ptr<TransactionBase> trans)
+        : TransactionTask(std::move(trans)), _before(std::move(before)) { }
 
     TransactionFuture GetFuture() { return m_result.get_future(); }
 
@@ -108,6 +110,9 @@ protected:
     bool Execute() override;
 
     TransactionPromise m_result;
+
+private:
+    std::shared_ptr<TransactionBase> _before;
 };
 
 class AC_DATABASE_API TransactionCallback

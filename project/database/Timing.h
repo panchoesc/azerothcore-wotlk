@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <future>
 #include <mutex>
 #include <string_view>
 #include <unordered_map>
@@ -135,6 +136,22 @@ namespace DatabaseTiming
 
         long long delay = std::chrono::duration_cast<Micros>(now - item.Start).count();
         Trace(delay, "DB_QUEUE %lld %s %lld %zu\n", Timestamp(), item.Database, delay, item.Depth);
+    }
+
+    // The driver only sees the worker's side of a future. Record the time that the caller spends blocked on it,
+    // which includes everything queued ahead of its own work.
+    template<class Result>
+    Result Wait(std::future<Result>&& future, std::string_view database)
+    {
+        if (!Enabled)
+            return future.get();
+
+        auto const stamp = Timestamp();
+        auto const start = Clock::now();
+        future.wait();
+        long long const elapsed = Elapsed(start);
+        Trace(elapsed, "DB_WAIT %lld %s %lld %lld\n", stamp, Pool(database), elapsed, Update);
+        return future.get();
     }
 
     template<class Call>

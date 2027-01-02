@@ -307,8 +307,22 @@ void WorldSession::HandleGuildBankQueryTab(WorldPackets::Guild::GuildBankQueryTa
             guild->SendBankTabData(this, packet.Tab, packet.FullUpdate);
 }
 
+// True if another change of the guild bank is still being saved. The packet runs again once that has an outcome.
+bool WorldSession::GuildBankLocked(WorldPacket const& packet)
+{
+    Guild const* guild = GetPlayer()->GetGuild();
+    if (!guild || !guild->BankLocked())
+        return false;
+
+    RetryPacket(packet);
+    return true;
+}
+
 void WorldSession::HandleGuildBankDepositMoney(WorldPackets::Guild::GuildBankDepositMoney& packet)
 {
+    if (GuildBankLocked(*packet.GetRawPacket()))
+        return;
+
     LOG_DEBUG("guild", "CMSG_GUILD_BANK_DEPOSIT_MONEY [{}]: Go: [{}], money: {}",
               GetPlayerInfo(), packet.Banker.ToString(), packet.Money);
 
@@ -320,6 +334,9 @@ void WorldSession::HandleGuildBankDepositMoney(WorldPackets::Guild::GuildBankDep
 
 void WorldSession::HandleGuildBankWithdrawMoney(WorldPackets::Guild::GuildBankWithdrawMoney& packet)
 {
+    if (GuildBankLocked(*packet.GetRawPacket()))
+        return;
+
     LOG_DEBUG("guild", "CMSG_GUILD_BANK_WITHDRAW_MONEY [{}]: Go: [{}], money: {}",
                    GetPlayerInfo(), packet.Banker.ToString(), packet.Money);
     if (packet.Money && GetPlayer()->GetGameObjectIfCanInteractWith(packet.Banker, GAMEOBJECT_TYPE_GUILD_BANK))
@@ -329,6 +346,9 @@ void WorldSession::HandleGuildBankWithdrawMoney(WorldPackets::Guild::GuildBankWi
 
 void WorldSession::HandleGuildBankSwapItems(WorldPackets::Guild::GuildBankSwapItems& packet)
 {
+    if (GuildBankLocked(*packet.GetRawPacket()))
+        return;
+
     if (!GetPlayer()->GetGameObjectIfCanInteractWith(packet.Banker, GAMEOBJECT_TYPE_GUILD_BANK))
     {
         return;
@@ -368,6 +388,9 @@ void WorldSession::HandleGuildBankSwapItems(WorldPackets::Guild::GuildBankSwapIt
 
 void WorldSession::HandleGuildBankBuyTab(WorldPackets::Guild::GuildBankBuyTab& packet)
 {
+    if (GuildBankLocked(*packet.GetRawPacket()))
+        return;
+
     LOG_DEBUG("guild", "CMSG_GUILD_BANK_BUY_TAB [{}]: [{}[, TabId: {}", GetPlayerInfo(), packet.Banker .ToString(), packet.BankTab);
 
     if (GetPlayer()->GetGameObjectIfCanInteractWith(packet.Banker, GAMEOBJECT_TYPE_GUILD_BANK))

@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "../../../../project/game/PendingTransfers.h"
 #include "../../../../project/game/WorldTransfer.h"
 #include "CharacterQueries.h"
 #include "Chat.h"
@@ -295,6 +296,13 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
     Item* myItems[TRADE_SLOT_TRADED_COUNT]  = { };
     Item* hisItems[TRADE_SLOT_TRADED_COUNT] = { };
 
+    // The partner's gold and items may be about to change. Decide on what is left.
+    if (trader->GetSession()->TransferPending())
+    {
+        RetryPacket(recvPacket);
+        return;
+    }
+
     // set before checks for propertly undo at problems (it already set in to client)
     my_trade->SetAccepted(true);
 
@@ -538,7 +546,10 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
         }
 
         bool needsCrossrealmHandling = sToCloud9Sidecar->IsCrossrealm() && _player->GetGUID().GetRealmID() != trader->GetGUID().GetRealmID();
-        if (!needsCrossrealmHandling && !Acore::WorldTransfer::Checkpoint(_player, trader))
+        CharacterDatabaseTransaction checkpoint;
+        if (!needsCrossrealmHandling)
+            checkpoint = Acore::WorldTransfer::Checkpoint({ _player, trader });
+        if (!needsCrossrealmHandling && !checkpoint)
         {
             clearAcceptTradeMode(my_trade, his_trade);
             my_trade->SetAccepted(false);
@@ -738,15 +749,21 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
         {
             _player->SaveInventoryAndGoldToDB(settlement);
             trader->SaveInventoryAndGoldToDB(settlement);
-            if (!CharacterDatabase.AsyncCommitTransaction(settlement).m_future.get())
+            // Neither session can be deleted before the result: both are locked.
+            Acore::PendingTransfers::Instance().Submit({ _player, trader }, checkpoint, settlement,
+                [this, partner = trader->GetSession()](TransactionResult result)
             {
-                info.Status = TRADE_STATUS_TRADE_CANCELED;
-                trader->GetSession()->SendTradeStatus(info);
+                TradeStatusInfo info;
+                info.Status = result ? TRADE_STATUS_TRADE_COMPLETE : TRADE_STATUS_TRADE_CANCELED;
+                partner->SendTradeStatus(info);
                 SendTradeStatus(info);
-                trader->GetSession()->RequireTransferReload();
-                RequireTransferReload();
-                return;
-            }
+                if (!result)
+                {
+                    partner->RequireTransferReload();
+                    RequireTransferReload();
+                }
+            });
+            return;
         }
 
         info.Status = TRADE_STATUS_TRADE_COMPLETE;
@@ -865,7 +882,7 @@ void WorldSession::HandleInitiateTradeOpcode(WorldPacket& recvPacket)
         return;
     }
 
-    if (pOther == GetPlayer() || pOther->m_trade)
+    if (pOther == GetPlayer() || pOther->m_trade || pOther->GetSession()->TransferPending())
     {
         info.Status = TRADE_STATUS_BUSY;
         SendTradeStatus(info);

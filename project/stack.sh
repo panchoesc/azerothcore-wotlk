@@ -80,5 +80,10 @@ case ${1:-} in
   start|stop|status|report)
     source project/status/logging.env
     exec python3 -B project/stack.py "$@" ;;
-  *) echo "usage: $0 investigate --help|benchmark characters|integrity characters|faults characters|compare auth|postgres create|reset|check|setup|build|start [bots] [--auth mysql|postgres] [--benchmark] [--console]|sample|status|stop|report" >&2; exit 2 ;;
+  waits)
+    source project/status/logging.env
+    trap 'python3 -B project/stack.py stop' EXIT
+    python3 -B project/stack.py start 0
+    bash project/waits/test.sh "${@:2}" ;;
+  *) echo "usage: $0 investigate --help|benchmark characters|integrity characters|faults characters|waits|compare auth|postgres create|reset|check|setup|build|start [bots] [--auth mysql|postgres] [--benchmark] [--console]|sample|status|stop|report" >&2; exit 2 ;;
 esac

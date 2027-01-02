@@ -767,6 +767,9 @@ void WorldSession::HandleRepairItemOpcode(WorldPacket& recvData)
 
     recvData >> npcGUID >> itemGUID >> guildBank;
 
+    if (guildBank && GuildBankLocked(recvData))
+        return;
+
     Creature* unit = GetPlayer()->GetNPCIfCanInteractWith(npcGUID, UNIT_NPC_FLAG_REPAIR);
     if (!unit)
     {

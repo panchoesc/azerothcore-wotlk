@@ -15,11 +15,11 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "../../../../project/game/WorldTransfer.h"
-#include "CharacterQueries.h"
-#include "StringFormat.h"
 #include "AuctionHouseMgr.h"
+#include "../../../../project/game/PendingTransfers.h"
+#include "../../../../project/game/WorldTransfer.h"
 #include "AuctionHouseSearcher.h"
+#include "CharacterQueries.h"
 #include "Common.h"
 #include "DBCStores.h"
 #include "DatabaseEnv.h"
@@ -29,6 +29,7 @@
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "ScriptMgr.h"
+#include "StringFormat.h"
 #include "UpdateTime.h"
 #include "World.h"
 #include "WorldPacket.h"
@@ -139,8 +140,9 @@ void AuctionHouseMgr::SendAuctionWonMail(AuctionEntry* auction, CharacterDatabas
         stmt->SetData(1, pItem->GetGUID().GetCounter());
         trans->Append(stmt);
 
-        Acore::WorldTransfer::AfterCommit(trans, [auction, bidder, sendNotification, updateAchievementCriteria]
+        Acore::WorldTransfer::AfterCommit(trans, [auction, sendNotification, updateAchievementCriteria]
         {
+            Player* bidder = ObjectAccessor::FindConnectedPlayer(auction->bidder);
             if (bidder)
             {
                 if (sendNotification) // can be changed in the hook
@@ -200,8 +202,9 @@ void AuctionHouseMgr::SendAuctionSuccessfulMail(AuctionEntry* auction, Character
         uint32 profit = auction->bid + auction->deposit - auction->GetAuctionCut();
         sScriptMgr->OnBeforeAuctionHouseMgrSendAuctionSuccessfulMail(this, auction, owner, owner_accId, profit, sendNotification, updateAchievementCriteria, sendMail);
 
-        Acore::WorldTransfer::AfterCommit(trans, [auction, owner, profit, sendNotification, updateAchievementCriteria]
+        Acore::WorldTransfer::AfterCommit(trans, [auction, profit, sendNotification, updateAchievementCriteria]
         {
+            Player* owner = ObjectAccessor::FindConnectedPlayer(auction->owner);
             if (owner)
             {
                 if (updateAchievementCriteria) // can be changed in the hook
@@ -303,10 +306,13 @@ void AuctionHouseMgr::SendAuctionOutbiddedMail(AuctionEntry* auction, uint32 new
     {
         sScriptMgr->OnBeforeAuctionHouseMgrSendAuctionOutbiddedMail(this, auction, oldBidder, oldBidder_accId, newBidder, newPrice, sendNotification, sendMail);
 
-        Acore::WorldTransfer::AfterCommit(trans, [auction, oldBidder, newBidder, newPrice, sendNotification, oldBid = auction->bid]
+        Acore::WorldTransfer::AfterCommit(trans, [auction, oldGuid = auction->bidder,
+            newGuid = newBidder ? newBidder->GetGUID() : ObjectGuid::Empty, newPrice, sendNotification,
+            oldBid = auction->bid]
         {
-            if (oldBidder && newBidder && sendNotification) // can be changed in the hook
-                oldBidder->GetSession()->SendAuctionBidderNotification((uint32)auction->GetHouseId(), auction->Id, newBidder->GetGUID(), newPrice, AuctionEntry::CalculateAuctionOutBid(oldBid), auction->item_template);
+            Player* oldBidder = ObjectAccessor::FindConnectedPlayer(oldGuid);
+            if (oldBidder && newGuid && sendNotification) // can be changed in the hook
+                oldBidder->GetSession()->SendAuctionBidderNotification((uint32)auction->GetHouseId(), auction->Id, newGuid, newPrice, AuctionEntry::CalculateAuctionOutBid(oldBid), auction->item_template);
         });
 
         if (sendMail) // can be changed in the hook
@@ -550,6 +556,10 @@ void AuctionHouseObject::Update()
         AuctionEntry* auction = (*itr).second;
 
         if (auction->expire_time > checkTime)
+            continue;
+
+        // A bid is being saved. Its result decides who wins.
+        if (Acore::PendingTransfers::Instance().Busy({ Acore::TransferResource::Kind::Auction, auction->Id }))
             continue;
 
         ///- Either cancel the auction if there was no bidder

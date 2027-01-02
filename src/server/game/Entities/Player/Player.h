@@ -2071,6 +2071,8 @@ public:
     void DurabilityPointLossForEquipSlot(EquipmentSlots slot);
     uint32 DurabilityRepairAll(bool cost, float discountMod, bool guildBank);
     uint32 DurabilityRepair(uint16 pos, bool cost, float discountMod, bool guildBank);
+    uint32 GuildBankRepair(std::vector<uint16> const& positions, float discountMod);
+    Optional<uint32> GetRepairCost(Item const* item, float discountMod) const;
 
     void UpdateMirrorTimers();
     void StopMirrorTimers()

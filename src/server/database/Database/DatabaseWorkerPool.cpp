@@ -286,6 +286,16 @@ TransactionCallback DatabaseWorkerPool<T>::AsyncCommitTransaction(SQLTransaction
 }
 
 template <class T>
+TransactionCallback DatabaseWorkerPool<T>::AsyncCommitTransactions(SQLTransaction<T> before,
+    SQLTransaction<T> transaction)
+{
+    TransactionWithResultTask* task = new TransactionWithResultTask(before, transaction);
+    TransactionFuture result = task->GetFuture();
+    Enqueue(task);
+    return TransactionCallback(std::move(result));
+}
+
+template <class T>
 void DatabaseWorkerPool<T>::DirectCommitTransaction(SQLTransaction<T>& transaction)
 {
     T* connection = GetFreeConnection();

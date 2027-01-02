@@ -83,6 +83,22 @@ class TimingTest(unittest.TestCase):
                 timing.trial(directory)
 
 
+    def test_queued_commit_wait_is_charged_to_the_world(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / "worldserver.out").write_text(
+                "DB_CALL 1900000 characters async -2 1000 0 0\n"
+                "DB_WAIT 1100000 characters 900000 1000000\nDB_WAIT 1200000 auth 5000 0\n"
+                "WORLD_UPDATE 1000000 1000000\n")
+            report = timing.measurements(directory, 1, 2)
+            self.assertEqual(report["slow"][0]["db_percent"], 90)
+            self.assertEqual(report["slow"][0]["slowest"], [(900000, "characters", "queued_commit")])
+            self.assertEqual(report["pools"]["characters"]["wait_us"]["max"], 900000)
+            # A wait outside a world update is recorded, but it did not hold the world.
+            self.assertEqual(report["pools"]["auth"]["blocked_us"]["max"], 5000)
+            self.assertEqual(report["pools"]["auth"]["wait_us"]["count"], 0)
+
+
 class LedgerTest(unittest.TestCase):
     def test_wrong_owner_and_offsetting_money_are_detected(self):
         expected = ledger.fixture()
