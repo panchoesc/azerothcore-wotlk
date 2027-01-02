@@ -84,9 +84,6 @@ foreach(SOURCE_MODULE ${MODULES_MODULE_LIST})
 
   if (SOURCE_MODULE MATCHES "mod-playerbots")
     set(MOD_PLAYERBOTS_FOUND 1)
-    target_compile_options(database
-      PRIVATE
-        -DMOD_PLAYERBOTS)
     target_compile_options(game-interface
       INTERFACE
         -DMOD_PLAYERBOTS)

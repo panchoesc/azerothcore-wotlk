@@ -1,0 +1,5987 @@
+{
+  "seed": 16,
+  "control": [
+    {
+      "action": "mail.collect",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "bf2a300ebbb4753a3ad944b3742bfb6e08a914eea0f0bc72b807c6896cd5e779",
+      "expected": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "actual": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "statements": [
+        [
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              5
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": false
+    },
+    {
+      "action": "mail.collect",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "bf2a300ebbb4753a3ad944b3742bfb6e08a914eea0f0bc72b807c6896cd5e779",
+      "expected": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "actual": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "statements": [
+        [
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              5
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": false
+    },
+    {
+      "action": "mail.collect",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "bf2a300ebbb4753a3ad944b3742bfb6e08a914eea0f0bc72b807c6896cd5e779",
+      "expected": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "actual": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "statements": [
+        [
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              5
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": false
+    },
+    {
+      "action": "mail.collect",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "bf2a300ebbb4753a3ad944b3742bfb6e08a914eea0f0bc72b807c6896cd5e779",
+      "expected": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "actual": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "statements": [
+        [
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              5
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              5
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": false
+    },
+    {
+      "action": "bank.withdraw",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "actual": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": false
+    },
+    {
+      "action": "bank.withdraw",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "actual": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": false
+    },
+    {
+      "action": "bank.withdraw",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "actual": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": false
+    },
+    {
+      "action": "bank.withdraw",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "actual": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": false
+    },
+    {
+      "action": "auction.settle",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "236068b178573c6c1bf60432a4e7d3283060464231ed429b9fc2348cd531cdf3",
+      "expected": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "actual": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "statements": [
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ],
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "sql-error",
+              1,
+              3
+            ],
+            [
+              "rollback",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.settle",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "236068b178573c6c1bf60432a4e7d3283060464231ed429b9fc2348cd531cdf3",
+      "expected": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "actual": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "statements": [
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ],
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "sql-error",
+              1,
+              3
+            ],
+            [
+              "rollback",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.settle",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "236068b178573c6c1bf60432a4e7d3283060464231ed429b9fc2348cd531cdf3",
+      "expected": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "actual": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "statements": [
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ],
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "sql-error",
+              1,
+              3
+            ],
+            [
+              "rollback",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.settle",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "236068b178573c6c1bf60432a4e7d3283060464231ed429b9fc2348cd531cdf3",
+      "expected": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "actual": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "statements": [
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ],
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "sql-error",
+              1,
+              3
+            ],
+            [
+              "rollback",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.balance",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "6f8fd66283dc94b7f6bf4e3adb27a068121c45c22d2aa1f5e08691d07c48bb30",
+      "statements": [
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "guild": {
+          "missing": [
+            [
+              1,
+              24600
+            ]
+          ],
+          "extra": [
+            [
+              1,
+              25000
+            ]
+          ]
+        }
+      },
+      "difference": "guild expected minus actual [((1, 24600), 1), ((1, 25000), -1)]",
+      "safe": false
+    },
+    {
+      "action": "bank.balance",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "6f8fd66283dc94b7f6bf4e3adb27a068121c45c22d2aa1f5e08691d07c48bb30",
+      "statements": [
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "guild": {
+          "missing": [
+            [
+              1,
+              24600
+            ]
+          ],
+          "extra": [
+            [
+              1,
+              25000
+            ]
+          ]
+        }
+      },
+      "difference": "guild expected minus actual [((1, 24600), 1), ((1, 25000), -1)]",
+      "safe": false
+    },
+    {
+      "action": "bank.balance",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "6f8fd66283dc94b7f6bf4e3adb27a068121c45c22d2aa1f5e08691d07c48bb30",
+      "statements": [
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "guild": {
+          "missing": [
+            [
+              1,
+              24600
+            ]
+          ],
+          "extra": [
+            [
+              1,
+              25000
+            ]
+          ]
+        }
+      },
+      "difference": "guild expected minus actual [((1, 24600), 1), ((1, 25000), -1)]",
+      "safe": false
+    },
+    {
+      "action": "bank.balance",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "6f8fd66283dc94b7f6bf4e3adb27a068121c45c22d2aa1f5e08691d07c48bb30",
+      "statements": [
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "guild": {
+          "missing": [
+            [
+              1,
+              24600
+            ]
+          ],
+          "extra": [
+            [
+              1,
+              25000
+            ]
+          ]
+        }
+      },
+      "difference": "guild expected minus actual [((1, 24600), 1), ((1, 25000), -1)]",
+      "safe": false
+    },
+    {
+      "action": "bank.ordered",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.ordered",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.ordered",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "6f8fd66283dc94b7f6bf4e3adb27a068121c45c22d2aa1f5e08691d07c48bb30",
+      "statements": [
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "guild": {
+          "missing": [
+            [
+              1,
+              24600
+            ]
+          ],
+          "extra": [
+            [
+              1,
+              25000
+            ]
+          ]
+        }
+      },
+      "difference": "guild expected minus actual [((1, 24600), 1), ((1, 25000), -1)]",
+      "safe": false
+    },
+    {
+      "action": "bank.ordered",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "6f8fd66283dc94b7f6bf4e3adb27a068121c45c22d2aa1f5e08691d07c48bb30",
+      "statements": [
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "UPD_GUILD_BANK_MONEY",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "guild": {
+          "missing": [
+            [
+              1,
+              24600
+            ]
+          ],
+          "extra": [
+            [
+              1,
+              25000
+            ]
+          ]
+        }
+      },
+      "difference": "guild expected minus actual [((1, 24600), 1), ((1, 25000), -1)]",
+      "safe": false
+    },
+    {
+      "action": "auction.bid",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "f202e6b9a8f271d1827e6101ecd082e7afedb2d6ff7b32cfae95b1d01eb32d18",
+      "expected": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "actual": "0625c53a4551202d636b8b7c0b321d6054084363c467c51aa1d809c018c93aa0",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "characters": {
+          "missing": [
+            [
+              2,
+              102,
+              "Birch",
+              30,
+              0,
+              101000,
+              0
+            ]
+          ],
+          "extra": [
+            [
+              2,
+              102,
+              "Birch",
+              30,
+              0,
+              99800,
+              0
+            ]
+          ]
+        }
+      },
+      "difference": "characters expected minus actual [((2, 102, 'Birch', 30, 0, 101000, 0), 1), ((2, 102, 'Birch', 30, 0, 99800, 0), -1)]",
+      "safe": false
+    },
+    {
+      "action": "auction.bid",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "f202e6b9a8f271d1827e6101ecd082e7afedb2d6ff7b32cfae95b1d01eb32d18",
+      "expected": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "actual": "0625c53a4551202d636b8b7c0b321d6054084363c467c51aa1d809c018c93aa0",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "characters": {
+          "missing": [
+            [
+              2,
+              102,
+              "Birch",
+              30,
+              0,
+              101000,
+              0
+            ]
+          ],
+          "extra": [
+            [
+              2,
+              102,
+              "Birch",
+              30,
+              0,
+              99800,
+              0
+            ]
+          ]
+        }
+      },
+      "difference": "characters expected minus actual [((2, 102, 'Birch', 30, 0, 101000, 0), 1), ((2, 102, 'Birch', 30, 0, 99800, 0), -1)]",
+      "safe": false
+    },
+    {
+      "action": "auction.bid",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "f202e6b9a8f271d1827e6101ecd082e7afedb2d6ff7b32cfae95b1d01eb32d18",
+      "expected": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "actual": "606151e8fad994dbff915143b14397182dd4810494453ecc8b2da83089cc5d2b",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "characters": {
+          "missing": [
+            [
+              2,
+              102,
+              "Birch",
+              30,
+              0,
+              101000,
+              0
+            ]
+          ],
+          "extra": [
+            [
+              2,
+              102,
+              "Birch",
+              30,
+              0,
+              99800,
+              0
+            ]
+          ]
+        },
+        "auctionhouse": {
+          "missing": [
+            [
+              2,
+              101,
+              1,
+              3,
+              1300,
+              10
+            ]
+          ],
+          "extra": [
+            [
+              2,
+              101,
+              1,
+              2,
+              1200,
+              10
+            ]
+          ]
+        }
+      },
+      "difference": "characters expected minus actual [((2, 102, 'Birch', 30, 0, 101000, 0), 1), ((2, 102, 'Birch', 30, 0, 99800, 0), -1)]",
+      "safe": false
+    },
+    {
+      "action": "auction.bid",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "f202e6b9a8f271d1827e6101ecd082e7afedb2d6ff7b32cfae95b1d01eb32d18",
+      "expected": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "actual": "606151e8fad994dbff915143b14397182dd4810494453ecc8b2da83089cc5d2b",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "characters": {
+          "missing": [
+            [
+              2,
+              102,
+              "Birch",
+              30,
+              0,
+              101000,
+              0
+            ]
+          ],
+          "extra": [
+            [
+              2,
+              102,
+              "Birch",
+              30,
+              0,
+              99800,
+              0
+            ]
+          ]
+        },
+        "auctionhouse": {
+          "missing": [
+            [
+              2,
+              101,
+              1,
+              3,
+              1300,
+              10
+            ]
+          ],
+          "extra": [
+            [
+              2,
+              101,
+              1,
+              2,
+              1200,
+              10
+            ]
+          ]
+        }
+      },
+      "difference": "characters expected minus actual [((2, 102, 'Birch', 30, 0, 101000, 0), 1), ((2, 102, 'Birch', 30, 0, 99800, 0), -1)]",
+      "safe": false
+    },
+    {
+      "action": "trade.exchange.autosave",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "expected": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "actual": "e7adc8dae34ee7f73323f818658012bd037453c35e2fff716094f8dc89fd6375",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UDP_CHAR_MONEY",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "UPD_ITEM_OWNER",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              9
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              43
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "characters": {
+          "missing": [
+            [
+              1,
+              101,
+              "Amber",
+              30,
+              0,
+              98565,
+              0
+            ]
+          ],
+          "extra": [
+            [
+              1,
+              101,
+              "Amber",
+              30,
+              0,
+              98560,
+              0
+            ]
+          ]
+        },
+        "character_inventory": {
+          "missing": [
+            [
+              103,
+              2,
+              0,
+              23
+            ],
+            [
+              200,
+              1,
+              0,
+              26
+            ]
+          ],
+          "extra": [
+            [
+              103,
+              1,
+              0,
+              26
+            ]
+          ]
+        }
+      },
+      "difference": "characters expected minus actual [((1, 101, 'Amber', 30, 0, 98565, 0), 1), ((1, 101, 'Amber', 30, 0, 98560, 0), -1)]",
+      "safe": false
+    },
+    {
+      "action": "trade.exchange.autosave",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "expected": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "actual": "e7adc8dae34ee7f73323f818658012bd037453c35e2fff716094f8dc89fd6375",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UDP_CHAR_MONEY",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "UPD_ITEM_OWNER",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              9
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              43
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "characters": {
+          "missing": [
+            [
+              1,
+              101,
+              "Amber",
+              30,
+              0,
+              98565,
+              0
+            ]
+          ],
+          "extra": [
+            [
+              1,
+              101,
+              "Amber",
+              30,
+              0,
+              98560,
+              0
+            ]
+          ]
+        },
+        "character_inventory": {
+          "missing": [
+            [
+              103,
+              2,
+              0,
+              23
+            ],
+            [
+              200,
+              1,
+              0,
+              26
+            ]
+          ],
+          "extra": [
+            [
+              103,
+              1,
+              0,
+              26
+            ]
+          ]
+        }
+      },
+      "difference": "characters expected minus actual [((1, 101, 'Amber', 30, 0, 98565, 0), 1), ((1, 101, 'Amber', 30, 0, 98560, 0), -1)]",
+      "safe": false
+    },
+    {
+      "action": "trade.exchange.autosave",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "expected": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "actual": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "statements": [
+        [
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UDP_CHAR_MONEY",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "UPD_ITEM_OWNER",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              43
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              9
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "trade.exchange.autosave",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "expected": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "actual": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "statements": [
+        [
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UDP_CHAR_MONEY",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "UPD_ITEM_OWNER",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              43
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              9
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "inventory.split.autosave",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "expected": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "actual": "0dc307dcdc435d186bb64b4db86bff7b038741259abff86cd9c67edf7a30ceaa",
+      "statements": [
+        [
+          "UPD_ITEM_COUNT",
+          "REP_ITEM_INSTANCE",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              43
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "item_instance": {
+          "missing": [
+            [
+              104,
+              2589,
+              1,
+              6
+            ]
+          ],
+          "extra": [
+            [
+              104,
+              2589,
+              1,
+              10
+            ]
+          ]
+        }
+      },
+      "difference": "item_instance expected minus actual [((104, 2589, 1, 6), 1), ((104, 2589, 1, 10), -1)]",
+      "safe": false
+    },
+    {
+      "action": "inventory.split.autosave",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "expected": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "actual": "0dc307dcdc435d186bb64b4db86bff7b038741259abff86cd9c67edf7a30ceaa",
+      "statements": [
+        [
+          "UPD_ITEM_COUNT",
+          "REP_ITEM_INSTANCE",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              43
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {
+        "item_instance": {
+          "missing": [
+            [
+              104,
+              2589,
+              1,
+              6
+            ]
+          ],
+          "extra": [
+            [
+              104,
+              2589,
+              1,
+              10
+            ]
+          ]
+        }
+      },
+      "difference": "item_instance expected minus actual [((104, 2589, 1, 6), 1), ((104, 2589, 1, 10), -1)]",
+      "safe": false
+    },
+    {
+      "action": "inventory.split.autosave",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "expected": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "actual": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "statements": [
+        [
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ],
+        [
+          "UPD_ITEM_COUNT",
+          "REP_ITEM_INSTANCE",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              43
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "inventory.split.autosave",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "expected": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "actual": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "statements": [
+        [
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ],
+        [
+          "UPD_ITEM_COUNT",
+          "REP_ITEM_INSTANCE",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              43
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    }
+  ],
+  "guarded": [
+    {
+      "action": "mail.collect",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "bf2a300ebbb4753a3ad944b3742bfb6e08a914eea0f0bc72b807c6896cd5e779",
+      "expected": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "actual": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "statements": [
+        [
+          "GUARD_MAIL_ITEM",
+          "GUARD_MAIL_MONEY",
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_MAIL_ITEM",
+          "GUARD_MAIL_MONEY",
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "mail.collect",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "bf2a300ebbb4753a3ad944b3742bfb6e08a914eea0f0bc72b807c6896cd5e779",
+      "expected": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "actual": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "statements": [
+        [
+          "GUARD_MAIL_ITEM",
+          "GUARD_MAIL_MONEY",
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_MAIL_ITEM",
+          "GUARD_MAIL_MONEY",
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "mail.collect",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "bf2a300ebbb4753a3ad944b3742bfb6e08a914eea0f0bc72b807c6896cd5e779",
+      "expected": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "actual": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "statements": [
+        [
+          "GUARD_MAIL_ITEM",
+          "GUARD_MAIL_MONEY",
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_MAIL_ITEM",
+          "GUARD_MAIL_MONEY",
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "mail.collect",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "bf2a300ebbb4753a3ad944b3742bfb6e08a914eea0f0bc72b807c6896cd5e779",
+      "expected": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "actual": "736ede880256f0faaf1d6889983e25877cb17f680e7a5b0964ab5eb9f03336f4",
+      "statements": [
+        [
+          "GUARD_MAIL_ITEM",
+          "GUARD_MAIL_MONEY",
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_MAIL_ITEM",
+          "GUARD_MAIL_MONEY",
+          "DEL_MAIL_ITEM",
+          "DEL_MAIL_BY_ID",
+          "REP_INVENTORY_ITEM",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.withdraw",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "actual": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "statements": [
+        [
+          "GUARD_GUILD_SLOT",
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "GUARD_GUILD_SLOT",
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.withdraw",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "actual": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "statements": [
+        [
+          "GUARD_GUILD_SLOT",
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "GUARD_GUILD_SLOT",
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.withdraw",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "actual": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "statements": [
+        [
+          "GUARD_GUILD_SLOT",
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "GUARD_GUILD_SLOT",
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.withdraw",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "actual": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "statements": [
+        [
+          "GUARD_GUILD_SLOT",
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "GUARD_GUILD_SLOT",
+          "UDP_CHAR_MONEY",
+          "UPD_GUILD_BANK_MONEY",
+          "DEL_GUILD_BANK_ITEM",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              7
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.settle",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "236068b178573c6c1bf60432a4e7d3283060464231ed429b9fc2348cd531cdf3",
+      "expected": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "actual": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "statements": [
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ],
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "sql-error",
+              1,
+              3
+            ],
+            [
+              "rollback",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.settle",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "236068b178573c6c1bf60432a4e7d3283060464231ed429b9fc2348cd531cdf3",
+      "expected": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "actual": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "statements": [
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ],
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "sql-error",
+              1,
+              3
+            ],
+            [
+              "rollback",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.settle",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "236068b178573c6c1bf60432a4e7d3283060464231ed429b9fc2348cd531cdf3",
+      "expected": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "actual": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "statements": [
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ],
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "sql-error",
+              1,
+              3
+            ],
+            [
+              "rollback",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.settle",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "236068b178573c6c1bf60432a4e7d3283060464231ed429b9fc2348cd531cdf3",
+      "expected": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "actual": "92dcb176d388ae6b8b9be5fca11a7b7cf4c8898e547890084314475788c1f54d",
+      "statements": [
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ],
+        [
+          "DEL_AUCTION",
+          "INS_MAIL",
+          "INS_MAIL_ITEM",
+          "UPD_ITEM_OWNER",
+          "INS_MAIL"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "sql-error",
+              1,
+              3
+            ],
+            [
+              "rollback",
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.balance",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.balance",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.balance",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.balance",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.ordered",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.ordered",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.ordered",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "bank.ordered",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "82f274b6d4fca71b64b1a2b8c5e95d9f84c8256473132763a4b98623eeb296bb",
+      "expected": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "actual": "b1422cfea98041f49ca5d0f62f1cab29f4bb133b96adb0d55124111cbebd0c9b",
+      "statements": [
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ],
+        [
+          "GUARD_GUILD_FUNDS",
+          "DEBIT_GUILD",
+          "UDP_CHAR_MONEY"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.bid",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "f202e6b9a8f271d1827e6101ecd082e7afedb2d6ff7b32cfae95b1d01eb32d18",
+      "expected": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "actual": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "statements": [
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY_ACCUMULATIVE",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              2,
+              0
+            ],
+            [
+              "commit",
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.bid",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "f202e6b9a8f271d1827e6101ecd082e7afedb2d6ff7b32cfae95b1d01eb32d18",
+      "expected": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "actual": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "statements": [
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY_ACCUMULATIVE",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              2,
+              0
+            ],
+            [
+              "commit",
+              2,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.bid",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "f202e6b9a8f271d1827e6101ecd082e7afedb2d6ff7b32cfae95b1d01eb32d18",
+      "expected": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "actual": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "statements": [
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "auction.bid",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "f202e6b9a8f271d1827e6101ecd082e7afedb2d6ff7b32cfae95b1d01eb32d18",
+      "expected": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "actual": "1b382e89e264353a421b4acd10233a41a2f0a5a5671873ad1e91f53a96543c6b",
+      "statements": [
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ],
+        [
+          "GUARD_AUCTION",
+          "UDP_CHAR_MONEY",
+          "UPD_AUCTION_BID"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "trade.exchange.autosave",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "expected": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "actual": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UDP_CHAR_MONEY",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "UPD_ITEM_OWNER",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              9
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "trade.exchange.autosave",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "expected": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "actual": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "statements": [
+        [
+          "UDP_CHAR_MONEY",
+          "UDP_CHAR_MONEY",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "UPD_ITEM_OWNER",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              9
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "trade.exchange.autosave",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "expected": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "actual": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "statements": [
+        [
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UDP_CHAR_MONEY",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "UPD_ITEM_OWNER",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              48
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              9
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "trade.exchange.autosave",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "10b51b6d63c74565a80f320c12b953eee09abf3503378075e7458e88fe4f749d",
+      "expected": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "actual": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "statements": [
+        [
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ],
+        [
+          "UDP_CHAR_MONEY",
+          "UDP_CHAR_MONEY",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "DEL_CHAR_INVENTORY_BY_ITEM",
+          "UPD_ITEM_OWNER",
+          "UPD_ITEM_OWNER",
+          "REP_INVENTORY_ITEM",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              48
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              9
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "inventory.split.autosave",
+      "first": "left",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "expected": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "actual": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "statements": [
+        [
+          "UPD_ITEM_COUNT",
+          "REP_ITEM_INSTANCE",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "inventory.split.autosave",
+      "first": "left",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 1,
+      "initial": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "expected": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "actual": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "statements": [
+        [
+          "UPD_ITEM_COUNT",
+          "REP_ITEM_INSTANCE",
+          "REP_INVENTORY_ITEM"
+        ],
+        [
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ]
+      ],
+      "expected_success": [
+        true,
+        false
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "worker_success": false,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "rollback",
+              1,
+              2
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "inventory.split.autosave",
+      "first": "right",
+      "repetition": 0,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "expected": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "actual": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "statements": [
+        [
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ],
+        [
+          "UPD_ITEM_COUNT",
+          "REP_ITEM_INSTANCE",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              48
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    },
+    {
+      "action": "inventory.split.autosave",
+      "first": "right",
+      "repetition": 1,
+      "lock_wait": true,
+      "attempts": [
+        1,
+        1
+      ],
+      "completions": 2,
+      "initial": "fcb44e6660e9d36affa088f74b9613bc61da4825d4a7dbd35331d6d21bd251c8",
+      "expected": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "actual": "29aa8178245fc66800a871a6f5ff94a9b87cb2d2d1427c2a94addf9eed1b4c1b",
+      "statements": [
+        [
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "GUARD_ITEM",
+          "UPD_CHARACTER",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "UPD_ITEM_COUNT",
+          "REP_INVENTORY_ITEM",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "REP_CHAR_QUESTSTATUS",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "INS_CHAR_SPELL",
+          "DEL_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN",
+          "INS_CHAR_SPELL_COOLDOWN"
+        ],
+        [
+          "UPD_ITEM_COUNT",
+          "REP_ITEM_INSTANCE",
+          "REP_INVENTORY_ITEM"
+        ]
+      ],
+      "expected_success": [
+        true,
+        true
+      ],
+      "workers": [
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "paused",
+              1,
+              1
+            ],
+            [
+              "commit",
+              1,
+              48
+            ]
+          ]
+        },
+        {
+          "worker_success": true,
+          "attempts": 1,
+          "unknown_logged": false,
+          "trace": [
+            [
+              "begin",
+              1,
+              0
+            ],
+            [
+              "commit",
+              1,
+              4
+            ]
+          ]
+        }
+      ],
+      "differing_rows": {},
+      "difference": null,
+      "safe": true
+    }
+  ]
+}

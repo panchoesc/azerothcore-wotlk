@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AccountMgr.h"
 #include "Chat.h"
 #include "RBAC.h"
@@ -30,6 +31,8 @@
 #include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "Player.h"
+#include "../../../../project/game/GoldChange.h"
+#include "../../../../project/game/WorldTransfer.h"
 #include "ScriptMgr.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -353,8 +356,10 @@ void WorldSession::HandleSendMail(WorldPacket& recvData)
         if (money >= 10 * GOLD)
         {
             CleanStringForMysqlQuery(subject);
-            CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"{}\", NOW(), {})",
-                GetAccountId(), player->GetGUID().GetCounter(), player->GetName(), player->GetSession()->GetRemoteAddress(), rc_account, receiver, money, subject, 5);
+            CharacterDatabase.Execute(
+                CharacterStatement(CHAR_INS_MONEY_LOG,
+                    GetAccountId(), player->GetGUID().GetCounter(), player->GetName(),
+                        player->GetSession()->GetRemoteAddress(), rc_account, receiver, money, subject, 5));
         }
     }
 
@@ -562,7 +567,14 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
     uint8 msg = _player->CanStoreItem(NULL_BAG, NULL_SLOT, dest, it, false);
     if (msg == EQUIP_ERR_OK)
     {
-        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        if (!Acore::WorldTransfer::Checkpoint(player))
+        {
+            player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_INTERNAL_ERROR);
+            return;
+        }
+
+        auto trans = std::make_shared<Acore::WorldTransfer>();
+        trans->Append(CharacterStatement(CHAR_GUARD_MAIL_ITEM, mailId, itemLowGuid, player->GetGUID().GetCounter()));
         m->RemoveItem(itemLowGuid);
         m->removedItems.push_back(itemLowGuid);
 
@@ -595,8 +607,10 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
                     }
                     std::string subj = m->subject;
                     CleanStringForMysqlQuery(subj);
-                    CharacterDatabase.Execute("INSERT INTO log_money VALUES({}, {}, \"{}\", \"{}\", {}, \"{}\", {}, \"{}\", NOW(), {})",
-                        GetAccountId(), player->GetGUID().GetCounter(), player->GetName(), player->GetSession()->GetRemoteAddress(), sender_accId, senderName, m->COD, subj, 1);
+                    CharacterDatabase.Execute(
+                        CharacterStatement(CHAR_INS_MONEY_LOG,
+                            GetAccountId(), player->GetGUID().GetCounter(), player->GetName(),
+                                player->GetSession()->GetRemoteAddress(), sender_accId, senderName, m->COD, subj, 1));
                 }
             }
 
@@ -623,10 +637,15 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
 
         player->SaveInventoryAndGoldToDB(trans);
         player->_SaveMail(trans);
-        CharacterDatabase.CommitTransaction(trans);
+        if (!CharacterDatabase.AsyncCommitTransaction(trans).m_future.get())
+        {
+            player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_ERR_INTERNAL_ERROR);
+            RequireTransferReload();
+            return;
+        }
 
+        trans->Publish();
         player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_OK, 0, itemLowGuid, count);
-
         sScriptMgr->OnPlayerAfterTakeItemFromMail(player, stored, count);
     }
     else
@@ -652,29 +671,49 @@ void WorldSession::HandleMailTakeMoney(WorldPacket& recvData)
         return;
     }
 
-    if (!player->ModifyMoney(m->money, false))
+    uint32 const taken = m->money;
+    auto next = taken && taken <= MAX_MONEY_AMOUNT ? Acore::GoldAfterChange(*player, taken, false) : std::nullopt;
+    if (!next)
     {
         player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_EQUIP_ERROR, EQUIP_ERR_TOO_MUCH_GOLD);
         return;
     }
 
-    if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
+    // This opcode runs on the world thread. Do not expose spendable gold, clear
+    // the attachment or flush unrelated dirty mail before the guarded commit.
+    auto const guid = player->GetGUID().GetCounter();
+    auto trans = CharacterDatabase.BeginTransaction();
+    trans->Append(CharacterStatement(CHAR_GUARD_MAIL_MONEY, mailId, guid, taken));
+    trans->Append(CharacterStatement(CHAR_CLEAR_MAIL_MONEY, mailId, guid));
+    auto* gold = CharacterDatabase.GetPreparedStatement(CHAR_UDP_CHAR_MONEY);
+    gold->SetArguments(*next, guid);
+    trans->Append(gold);
+    auto result = CharacterDatabase.AsyncCommitTransaction(trans).m_future.get();
+    if (!result)
     {
-        LOG_GM(GetAccountId(), "GM {} (Account: {}) took mail money: {} from mailbox",
-            player->GetName(), GetAccountId(), m->money);
+        auto snapshot = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAIL_BALANCES, mailId, guid));
+        if (snapshot)
+        {
+            auto fields = snapshot->Fetch();
+            m->money = fields[1].Get<uint32>();
+            if (result.status == TransactionResult::Unknown)
+                player->SetMoney(fields[0].Get<uint32>());
+        }
+        else
+            RequireTransferReload();
+
+        player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_ERR_INTERNAL_ERROR);
+        return;
     }
 
     m->money = 0;
-    m->state = MAIL_STATE_CHANGED;
-    player->m_mailsUpdated = true;
-
+    player->SetMoney(*next);
+    if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
+    {
+        LOG_GM(GetAccountId(), "GM {} (Account: {}) took mail money: {} from mailbox",
+            player->GetName(), GetAccountId(), taken);
+    }
     player->SendMailResult(mailId, MAIL_MONEY_TAKEN, MAIL_OK);
-
-    // save money and mail to prevent cheating
-    CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
-    player->SaveGoldToDB(trans);
-    player->_SaveMail(trans);
-    CharacterDatabase.CommitTransaction(trans);
 }
 
 //called when player lists his received mails

@@ -18,6 +18,7 @@
 #pragma once
 
 #include "DatabaseEnv.h"
+#include "MySQLConnection.h"
 #include <span>
 #include <string_view>
 
@@ -44,8 +45,8 @@ enum AdditionalLoginStatements : uint32
     LOGIN_SEL_LATEST_UPDATE,
     LOGIN_SEL_BUILD_INFO,
     LOGIN_SEL_TOTP_SECRETS,
-    LOGIN_SEL_ACCOUNT_PREFIX_ORDERED,
-    LOGIN_SEL_ACCOUNT_PREFIX,
+    LOGIN_GUARD_SESSION_KEY = 132,
+    LOGIN_GUARD_ONLINE,
     LOGIN_STATEMENT_COUNT
 };
 
@@ -67,6 +68,7 @@ struct AuthQuery
     std::string_view Name;
     std::string_view Sql;
     ConnectionFlags Flags;
+    StatementResult Result = StatementResult::None;
 };
 
 AC_DATABASE_API std::vector<AuthQuery> ReadAuthQueries(std::string_view engine);

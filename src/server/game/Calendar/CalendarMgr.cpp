@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "CalendarMgr.h"
 #include "GameTime.h"
 #include "Guild.h"
@@ -66,7 +67,7 @@ void CalendarMgr::LoadFromDB()
     _maxInviteId = 0;
 
     //                                                       0   1        2      3            4     5        6          7      8
-    if (QueryResult result = CharacterDatabase.Query("SELECT id, creator, title, description, type, dungeon, eventtime, flags, time2 FROM calendar_events"))
+    if (PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_CALENDAR_EVENTS)))
         do
         {
             Field* fields = result->Fetch();
@@ -99,7 +100,7 @@ void CalendarMgr::LoadFromDB()
     count = 0;
 
     //                                                       0   1      2        3       4       5            6      7
-    if (QueryResult result = CharacterDatabase.Query("SELECT id, event, invitee, sender, status, statustime, `rank`, text FROM calendar_invites"))
+    if (PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_CALENDAR_INVITES)))
         do
         {
             Field* fields = result->Fetch();

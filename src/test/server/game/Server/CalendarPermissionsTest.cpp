@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "ArenaTeam.h"
 #include "ArenaTeamMgr.h"
 #include "CalendarMgr.h"
@@ -151,7 +152,7 @@ protected:
         CalendarPacketCapture::TargetSession = nullptr;
         CalendarPacketCapture::Capturing = true;
 
-        CharacterDatabase.InitPreparedStatementSizesForTest(MAX_CHARACTERDATABASE_STATEMENTS, 32);
+        CharacterDatabase.InitPreparedStatementSizesForTest(CHAR_STATEMENT_COUNT, 32);
         DrainQueuedCharacterOperations();
 
         Creator = CreatePlayerInAccessor(8101, "Calcreator");

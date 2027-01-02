@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "ArenaTeam.h"
 #include "ArenaTeamMgr.h"
 #include "Guild.h"
@@ -209,8 +210,8 @@ void WorldSession::HandlePetitionBuyOpcode(WorldPacket& recvData)
     {
         LOG_DEBUG("network", "Invalid petition: {}", petition->petitionGuid.ToString());
 
-        trans->Append("DELETE FROM petition WHERE petitionguid = {}", petition->petitionGuid.GetCounter());
-        trans->Append("DELETE FROM petition_sign WHERE petitionguid = {}", petition->petitionGuid.GetCounter());
+        trans->Append(CharacterStatement(CHAR_DEL_BY_PETITION, petition->petitionGuid.GetCounter()));
+        trans->Append(CharacterStatement(CHAR_DEL_BY_PETITION_SIGN, petition->petitionGuid.GetCounter()));
 
         // xinef: clear petition store
         sPetitionMgr->RemovePetition(petition->petitionGuid);

@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "MailMgr.h"
 #include "CharacterCache.h"
 #include "Common.h"
@@ -50,7 +51,7 @@ void MailMgr::OnMailReturned(ObjectGuid::LowType oldReceiverLow, ObjectGuid::Low
 
 void MailMgr::LoadMailCounts()
 {
-    QueryResult result = CharacterDatabase.Query("SELECT receiver, COUNT(receiver) FROM mail GROUP BY receiver");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAIL_COUNTS));
     if (!result)
         return;
 
@@ -64,7 +65,8 @@ void MailMgr::LoadMailCounts()
 void MailMgr::RecountMailCount(ObjectGuid::LowType receiverLow)
 {
     int32 count = 0;
-    if (QueryResult result = CharacterDatabase.Query("SELECT COUNT(*) FROM mail WHERE receiver = {}", receiverLow))
+    if (PreparedQueryResult result = CharacterDatabase.Query(
+        CharacterStatement(CHAR_SEL_RECEIVER_MAIL_COUNT, receiverLow)))
         count = static_cast<int32>((*result)[0].Get<uint64>());
 
     sCharacterCache->UpdateCharacterMailCount(ObjectGuid(HighGuid::Player, receiverLow), count, true);

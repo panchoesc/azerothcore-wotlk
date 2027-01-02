@@ -22,6 +22,7 @@
 #include "CryptoGenerics.h"
 #include "CryptoHash.h"
 #include "CryptoRandom.h"
+#include "AuthQueries.h"
 #include "DatabaseEnv.h"
 #include "IPLocation.h"
 #include "Log.h"
@@ -189,6 +190,7 @@ bool AuthSession::Update()
         return false;
 
     _queryProcessor.ProcessReadyCallbacks();
+    _loginCommits.ProcessReadyCallbacks();
 
     if (!IsAuthed() && IsPreAuthTimedOut())
     {
@@ -553,9 +555,18 @@ bool AuthSession::HandleLogonProof()
         stmt->SetData(2, _localizationName);
         stmt->SetData(3, _os);
         stmt->SetData(4, _accountInfo.Login);
-        _queryProcessor.AddCallback(LoginDatabase.AsyncQuery(stmt)
-            .WithPreparedCallback([this, M2 = Acore::Crypto::SRP6::GetSessionVerifier(logonProof->A, logonProof->clientM, _sessionKey)](PreparedQueryResult const&)
+        auto login = LoginDatabase.BeginTransaction();
+        login->Append(stmt);
+        login->Append(LoginStatement(LOGIN_GUARD_SESSION_KEY, _accountInfo.Id, _sessionKey));
+        auto& commit = _loginCommits.AddCallback(LoginDatabase.AsyncCommitTransaction(login));
+        commit.AfterComplete([this, M2 = Acore::Crypto::SRP6::GetSessionVerifier(logonProof->A, logonProof->clientM, _sessionKey)](bool confirmed)
         {
+            if (!confirmed)
+            {
+                CloseSocket();
+                return;
+            }
+
             // Finish SRP6 and send the final result to the client
             ByteBuffer packet;
             if (_expversion & POST_BC_EXP_FLAG)                 // 2.x and 3.x clients
@@ -585,7 +596,7 @@ bool AuthSession::HandleLogonProof()
 
             SendPacket(packet);
             _status = STATUS_AUTHED;
-        }));
+        });
     }
     else
     {

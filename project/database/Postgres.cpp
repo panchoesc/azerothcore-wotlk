@@ -142,11 +142,13 @@ namespace
 
         bool Compatible() const override { return _conn && PQstatus(_conn.get()) == CONNECTION_OK; }
 
-        std::optional<uint32> Prepare(uint32 id, std::string_view sql) override
+        std::optional<uint32> Prepare(uint32 id, std::string_view sql, StatementResult policy) override
         {
             if (id >= _sql.size())
                 _sql.resize(id + 1);
 
+            _results.resize(_sql.size());
+            _results[id] = policy;
             _sql[id] = BindMarkers(sql);
             if (!Register(id))
                 return std::nullopt;
@@ -159,7 +161,18 @@ namespace
         }
 
         bool Execute(std::string_view sql) override { return bool(Run(sql)); }
-        bool Execute(PreparedStatementBase* stmt) override { return bool(Run(stmt)); }
+        bool Execute(PreparedStatementBase* stmt) override
+        {
+            auto result = Run(stmt, Operation::Write);
+            if (!result)
+                return false;
+            if (_results.at(stmt->GetIndex()) == StatementResult::RequireOneRow && (!_transaction || PQntuples(result.get()) != 1))
+            {
+                _error = UnknownError();
+                return false;
+            }
+            return true;
+        }
 
         ResultSet* Query(std::string_view sql) override
         {
@@ -169,7 +182,7 @@ namespace
 
         PreparedResultSet* Query(PreparedStatementBase* stmt) override
         {
-            auto result = Run(stmt);
+            auto result = Run(stmt, Operation::Read);
             return result && PQntuples(result.get()) ? new PreparedResultSet(Buffer(result.get())) : nullptr;
         }
 
@@ -345,7 +358,7 @@ namespace
                     LOG_ERROR("sql.sql", "PostgreSQL write outcome unknown. Statement will not be replayed.");
 
                 Reconnect();
-                _error = UnknownError();
+                _error = operation == Operation::Commit ? CommitUnknown : UnknownError();
                 if (_transaction || operation != Operation::Read || attempt >= 2)
                     return Result(nullptr, PQclear);
             }
@@ -356,7 +369,7 @@ namespace
             return Dispatch(operation, [&] { return PQexec(_conn.get(), std::string(sql).c_str()); });
         }
 
-        Result Run(PreparedStatementBase* stmt)
+        Result Run(PreparedStatementBase* stmt, Operation operation)
         {
             auto const& params = stmt->GetParameters();
             std::vector<std::string> text(params.size());
@@ -387,8 +400,6 @@ namespace
                 }, params[i].data);
             }
 
-            // AsyncQuery also carries login proof writes for their completion callbacks.
-            auto operation = _sql.at(stmt->GetIndex()).starts_with("SELECT ") ? Operation::Read : Operation::Write;
             return Dispatch(operation, [&]
             {
                 return PQexecPrepared(_conn.get(), std::to_string(stmt->GetIndex()).c_str(), params.size(),
@@ -399,6 +410,7 @@ namespace
         MySQLConnectionInfo const& _info;
         Connection _conn{nullptr, PQfinish};
         std::vector<std::string> _sql;
+        std::vector<StatementResult> _results;
         uint32 _error = 0;
         bool _transaction = false;
         bool _lostBeforeCommit = false;

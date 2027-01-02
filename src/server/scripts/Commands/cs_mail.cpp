@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "Bag.h"
 #include "CharacterCache.h"
 #include "Chat.h"
@@ -139,10 +140,8 @@ public:
         {
             ObjectGuid::LowType lowGuid = target->GetGUID().GetCounter();
 
-            QueryResult result = CharacterDatabase.Query(
-                "SELECT id, messageType, sender, receiver, subject, body, expire_time, deliver_time, money, cod, checked, stationery, mailTemplateId"
-                " FROM mail WHERE receiver = {} AND deliver_time <= {} ORDER BY id DESC",
-                lowGuid, GameTime::GetGameTime().count());
+            PreparedQueryResult result = CharacterDatabase.Query(
+                CharacterStatement(CHAR_SEL_DELIVERED_MAIL, lowGuid, GameTime::GetGameTime().count()));
 
             if (!result)
             {
@@ -165,7 +164,7 @@ public:
                 uint32 deliverTime  = fields[7].Get<uint32>();
                 uint32 money        = fields[8].Get<uint32>();
                 uint32 cod          = fields[9].Get<uint32>();
-                uint32 checked      = fields[10].Get<uint32>();
+                uint32 checked      = fields[10].Get<uint8>();
                 uint8 stationery    = fields[11].Get<uint8>();
                 uint16 mailTemplate = fields[12].Get<uint16>();
 
@@ -190,9 +189,7 @@ public:
     static bool HandleMailReturnCommand(ChatHandler* handler, PlayerIdentifier target, uint32 mailId)
     {
         // Query mail data from DB so this works for offline players
-        QueryResult result = CharacterDatabase.Query(
-            "SELECT messageType, sender, receiver, subject, body, money, mailTemplateId, checked, deliver_time"
-            " FROM mail WHERE id = {}", mailId);
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAIL_DETAIL, mailId));
 
         if (!result)
         {
@@ -208,7 +205,7 @@ public:
         std::string body    = fields[4].Get<std::string>();
         uint32 money        = fields[5].Get<uint32>();
         uint16 mailTemplate = fields[6].Get<uint16>();
-        uint32 checked      = fields[7].Get<uint32>();
+        uint32 checked      = fields[7].Get<uint8>();
         uint32 deliverTime  = fields[8].Get<uint32>();
 
         // Reject undelivered mail, same as the core handler
@@ -258,11 +255,7 @@ public:
         // here.
         std::vector<std::pair<Item*, bool /*loadedFromDb*/>> attachments;
 
-        QueryResult itemResult = CharacterDatabase.Query(
-            "SELECT creatorGuid, giftCreatorGuid, count, duration, charges, flags, enchantments,"
-            " randomPropertyId, durability, playedTime, text, mi.item_guid, itemEntry, ii.owner_guid"
-            " FROM mail_items mi LEFT JOIN item_instance ii ON mi.item_guid = ii.guid"
-            " WHERE mi.mail_id = {}", mailId);
+        PreparedQueryResult itemResult = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAIL_ATTACHMENTS, mailId));
 
         if (itemResult)
         {

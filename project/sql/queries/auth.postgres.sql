@@ -99,9 +99,3 @@ SELECT to_char(to_timestamp(bandate), 'YYYY-MM-DD..HH24:MI:SS') as bandate, unba
 
 -- LOGIN_SEL_IP_HISTORY SYNCH
 SELECT ip, to_char(to_timestamp(bandate), 'YYYY-MM-DD HH24:MI:SS'), to_char(to_timestamp(unbandate), 'YYYY-MM-DD HH24:MI:SS'), greatest(unbandate - floor(extract(epoch from statement_timestamp()))::bigint, 0) AS timeRemaining, banreason, bannedby, (unbandate = bandate)::int AS permanent FROM ip_banned WHERE ip = ?
-
--- LOGIN_SEL_ACCOUNT_PREFIX_ORDERED SYNCH
-SELECT id FROM account WHERE account_pattern(username) COLLATE "default" ILIKE CONCAT(account_pattern(?::text), '%') ORDER BY id
-
--- LOGIN_SEL_ACCOUNT_PREFIX SYNCH
-SELECT id FROM account WHERE account_pattern(username) COLLATE "default" ILIKE CONCAT(account_pattern(?::text), '%')

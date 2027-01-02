@@ -21,6 +21,7 @@
 #include "Config.h"
 #include "CryptoHash.h"
 #include "CryptoRandom.h"
+#include "AuthQueries.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
 #include "IPLocation.h"
@@ -248,6 +249,7 @@ bool WorldSocket::Update()
         return false;
 
     _queryProcessor.ProcessReadyCallbacks();
+    _loginCommits.ProcessReadyCallbacks();
 
     if (!_authed && IsPreAuthTimedOut())
     {
@@ -768,6 +770,9 @@ void WorldSocket::HandleAuthSessionCallback(std::shared_ptr<ClientAuthSession> a
         return;
     }
 
+    auto login = LoginDatabase.BeginTransaction();
+    login->Append(LoginStatement(LOGIN_UPD_ACCOUNT_ONLINE, 1, account.Id));
+    login->Append(LoginStatement(LOGIN_GUARD_ONLINE, account.Id, 1));
     if (!sToCloud9Sidecar->ClusterModeEnabled())
     {
         LOG_DEBUG("network", "WorldSocket::HandleAuthSession: Client '{}' authenticated successfully from {}.", authSession->Account, address);
@@ -776,7 +781,7 @@ void WorldSocket::HandleAuthSessionCallback(std::shared_ptr<ClientAuthSession> a
         stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_LAST_IP);
         stmt->SetData(0, address);
         stmt->SetData(1, authSession->Account);
-        LoginDatabase.Execute(stmt);
+        login->Append(stmt);
 
         //! Negative mutetime indicates amount of seconds to be muted effective on next login - which is now.
         if (account.MuteTime < 0)
@@ -786,34 +791,45 @@ void WorldSocket::HandleAuthSessionCallback(std::shared_ptr<ClientAuthSession> a
             auto* stmt = LoginDatabase.GetPreparedStatement(LOGIN_UPD_MUTE_TIME_LOGIN);
             stmt->SetData(0, account.MuteTime);
             stmt->SetData(1, account.Id);
-            LoginDatabase.Execute(stmt);
+            login->Append(stmt);
         }
     }
 
-    // At this point, we can safely hook a successful login
-    sScriptMgr->OnAccountLogin(account.Id);
-
-    _authed = true;
-
-    sScriptMgr->OnLastIpUpdate(account.Id, address);
-
-    _worldSession = new WorldSession(account.Id, std::move(authSession->Account), account.Flags, shared_from_this(), account.Security,
-        account.Expansion, account.MuteTime, account.Locale, account.Recruiter, account.IsRectuiter, account.Security ? true : false, account.TotalTime);
-
-    _worldSession->ApplyAddonsInfo(std::move(addons));
-
-    // Initialize Warden system only if it is enabled by config
-    if (!sToCloud9Sidecar->ClusterModeEnabled() && wardenActive)
+    auto& commit = _loginCommits.AddCallback(LoginDatabase.AsyncCommitTransaction(login));
+    commit.AfterComplete([this, authSession, account, address, wardenActive, addons = std::move(addons)](bool confirmed) mutable
     {
-        // TODO: move warden outside of a node?
-        _worldSession->InitWarden(account.SessionKey, account.OS);
-    }
+        if (!confirmed)
+        {
+            SendAuthResponseError(AUTH_UNAVAILABLE);
+            DelayedCloseSocket();
+            return;
+        }
 
-    _worldSession->ValidateAccountFlags();
+        // At this point, we can safely hook a successful login
+        sScriptMgr->OnAccountLogin(account.Id);
 
-    sWorldSessionMgr->AddSession(_worldSession);
+        _authed = true;
 
-    AsyncRead();
+        sScriptMgr->OnLastIpUpdate(account.Id, address);
+
+        _worldSession = new WorldSession(account.Id, std::move(authSession->Account), account.Flags, shared_from_this(), account.Security,
+            account.Expansion, account.MuteTime, account.Locale, account.Recruiter, account.IsRectuiter, account.Security ? true : false, account.TotalTime);
+
+        _worldSession->ApplyAddonsInfo(std::move(addons));
+
+        // Initialize Warden system only if it is enabled by config
+        if (!sToCloud9Sidecar->ClusterModeEnabled() && wardenActive)
+        {
+            // TODO: move warden outside of a node?
+            _worldSession->InitWarden(account.SessionKey, account.OS);
+        }
+
+        _worldSession->ValidateAccountFlags();
+
+        sWorldSessionMgr->AddSession(_worldSession);
+
+        AsyncRead();
+    });
 }
 
 void WorldSocket::SendAuthResponseError(uint8 code)

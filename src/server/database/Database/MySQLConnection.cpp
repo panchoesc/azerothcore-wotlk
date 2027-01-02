@@ -111,13 +111,13 @@ bool MySQLConnection::PrepareStatements()
     return !m_prepareError;
 }
 
-void MySQLConnection::PrepareStatement(uint32 index, std::string_view sql, ConnectionFlags flags)
+void MySQLConnection::PrepareStatement(uint32 index, std::string_view sql, ConnectionFlags flags, StatementResult result)
 {
     ASSERT(index < m_stmts.size());
     if (!(m_connectionFlags & flags))
         return;
 
-    m_stmts[index] = _engine->Prepare(index, sql);
+    m_stmts[index] = _engine->Prepare(index, sql, result);
     if (!m_stmts[index])
         m_prepareError = true;
 }

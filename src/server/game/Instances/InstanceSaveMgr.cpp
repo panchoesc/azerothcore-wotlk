@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "InstanceSaveMgr.h"
 #include "Common.h"
 #include "Config.h"
@@ -266,22 +267,22 @@ void InstanceSaveMgr::LoadInstances()
     uint32 oldMSTime = getMSTime();
 
     // Delete character_instance for non-existent character
-    CharacterDatabase.DirectExecute("DELETE ci.* FROM character_instance AS ci LEFT JOIN characters AS c ON ci.guid = c.guid WHERE c.guid IS NULL");
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_BINDS_WITHOUT_OWNER));
 
     // Delete expired normal instances (normals expire after 3 days even if someone is still bound to them, cleared on startup)
-    CharacterDatabase.DirectExecute("DELETE FROM instance WHERE resettime > 0 AND resettime < UNIX_TIMESTAMP()");
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_EXPIRED_INSTANCES));
 
     // Delete instance with no binds
-    CharacterDatabase.DirectExecute("DELETE i.* FROM instance AS i LEFT JOIN character_instance AS ci ON i.id = ci.instance WHERE ci.guid IS NULL");
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_UNBOUND_INSTANCES));
 
     // Delete creature_respawn, gameobject_respawn and creature_instance for non-existent instance
-    CharacterDatabase.DirectExecute("DELETE FROM creature_respawn WHERE instanceId > 0 AND instanceId NOT IN (SELECT id FROM instance)");
-    CharacterDatabase.DirectExecute("DELETE FROM gameobject_respawn WHERE instanceId > 0 AND instanceId NOT IN (SELECT id FROM instance)");
-    CharacterDatabase.DirectExecute("DELETE tmp.* FROM character_instance AS tmp LEFT JOIN instance ON tmp.instance = instance.id WHERE tmp.instance > 0 AND instance.id IS NULL");
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_CREATURE_RESPAWNS));
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_OBJECT_RESPAWNS));
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_BINDS));
 
     // Clean invalid references to instance
-    CharacterDatabase.DirectExecute("UPDATE corpse SET instanceId = 0 WHERE instanceId > 0 AND instanceId NOT IN (SELECT id FROM instance)");
-    CharacterDatabase.DirectExecute("UPDATE characters AS tmp LEFT JOIN instance ON tmp.instance_id = instance.id SET tmp.instance_id = 0 WHERE tmp.instance_id > 0 AND instance.id IS NULL");
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_UPD_CORPSE_INSTANCE));
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_UPD_PLAYER_INSTANCE));
 
     // Initialize instance id storage (Needs to be done after the trash has been clean out)
     sMapMgr->InitInstanceIds();
@@ -307,7 +308,7 @@ void InstanceSaveMgr::LoadResetTimes()
 
     // load the global respawn times for raid/heroic instances
     uint32 diff = sWorld->getIntConfig(CONFIG_INSTANCE_RESET_TIME_HOUR) * HOUR;
-    QueryResult result = CharacterDatabase.Query("SELECT mapid, difficulty, resettime FROM instance_reset");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_RESET_TIMES));
     if (result)
     {
         do
@@ -321,7 +322,7 @@ void InstanceSaveMgr::LoadResetTimes()
             if (!mapDiff)
             {
                 LOG_ERROR("instance.save", "InstanceSaveMgr::LoadResetTimes: invalid mapid({})/difficulty({}) pair in instance_reset!", mapid, difficulty);
-                CharacterDatabase.DirectExecute("DELETE FROM instance_reset WHERE mapid = '{}' AND difficulty = '{}'", mapid, difficulty);
+                CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_RESET_TIME, mapid, difficulty));
                 continue;
             }
 
@@ -351,7 +352,7 @@ void InstanceSaveMgr::LoadResetTimes()
             // initialize the reset time
             t = today + period + diff;
             SetResetTimeFor(mapid, difficulty, t);
-            CharacterDatabase.DirectExecute("INSERT INTO instance_reset VALUES ('{}', '{}', '{}')", mapid, difficulty, (uint32)t);
+            CharacterDatabase.DirectExecute(CharacterStatement(CHAR_INS_RESET_TIME, mapid, difficulty, (uint32)t));
         }
 
         // A reset missed while the server was down is scheduled below as overdue, and the first Update()
@@ -379,7 +380,7 @@ void InstanceSaveMgr::LoadResetTimes()
 
 void InstanceSaveMgr::LoadInstanceSaves()
 {
-    QueryResult result = CharacterDatabase.Query("SELECT id, map, resettime, difficulty, completedEncounters, data FROM instance ORDER BY id ASC");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_INSTANCES));
     if (result)
     {
         do
@@ -412,7 +413,7 @@ void InstanceSaveMgr::LoadCharacterBinds()
 {
     lock_instLists = true;
 
-    QueryResult result = CharacterDatabase.Query("SELECT guid, instance, permanent, extended FROM character_instance");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_BINDS));
     if (result)
     {
         do
@@ -467,15 +468,8 @@ InstanceMapLoadRows InstanceSaveMgr::LoadInstanceSavesAndBindsForMapIDs(std::vec
 {
     InstanceMapLoadRows rows;
 
-    std::stringstream mapIDsStr;
-    for (size_t i = 0; i < mapIDs.size(); ++i)
-    {
-        mapIDsStr << mapIDs[i];
-        if (i < mapIDs.size() - 1)
-            mapIDsStr << ",";
-    }
-
-    QueryResult result = CharacterDatabase.Query("SELECT id, map, resettime, difficulty, completedEncounters, data FROM instance WHERE map IN ({}) ORDER BY id ASC", mapIDsStr.str());
+    PreparedQueryResult result = CharacterDatabase.Query(
+        CharacterStatement(CHAR_SEL_MAP_INSTANCES, CharacterIdArray(mapIDs)));
     if (result)
     {
         do
@@ -493,7 +487,7 @@ InstanceMapLoadRows InstanceSaveMgr::LoadInstanceSavesAndBindsForMapIDs(std::vec
         } while (result->NextRow());
     }
 
-    result = CharacterDatabase.Query("SELECT guid, instance, permanent, extended FROM character_instance WHERE instance IN (SELECT id FROM instance WHERE map IN ({}))", mapIDsStr.str());
+    result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAP_BINDS, CharacterIdArray(mapIDs)));
     if (result)
     {
         do

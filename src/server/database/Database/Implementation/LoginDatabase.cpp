@@ -28,7 +28,7 @@ void LoginDatabaseConnection::DoPrepareStatements()
         m_stmts.resize(queries.size());
         for (uint32 i = 0; i < queries.size(); ++i)
         {
-            PrepareStatement(i, queries[i].Sql, queries[i].Flags);
+            PrepareStatement(i, queries[i].Sql, queries[i].Flags, queries[i].Result);
             if (m_prepareError)
             {
                 LOG_ERROR("sql.driver", "Cannot prepare {}", queries[i].Name);

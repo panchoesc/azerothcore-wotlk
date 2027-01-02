@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "ServerMailMgr.h"
 #include "AccountMgr.h"
 #include "AchievementMgr.h"
@@ -42,7 +43,7 @@ void ServerMailMgr::LoadMailServerTemplates()
     _serverMailStore.clear(); // for reload case
 
     //                                                    0     1              2         3         4          5       6
-    QueryResult result = CharacterDatabase.Query("SELECT `id`, `senderEntry`, `moneyA`, `moneyH`, `subject`, `body`, `active` FROM `mail_server_template`");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_SERVER_MAIL));
     if (!result)
     {
         LOG_INFO("server.loading", ">> Loaded 0 server mail rewards. DB table `mail_server_template` is empty.");
@@ -94,7 +95,7 @@ void ServerMailMgr::LoadMailServerTemplates()
 void ServerMailMgr::LoadMailServerTemplatesItems()
 {
     //                                                    0             1          2       3
-    QueryResult result = CharacterDatabase.Query("SELECT `templateID`, `faction`, `item`, `itemCount` FROM `mail_server_template_items`");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_SERVER_MAIL_ITEMS));
     if (!result)
     {
         LOG_WARN("server.loading", ">> Loaded 0 server mail items. DB table `mail_server_template_items` is empty.");
@@ -163,7 +164,7 @@ void ServerMailMgr::LoadMailServerTemplatesItems()
 void ServerMailMgr::LoadMailServerTemplatesConditions()
 {
     //                                                    0             1                2                 3
-    QueryResult result = CharacterDatabase.Query("SELECT `templateID`, `conditionType`, `conditionValue`, `conditionState` FROM `mail_server_template_conditions`");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_SERVER_MAIL_CONDITIONS));
     if (!result)
     {
         LOG_WARN("server.loading", ">> Loaded 0 server mail conditions. DB table `mail_server_template_conditions` is empty.");

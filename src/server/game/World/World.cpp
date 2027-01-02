@@ -19,6 +19,7 @@
     \ingroup world
 */
 
+#include "CharacterQueries.h"
 #include "World.h"
 #include "AccountMgr.h"
 #include "AchievementMgr.h"
@@ -842,9 +843,9 @@ void World::SetInitialWorldSettings()
     // pussywizard:
     LOG_INFO("server.loading", "Deleting Invalid Mail Items...");
     LOG_INFO("server.loading", " ");
-    CharacterDatabase.Execute("DELETE mi FROM mail_items mi LEFT JOIN item_instance ii ON mi.item_guid = ii.guid WHERE ii.guid IS NULL");
-    CharacterDatabase.Execute("DELETE mi FROM mail_items mi LEFT JOIN mail m ON mi.mail_id = m.id WHERE m.id IS NULL");
-    CharacterDatabase.Execute("UPDATE mail m LEFT JOIN mail_items mi ON m.id = mi.mail_id SET m.has_items=0 WHERE m.has_items<>0 AND mi.mail_id IS NULL");
+    CharacterDatabase.Execute(CharacterStatement(CHAR_DEL_MISSING_MAIL_ITEMS));
+    CharacterDatabase.Execute(CharacterStatement(CHAR_DEL_ORPHAN_MAIL_ITEMS));
+    CharacterDatabase.Execute(CharacterStatement(CHAR_UPD_EMPTY_MAIL));
 
     ///- Handle outdated emails (delete/return)
     LOG_INFO("server.loading", "Returning Old Mails...");

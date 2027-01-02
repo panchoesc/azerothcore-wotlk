@@ -16,6 +16,7 @@
  */
 
 // Game headers first: IntegrationTestFixture.h has using namespace testing, whose Field and Optional clash with them
+#include "CharacterQueries.h"
 #include "CharacterCache.h"
 #include "DatabaseEnv.h"
 #include "ObjectAccessor.h"
@@ -81,7 +82,7 @@ protected:
         IntegrationTestFixture::SetUp();
         FriendStatusCapture::EnsureRegistered();
 
-        CharacterDatabase.InitPreparedStatementSizesForTest(MAX_CHARACTERDATABASE_STATEMENTS, 32);
+        CharacterDatabase.InitPreparedStatementSizesForTest(CHAR_STATEMENT_COUNT, 32);
         DrainQueuedCharacterOperations();
 
         Viewer = CreateTestPlayer(9251, "FriendViewer");

@@ -20,6 +20,7 @@
 #include "AdhocStatement.h"
 #include "CharacterDatabase.h"
 #include "DatabaseEngine.h"
+#include "../../../../project/database/TransactionRetry.h"
 #include "Errors.h"
 #include "Log.h"
 #include "LoginDatabase.h"
@@ -301,13 +302,10 @@ void DatabaseWorkerPool<T>::DirectCommitTransaction(SQLTransaction<T>& transacti
     if (DatabaseEngine::Deadlock(errorCode))
     {
         //todo: handle multiple sync threads deadlocking in a similar way as async threads
-        uint8 loopBreaker = 5;
-
-        for (uint8 i = 0; i < loopBreaker; ++i)
-        {
-            if (!connection->ExecuteTransaction(transaction))
-                break;
-        }
+        uint8 retries = 0;
+        Acore::RetryTransaction(errorCode, DatabaseEngine::Deadlock,
+            [&retries] { return retries++ < 5; },
+            [&] { return connection->ExecuteTransaction(transaction); });
     }
 
     //! Clean up now.

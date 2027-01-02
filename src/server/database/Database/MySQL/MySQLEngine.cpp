@@ -30,6 +30,11 @@
 #include <mysqld_error.h>
 #include <sstream>
 #include <utility>
+#ifdef _WIN32
+#include <winsock2.h>
+#else
+#include <poll.h>
+#endif
 
 void DatabaseEngine::CheckClient()
 {
@@ -116,7 +121,7 @@ public:
         return false;
     }
 
-    std::optional<uint32> Prepare(uint32 index, std::string_view sql) override;
+    std::optional<uint32> Prepare(uint32 index, std::string_view sql, StatementResult result) override;
     bool Execute(std::string_view sql) override;
     bool Execute(PreparedStatementBase* stmt) override;
     ResultSet* Query(std::string_view sql) override;
@@ -129,18 +134,20 @@ public:
 private:
     bool _Query(std::string_view sql, MySQLResult**, MySQLField**, uint64*, uint32*);
     bool _Query(PreparedStatementBase* stmt, MySQLPreparedStatement**, MySQLResult**, uint64*, uint32*);
-    void BeginTransaction();
+    bool BeginTransaction();
     void RollbackTransaction();
-    void CommitTransaction();
+    bool CommitTransaction();
     int ExecuteTransactionAttempt(std::vector<SQLElementData> const& queries, bool& lostBeforeCommit);
     int AbortTransaction(std::size_t queryCount, bool& lostBeforeCommit);
     MySQLPreparedStatement* GetPreparedStatement(uint32 index);
+    bool EnsureConnected();
     bool _HandleMySQLErrno(uint32 errNo, char const* err = "", uint8 attempts = 5);
 
     MySQLConnection& _owner;
     MySQLConnectionInfo const& m_connectionInfo;
     ConnectionFlags m_connectionFlags;
     std::vector<std::unique_ptr<MySQLPreparedStatement>> m_stmts;
+    std::vector<bool> m_requiredRows;
     MySQLHandle* m_Mysql = nullptr;
     bool m_reconnecting = false;
     bool m_inTransaction = false;
@@ -235,9 +242,36 @@ uint32 MySQLEngine::Open()
     }
 }
 
-bool MySQLEngine::Execute(std::string_view sql)
+// Nothing has been sent yet, so a connection that died while idle can be replaced without the risk of running a
+// write twice. Returns false when that loses the open transaction, or when there is no connection.
+bool MySQLEngine::EnsureConnected()
 {
     if (!m_Mysql)
+        return false;
+
+    // An idle server sends nothing. Data or EOF is its goodbye, or a TLS session ticket, and a ping tells them apart.
+    // Without a vio, a failed ping has closed the socket, and the number in net.fd may belong to another connection.
+#ifdef _WIN32
+    WSAPOLLFD socket{ m_Mysql->net.fd, POLLRDNORM, 0 };
+    if (m_Mysql->net.vio && WSAPoll(&socket, 1, 0) <= 0)
+        return true;
+#else
+    pollfd socket{ m_Mysql->net.fd, POLLIN, 0 };
+    if (m_Mysql->net.vio && poll(&socket, 1, 0) <= 0)
+        return true;
+#endif
+
+    // An unread result is not a lost connection. The statement itself reports that error.
+    if (!mysql_ping(m_Mysql) || mysql_errno(m_Mysql) == CR_COMMANDS_OUT_OF_SYNC)
+        return true;
+
+    LOG_ERROR("sql.sql", "MySQL connection was lost before sending a statement.");
+    return _HandleMySQLErrno(CR_SERVER_LOST, mysql_error(m_Mysql));
+}
+
+bool MySQLEngine::Execute(std::string_view sql)
+{
+    if (!EnsureConnected())
         return false;
 
     {
@@ -249,9 +283,14 @@ bool MySQLEngine::Execute(std::string_view sql)
 
             LOG_INFO("sql.sql", "SQL: {}", sql);
             LOG_ERROR("sql.sql", "[{}] {}", lErrno, mysql_error(m_Mysql));
+            if (_HandleMySQLErrno(lErrno, mysql_error(m_Mysql)))
+            {
+                // A new connection can start a transaction. It cannot tell whether a write committed.
+                if (sql == "START TRANSACTION")
+                    return Execute(sql);
 
-            if (_HandleMySQLErrno(lErrno, mysql_error(m_Mysql)))  // If it returns true, an error was handled successfully (i.e. reconnection)
-                return Execute(sql);       // Try again
+                LOG_ERROR("sql.sql", "MySQL write outcome unknown. Statement will not be replayed.");
+            }
 
             return false;
         }
@@ -264,7 +303,7 @@ bool MySQLEngine::Execute(std::string_view sql)
 
 bool MySQLEngine::Execute(PreparedStatementBase* stmt)
 {
-    if (!m_Mysql)
+    if (!EnsureConnected())
         return false;
 
     uint32 index = stmt->GetIndex();
@@ -302,10 +341,13 @@ bool MySQLEngine::Execute(PreparedStatementBase* stmt)
     if (mysql_stmt_execute(msql_STMT))
     {
         uint32 lErrno = mysql_errno(m_Mysql);
-        LOG_ERROR("sql.sql", "SQL(p): {}\n [ERROR]: [{}] {}", m_mStmt->getQueryString(), lErrno, mysql_stmt_error(msql_STMT));
-
-        if (_HandleMySQLErrno(lErrno, mysql_stmt_error(msql_STMT)))  // If it returns true, an error was handled successfully (i.e. reconnection)
-            return Execute(stmt);       // Try again
+        LOG_ERROR("sql.sql", "SQL(p): {}\n [ERROR]: [{}] {}", m_mStmt->getQueryString(), lErrno,
+            mysql_stmt_error(msql_STMT));
+        if (_HandleMySQLErrno(lErrno, mysql_stmt_error(msql_STMT)))
+        {
+            LOG_ERROR("sql.sql", "MySQL write outcome unknown. Statement {} will not be replayed.", index);
+            return false;
+        }
 
         // Reconnected inside a transaction: m_mStmt was replaced by the new connection's statements
         if (m_lostTransactionError)
@@ -313,6 +355,25 @@ bool MySQLEngine::Execute(PreparedStatementBase* stmt)
 
         m_mStmt->ClearParameters();
         return false;
+    }
+
+    // A named locking read is a transaction precondition. Consume its result on
+    // this connection and reject stale work before any subsequent writes.
+    if (m_requiredRows[index])
+    {
+        if (mysql_stmt_store_result(msql_STMT))
+        {
+            _HandleMySQLErrno(mysql_errno(m_Mysql), mysql_stmt_error(msql_STMT));
+            return false;
+        }
+        bool const matched = mysql_stmt_num_rows(msql_STMT) == 1;
+        mysql_stmt_free_result(msql_STMT);
+        if (!matched || !m_inTransaction)
+        {
+            LOG_WARN("sql.sql", "Transaction precondition {} failed", index);
+            m_mStmt->ClearParameters();
+            return false;
+        }
     }
 
     LOG_DEBUG("sql.sql", "[{} ms] SQL(p): {}", getMSTimeDiff(_s, getMSTime()), m_mStmt->getQueryString());
@@ -435,9 +496,9 @@ bool MySQLEngine::_Query(std::string_view sql, MySQLResult** pResult, MySQLField
     return true;
 }
 
-void MySQLEngine::BeginTransaction()
+bool MySQLEngine::BeginTransaction()
 {
-    Execute("START TRANSACTION");
+    return Execute("START TRANSACTION");
 }
 
 void MySQLEngine::RollbackTransaction()
@@ -445,9 +506,9 @@ void MySQLEngine::RollbackTransaction()
     Execute("ROLLBACK");
 }
 
-void MySQLEngine::CommitTransaction()
+bool MySQLEngine::CommitTransaction()
 {
-    Execute("COMMIT");
+    return Execute("COMMIT");
 }
 
 int MySQLEngine::ExecuteTransaction(std::vector<SQLElementData> const& queries)
@@ -480,7 +541,9 @@ int MySQLEngine::ExecuteTransaction(std::vector<SQLElementData> const& queries)
 int MySQLEngine::ExecuteTransactionAttempt(std::vector<SQLElementData> const& queries,
     bool& lostBeforeCommit)
 {
-    BeginTransaction();
+    if (!BeginTransaction())
+        return ER_UNKNOWN_ERROR;
+
     m_inTransaction = true;
 
     for (auto const& data : queries)
@@ -535,14 +598,24 @@ int MySQLEngine::ExecuteTransactionAttempt(std::vector<SQLElementData> const& qu
     // This is done in calling functions DatabaseWorkerPool<T>::DirectCommitTransaction and TransactionTask::Execute,
     // and not while iterating over every element.
 
-    CommitTransaction();
+    // COMMIT was never sent on a connection that is already gone, so the whole transaction can run again
+    if (!EnsureConnected())
+        return AbortTransaction(queries.size(), lostBeforeCommit);
+
+    bool const committed = CommitTransaction();
     m_inTransaction = false;
 
     if (m_lostTransactionError)
     {
-        LOG_ERROR("sql.sql", "Lost the connection during COMMIT. The transaction may or may not have been written, "
-            "so it is not run again.");
-        return std::exchange(m_lostTransactionError, 0);
+        LOG_ERROR("sql.sql", "MySQL COMMIT outcome unknown. Transaction will not be replayed.");
+        m_lostTransactionError = 0;
+        return CommitUnknown;
+    }
+
+    if (!committed)
+    {
+        RollbackTransaction();
+        return ER_UNKNOWN_ERROR;
     }
 
     return 0;
@@ -561,7 +634,8 @@ int MySQLEngine::AbortTransaction(std::size_t queryCount, bool& lostBeforeCommit
     int errorCode = GetLastError();
     m_inTransaction = false;
     RollbackTransaction();
-    return errorCode;
+    // An unmet precondition is not a MySQL protocol error, but still failed.
+    return errorCode ? errorCode : ER_UNKNOWN_ERROR;
 }
 
 std::size_t MySQLEngine::EscapeString(char* to, char const* from, std::size_t length)
@@ -593,10 +667,14 @@ MySQLPreparedStatement* MySQLEngine::GetPreparedStatement(uint32 index)
     return ret;
 }
 
-std::optional<uint32> MySQLEngine::Prepare(uint32 index, std::string_view sql)
+std::optional<uint32> MySQLEngine::Prepare(uint32 index, std::string_view sql, StatementResult result)
 {
     if (index >= m_stmts.size())
         m_stmts.resize(index + 1);
+
+    if (index >= m_requiredRows.size())
+        m_requiredRows.resize(index + 1);
+    m_requiredRows[index] = result == StatementResult::RequireOneRow;
 
     MYSQL_STMT* stmt = mysql_stmt_init(m_Mysql);
     if (!stmt)
@@ -657,6 +735,7 @@ bool MySQLEngine::_HandleMySQLErrno(uint32 errNo, char const* err, uint8 attempt
             }
             [[fallthrough]];
         }
+        case CR_CONNECTION_ERROR: // local socket unavailable
         case CR_CONN_HOST_ERROR:
         {
             LOG_INFO("sql.sql", "Attempting to reconnect to the MySQL server...");
@@ -707,7 +786,7 @@ bool MySQLEngine::_HandleMySQLErrno(uint32 errNo, char const* err, uint8 attempt
                 // It's possible this attempted reconnect throws 2006 at us.
                 // To prevent crazy recursive calls, sleep here.
                 std::this_thread::sleep_for(3s); // Sleep 3 seconds
-                return _HandleMySQLErrno(lErrno, mysql_error(m_Mysql), attempts); // Call self (recursive)
+                return _HandleMySQLErrno(lErrno, "MySQL reconnect failed", attempts);
             }
             [[fallthrough]];
         }

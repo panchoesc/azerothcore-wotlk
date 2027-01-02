@@ -37,18 +37,31 @@ def regressions(before, after, *, metrics=("world_us", "wait_us", "load_us", "sa
 
 def names():
     directory = ROOT / "src/server/database/Database/Implementation"
-    files = {"characters": [directory / "CharacterDatabase.h"],
+    files = {"characters": [directory / "CharacterDatabase.h", directory / "CharacterQueries.h"],
              "auth": [directory / "LoginDatabase.h", directory / "AuthQueries.h"],
              "world": [directory / "WorldDatabase.h"],
              "playerbots": [ROOT / "modules/mod-playerbots/src/Db/PlayerbotsDatabase.h"]}
+    from query_sources import extensions
     result = {}
     for pool, paths in files.items():
-        ids = []
+        ids = {-2: "transaction", -1: "adhoc"}
+        index = 0
         for path in paths:
-            if path.exists():
-                ids.extend(re.findall(r"^    ((?:CHAR|LOGIN|WORLD|PLAYERBOTS)_[A-Z0-9_]+)(?: = \w+)?,",
-                                      path.read_text(), re.M))
-        result[pool] = {-2: "transaction", -1: "adhoc", **dict(enumerate(ids))}
+            if not path.exists():
+                continue
+            for name, value in re.findall(r"^    ((?:CHAR|LOGIN|WORLD|PLAYERBOTS)_[A-Z0-9_]+)(?: = (\w+))?,",
+                                          path.read_text(), re.M):
+                if value.isdigit():
+                    index = int(value)
+                if index in ids:
+                    raise ValueError(f"Duplicate {pool} statement slot {index}")
+                ids[index] = name
+                index += 1
+        for index, name in extensions(pool):
+            if index in ids or name in ids.values():
+                raise ValueError(f"Duplicate {pool} registration {name} at {index}")
+            ids[index] = name
+        result[pool] = ids
     return result
 
 

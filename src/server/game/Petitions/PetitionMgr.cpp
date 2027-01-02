@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "PetitionMgr.h"
 #include "DatabaseEnv.h"
 #include "Log.h"
@@ -44,7 +45,7 @@ void PetitionMgr::LoadPetitions()
     SignatureStore.clear();
     PetitionIdToItemGuid.clear();
 
-    QueryResult result = CharacterDatabase.Query("SELECT ownerguid, petitionguid, name, type, petition_id FROM petition");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_PETITIONS));
     if (!result)
     {
         LOG_WARN("server.loading", ">> Loaded 0 Petitions!");
@@ -79,7 +80,7 @@ void PetitionMgr::LoadSignatures()
 {
     uint32 oldMSTime = getMSTime();
 
-    QueryResult result = CharacterDatabase.Query("SELECT petition_id, playerguid, player_account FROM petition_sign");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_SIGNATURES));
     if (!result)
     {
         LOG_WARN("server.loading", ">> Loaded 0 Petition signs!");

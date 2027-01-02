@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "WardenCheckMgr.h"
 #include "Database/DatabaseEnv.h"
 #include "Log.h"
@@ -173,7 +174,7 @@ void WardenCheckMgr::LoadWardenOverrides()
     }
 
     //                                                      0        1
-    QueryResult result = CharacterDatabase.Query("SELECT wardenId, action FROM warden_action");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_WARDEN_ACTIONS));
 
     if (!result)
     {

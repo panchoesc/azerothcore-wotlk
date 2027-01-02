@@ -178,8 +178,8 @@ public:
 
     [[nodiscard]] bool IsFighting() const;
 
-    bool LoadArenaTeamFromDB(QueryResult arenaTeamDataResult);
-    bool LoadMembersFromDB(QueryResult arenaTeamMembersResult);
+    bool LoadArenaTeamFromDB(PreparedQueryResult arenaTeamDataResult);
+    bool LoadMembersFromDB(PreparedQueryResult arenaTeamMembersResult);
     void LoadStatsFromDB(uint32 ArenaTeamId);
     void SaveToDB(bool forceMemberSave = false);
 

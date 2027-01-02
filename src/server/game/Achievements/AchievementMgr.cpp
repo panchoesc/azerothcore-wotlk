@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AchievementMgr.h"
 #include "AccountMgr.h"
 #include "ArenaTeam.h"
@@ -2954,7 +2955,7 @@ void AchievementGlobalMgr::LoadCompletedAchievements()
 {
     uint32 oldMSTime = getMSTime();
 
-    QueryResult result = CharacterDatabase.Query("SELECT achievement FROM character_achievement GROUP BY achievement");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ACHIEVEMENT_IDS));
 
     // Populate _allCompletedAchievements with all realm first achievement ids to make multithreaded access safer
     // while it will not prevent races, it will prevent crashes that happen because std::unordered_map key was added

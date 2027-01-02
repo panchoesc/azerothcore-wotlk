@@ -13,6 +13,9 @@ import uuid
 
 import auth
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from query_sources import contents
+
 SUITES = {"auth": auth}
 AC = Path(os.environ["AC"]).resolve()
 DB = "wow_compare_" + uuid.uuid4().hex
@@ -89,7 +92,7 @@ def preamble(pg, suite):
 
 def catalog(path):
     result = {}
-    for record in path.read_text().strip().split("\n\n"):
+    for record in contents(path.name).split("\n\n"):
         header, sql = record.splitlines()
         name = header.split()[1]
         if name in result:

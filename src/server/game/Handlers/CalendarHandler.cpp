@@ -32,6 +32,7 @@ Copied events should probably have a new owner
 
 */
 
+#include "CharacterQueries.h"
 #include "ArenaTeamMgr.h"
 #include "CalendarMgr.h"
 #include "CalendarPackets.h"
@@ -633,7 +634,8 @@ void WorldSession::HandleCalendarEventInvite(WorldPacket& recvData)
     if (!player)
     {
         // xinef: sync query
-        if (QueryResult result = CharacterDatabase.Query("SELECT flags FROM character_social WHERE guid = {} AND friend = {}", inviteeGuid.GetCounter(), playerGuid.GetCounter()))
+        if (PreparedQueryResult result = CharacterDatabase.Query(
+            CharacterStatement(CHAR_SEL_SOCIAL_FLAGS, inviteeGuid.GetCounter(), playerGuid.GetCounter())))
         {
             Field* fields = result->Fetch();
             if (fields[0].Get<uint8>() & SOCIAL_FLAG_IGNORED)

@@ -69,7 +69,10 @@ follow each doc's own "Read also" list:
 This fork is a private project with its own goals. Where this section differs from the rest of this file or from the
 module's `AGENTS.md`, this section wins.
 
-- **Start here:** read `project/TICKETS.md`, then run `project/task list` and start a ready ticket. Do one per session.
+- **Start here.** In the three-repository workspace, read `../wow-tasks/AGENTS.md` from the core root before
+  planning, editing or reviewing. Follow its shared development standards through validation and handoff.
+  Keep private material out of this repository. Standalone contributors can use the local rules.
+- For ticket work, read `project/TICKETS.md`, then run `project/task list` and start a ready ticket. Do one per session.
 - **Building is allowed.** A ticket you have started counts as the explicit request to configure, build, run the
   servers and run existing tests. Do not add new `e2e/` tests unless the task says so.
 - **Pull requests go to `panchoesc` forks only.** Never open a pull request, issue or comment on `mod-playerbots/*` or

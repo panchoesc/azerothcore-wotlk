@@ -26,7 +26,7 @@ public:
     virtual ~DatabaseEngine() = default;
     virtual uint32 Open() = 0;
     virtual bool Compatible() const = 0;
-    virtual std::optional<uint32> Prepare(uint32 id, std::string_view sql) = 0;
+    virtual std::optional<uint32> Prepare(uint32 id, std::string_view sql, StatementResult result) = 0;
     virtual bool Execute(std::string_view sql) = 0;
     virtual bool Execute(PreparedStatementBase* stmt) = 0;
     // Ownership of non-null results passes to the pool or async operation.
@@ -39,6 +39,8 @@ public:
 
     static bool Validate(std::string const& database, std::string const& engine);
     static void CheckClient();
+    // Distinct from a server error. The connection disappeared during COMMIT.
+    static constexpr int CommitUnknown = 0x7ffffffe;
     static uint32 UnknownError();
     static bool MissingDatabase(uint32 error);
     static bool ConnectionFailed(uint32 error);
