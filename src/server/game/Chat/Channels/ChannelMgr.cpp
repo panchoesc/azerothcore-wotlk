@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "ChannelMgr.h"
 #include "DBCStores.h"
 #include "Log.h"
@@ -54,7 +55,7 @@ void ChannelMgr::LoadChannels()
     uint32 count = 0;
 
     //                                                    0          1     2     3         4          5
-    QueryResult result = CharacterDatabase.Query("SELECT channelId, name, team, announce, ownership, password FROM channels ORDER BY channelId ASC");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_CHANNELS));
     if (!result)
     {
         LOG_WARN("server.loading", ">> Loaded 0 channels. DB table `channels` is empty.");
@@ -100,7 +101,8 @@ void ChannelMgr::LoadChannels()
         newChannel->SetPassword(password);
         mgr->channels[channelWName] = newChannel;
 
-        if (QueryResult banResult = CharacterDatabase.Query("SELECT playerGUID, banTime FROM channels_bans WHERE channelId = {}", channelDBId))
+        if (PreparedQueryResult banResult = CharacterDatabase.Query(
+            CharacterStatement(CHAR_SEL_CHANNEL_BANS, channelDBId)))
         {
             do
             {
@@ -252,7 +254,7 @@ void ChannelMgr::LoadChannelRights()
     uint32 oldMSTime = getMSTime();
     channels_rights.clear();
 
-    QueryResult result = CharacterDatabase.Query("SELECT name, flags, speakdelay, joinmessage, delaymessage, moderators FROM channels_rights");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_CHANNEL_RIGHTS));
     if (!result)
     {
         LOG_WARN("server.loading", ">> Loaded 0 Channel Rights!");

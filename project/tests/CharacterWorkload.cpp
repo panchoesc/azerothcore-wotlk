@@ -1,5 +1,6 @@
 // Local benchmark adapter. The input selects existing statement ids and binds
 // synthetic values. It cannot submit raw SQL or select a production database.
+#include "CharacterQueries.h"
 #include "DatabaseEnv.h"
 #include "Log.h"
 #include "QueryHolder.h"
@@ -21,7 +22,7 @@ namespace
     {
         std::istringstream fields(input);
         unsigned id;
-        if (!(fields >> id) || id >= MAX_CHARACTERDATABASE_STATEMENTS)
+        if (!(fields >> id) || id >= CHAR_STATEMENT_COUNT)
             throw std::runtime_error("Invalid statement index");
 
         Statement result(CharacterDatabase.GetPreparedStatement(static_cast<CharacterDatabaseStatements>(id)));
@@ -124,7 +125,12 @@ int main(int argc, char** argv)
         return 2;
 
     sLog->Initialize();
+#ifdef CHARACTER_FAULT_TEST
+    // The harness creates a private socket-only MySQL instance in the working directory.
+    CharacterDatabase.SetConnectionInfo(".;fault.sock;acore;acore;" + name, 1, 1);
+#else
     CharacterDatabase.SetConnectionInfo("127.0.0.1;3306;acore;acore;" + name, 1, 1);
+#endif
     if (CharacterDatabase.Open() || !CharacterDatabase.PrepareStatements())
         return 1;
 

@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "CommandScript.h"
 #include "DatabaseEnv.h"
@@ -137,9 +138,8 @@ public:
     {
         ObjectGuid ownerGuid = owner.GetGUID();
 
-        QueryResult result = CharacterDatabase.Query(
-            "SELECT entry, name FROM character_pet WHERE id = {} AND owner = {}",
-            petNumber, ownerGuid.GetCounter());
+        PreparedQueryResult result = CharacterDatabase.Query(
+            CharacterStatement(CHAR_SEL_PET_SUMMARY, petNumber, ownerGuid.GetCounter()));
 
         if (!result)
         {
@@ -196,10 +196,8 @@ public:
     {
         ObjectGuid ownerGuid = owner.GetGUID();
 
-        QueryResult result = CharacterDatabase.Query(
-            "SELECT id, entry, level, slot, name, PetType FROM character_pet "
-            "WHERE owner = {} ORDER BY slot, id",
-            ownerGuid.GetCounter());
+        PreparedQueryResult result = CharacterDatabase.Query(
+            CharacterStatement(CHAR_SEL_OWNER_PETS, ownerGuid.GetCounter()));
 
         if (!result)
         {
@@ -214,7 +212,7 @@ public:
             Field* fields    = result->Fetch();
             uint32 petNumber = fields[0].Get<uint32>();
             uint32 entry     = fields[1].Get<uint32>();
-            uint8  level     = fields[2].Get<uint8>();
+            uint16 level     = fields[2].Get<uint16>();
             uint8  slot      = fields[3].Get<uint8>();
             std::string name = fields[4].Get<std::string>();
             uint8  petType   = fields[5].Get<uint8>();
@@ -240,7 +238,8 @@ public:
 
         ObjectGuid ownerGuid = owner.GetGUID();
 
-        QueryResult result = CharacterDatabase.Query("SELECT name FROM character_pet WHERE id = {} AND owner = {}", petNumber, ownerGuid.GetCounter());
+        PreparedQueryResult result = CharacterDatabase.Query(
+            CharacterStatement(CHAR_SEL_PET_NAME, petNumber, ownerGuid.GetCounter()));
 
         if (!result)
         {

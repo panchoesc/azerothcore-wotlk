@@ -33,6 +33,8 @@ class DatabaseWorker;
 class DatabaseEngine;
 class SQLOperation;
 
+enum class StatementResult : uint8 { None, RequireOneRow };
+
 enum ConnectionFlags
 {
     CONNECTION_ASYNC = 0x1,
@@ -90,7 +92,7 @@ protected:
     void Unlock();
 
     [[nodiscard]] std::string_view EngineName() const;
-    void PrepareStatement(uint32 index, std::string_view sql, ConnectionFlags flags);
+    void PrepareStatement(uint32 index, std::string_view sql, ConnectionFlags flags, StatementResult result = StatementResult::None);
 
     virtual void DoPrepareStatements() = 0;
 

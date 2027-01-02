@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "DatabaseEnv.h"
 #include "IntegrationTestFixture.h"
 #include "Item.h"
@@ -115,7 +116,7 @@ protected:
     {
         IntegrationTestFixture::SetUp();
 
-        CharacterDatabase.InitPreparedStatementSizesForTest(MAX_CHARACTERDATABASE_STATEMENTS, 32);
+        CharacterDatabase.InitPreparedStatementSizesForTest(CHAR_STATEMENT_COUNT, 32);
         DrainQueuedStatements();
 
         _containerTemplate = MakeTemplate(CONTAINER_ITEM_ID, ITEM_FLAG_HAS_LOOT, 1);

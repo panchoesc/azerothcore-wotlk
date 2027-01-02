@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "GuildMgr.h"
 #include "Common.h"
 
@@ -96,13 +97,10 @@ void GuildMgr::LoadGuilds()
     {
         uint32 oldMSTime = getMSTime();
 
-        CharacterDatabase.DirectExecute("DELETE g FROM guild g LEFT JOIN guild_member gm ON g.guildid = gm.guildid WHERE gm.guildid IS NULL");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_EMPTY_GUILDS));
 
         //          0          1       2             3              4              5              6
-        QueryResult result = CharacterDatabase.Query("SELECT g.guildid, g.name, g.leaderguid, g.EmblemStyle, g.EmblemColor, g.BorderStyle, g.BorderColor, "
-                             //   7                  8       9       10            11           12
-                             "g.BackgroundColor, g.info, g.motd, g.createdate, g.BankMoney, COUNT(gbt.guildid) "
-                             "FROM guild g LEFT JOIN guild_bank_tab gbt ON g.guildid = gbt.guildid GROUP BY g.guildid ORDER BY g.guildid ASC");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_GUILDS));
 
         if (!result)
         {
@@ -139,10 +137,10 @@ void GuildMgr::LoadGuilds()
         uint32 oldMSTime = getMSTime();
 
         // Delete orphaned guild rank entries before loading the valid ones
-        CharacterDatabase.DirectExecute("DELETE gr FROM guild_rank gr LEFT JOIN guild g ON gr.guildId = g.guildId WHERE g.guildId IS NULL");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_RANKS));
 
         //                                                         0    1      2       3                4
-        QueryResult result = CharacterDatabase.Query("SELECT guildid, rid, rname, rights, BankMoneyPerDay FROM guild_rank ORDER BY guildid ASC, rid ASC");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_RANKS));
 
         if (!result)
         {
@@ -174,16 +172,11 @@ void GuildMgr::LoadGuilds()
         uint32 oldMSTime = getMSTime();
 
         // Delete orphaned guild member entries before loading the valid ones
-        CharacterDatabase.DirectExecute("DELETE gm FROM guild_member gm LEFT JOIN guild g ON gm.guildId = g.guildId WHERE g.guildId IS NULL");
-        CharacterDatabase.DirectExecute("DELETE gm FROM guild_member_withdraw gm LEFT JOIN guild_member g ON gm.guid = g.guid WHERE g.guid IS NULL");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_GUILD_MEMBERS));
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_WITHDRAWALS));
 
         //           0        1         2     3      4        5       6       7       8       9       10
-        QueryResult result = CharacterDatabase.Query("SELECT guildid, gm.guid, `rank`, pnote, offnote, w.tab0, w.tab1, w.tab2, w.tab3, w.tab4, w.tab5, "
-                          // 11        12      13       14       15        16      17         18
-                             "w.money, c.name, c.level, c.class, c.gender, c.zone, c.account, c.logout_time "
-                             "FROM guild_member gm "
-                             "LEFT JOIN guild_member_withdraw w ON gm.guid = w.guid "
-                             "LEFT JOIN characters c ON c.guid = gm.guid ORDER BY guildid ASC");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_GUILD_MEMBERS));
 
         if (!result)
         {
@@ -216,10 +209,10 @@ void GuildMgr::LoadGuilds()
         uint32 oldMSTime = getMSTime();
 
         // Delete orphaned guild bank right entries before loading the valid ones
-        CharacterDatabase.DirectExecute("DELETE gbr FROM guild_bank_right gbr LEFT JOIN guild g ON gbr.guildId = g.guildId WHERE g.guildId IS NULL");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_BANK_RIGHTS));
 
         //      0        1      2    3        4
-        QueryResult result = CharacterDatabase.Query("SELECT guildid, TabId, rid, gbright, SlotPerDay FROM guild_bank_right ORDER BY guildid ASC, TabId ASC");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_BANK_RIGHTS));
 
         if (!result)
         {
@@ -250,10 +243,11 @@ void GuildMgr::LoadGuilds()
     {
         uint32 oldMSTime = getMSTime();
 
-        CharacterDatabase.DirectExecute("DELETE FROM guild_eventlog WHERE LogGuid > {}", sWorld->getIntConfig(CONFIG_GUILD_EVENT_LOG_COUNT));
+        CharacterDatabase.DirectExecute(
+            CharacterStatement(CHAR_DEL_EXCESS_GUILD_EVENTS, sWorld->getIntConfig(CONFIG_GUILD_EVENT_LOG_COUNT)));
 
         //          0        1        2          3            4            5        6
-        QueryResult result = CharacterDatabase.Query("SELECT guildid, LogGuid, EventType, PlayerGuid1, PlayerGuid2, NewRank, TimeStamp FROM guild_eventlog ORDER BY TimeStamp DESC, LogGuid DESC");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_GUILD_EVENTS));
 
         if (!result)
         {
@@ -285,10 +279,11 @@ void GuildMgr::LoadGuilds()
         uint32 oldMSTime = getMSTime();
 
         // Remove log entries that exceed the number of allowed entries per guild
-        CharacterDatabase.DirectExecute("DELETE FROM guild_bank_eventlog WHERE LogGuid > {}", sWorld->getIntConfig(CONFIG_GUILD_BANK_EVENT_LOG_COUNT));
+        CharacterDatabase.DirectExecute(
+            CharacterStatement(CHAR_DEL_EXCESS_BANK_EVENTS, sWorld->getIntConfig(CONFIG_GUILD_BANK_EVENT_LOG_COUNT)));
 
         //          0        1      2        3          4           5            6               7          8
-        QueryResult result = CharacterDatabase.Query("SELECT guildid, TabId, LogGuid, EventType, PlayerGuid, ItemOrMoney, ItemStackCount, DestTabId, TimeStamp FROM guild_bank_eventlog ORDER BY TimeStamp DESC, LogGuid DESC");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_BANK_EVENTS));
 
         if (!result)
         {
@@ -320,10 +315,10 @@ void GuildMgr::LoadGuilds()
         uint32 oldMSTime = getMSTime();
 
         // Delete orphaned guild bank tab entries before loading the valid ones
-        CharacterDatabase.DirectExecute("DELETE gbt FROM guild_bank_tab gbt LEFT JOIN guild g ON gbt.guildId = g.guildId WHERE g.guildId IS NULL");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_BANK_TABS));
 
         //         0        1      2        3        4
-        QueryResult result = CharacterDatabase.Query("SELECT guildid, TabId, TabName, TabIcon, TabText FROM guild_bank_tab ORDER BY guildid ASC, TabId ASC");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_BANK_TABS));
 
         if (!result)
         {
@@ -355,12 +350,10 @@ void GuildMgr::LoadGuilds()
         uint32 oldMSTime = getMSTime();
 
         // Delete orphan guild bank items
-        CharacterDatabase.DirectExecute("DELETE gbi FROM guild_bank_item gbi LEFT JOIN guild g ON gbi.guildId = g.guildId WHERE g.guildId IS NULL");
+        CharacterDatabase.DirectExecute(CharacterStatement(CHAR_DEL_ORPHAN_BANK_ITEMS));
 
         //          0            1                2      3         4        5      6             7                 8           9           10
-        QueryResult result = CharacterDatabase.Query("SELECT creatorGuid, giftCreatorGuid, count, duration, charges, flags, enchantments, randomPropertyId, durability, playedTime, text, "
-                             //   11       12     13      14         15
-                             "guildid, TabId, SlotId, item_guid, itemEntry FROM guild_bank_item gbi INNER JOIN item_instance ii ON gbi.item_guid = ii.guid");
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_BANK_ITEMS));
 
         if (!result)
         {
@@ -410,5 +403,5 @@ void GuildMgr::ResetTimes()
         if (Guild* guild = itr->second)
             guild->ResetTimes();
 
-    CharacterDatabase.DirectExecute("TRUNCATE guild_member_withdraw");
+    CharacterDatabase.DirectExecute(CharacterStatement(CHAR_TRU_WITHDRAWALS));
 }

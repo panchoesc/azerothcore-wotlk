@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "../../../../project/game/WorldTransfer.h"
 #include "Mail.h"
 #include "AuctionHouseMgr.h"
 #include "BattlegroundMgr.h"
@@ -259,12 +260,13 @@ void MailDraft::SendMailTo(CharacterDatabaseTransaction trans, MailReceiver cons
         trans->Append(stmt);
     }
 
-    sMailMgr->OnMailSent(receiver.GetPlayerGUIDLow());
+    Acore::WorldTransfer::AfterCommit(trans, [guid = receiver.GetPlayerGUIDLow()] { sMailMgr->OnMailSent(guid); });
 
     // For online receiver update in game mail status and data
     if (pReceiver)
     {
-        Mail* m = new Mail;
+        Mail pending{};
+        Mail* m = &pending;
         m->messageID = mailId;
         m->mailTemplateId = GetMailTemplateId();
         m->subject = GetSubject();
@@ -287,23 +289,18 @@ void MailDraft::SendMailTo(CharacterDatabaseTransaction trans, MailReceiver cons
         m->checked = checked;
         m->state = MAIL_STATE_UNCHANGED;
 
-        pReceiver->AddMail(m);                           // to insert new mail to beginning of maillist
-
-        if (!m_items.empty())
+        Acore::WorldTransfer::AfterCommit(trans,
+            [pReceiver, mail = std::move(pending), items = std::move(m_items)]() mutable
         {
-            for (MailItemMap::iterator mailItemIter = m_items.begin(); mailItemIter != m_items.end(); ++mailItemIter)
-            {
-                pReceiver->AddMItem(mailItemIter->second);
-            }
+            auto* delivered = new Mail(std::move(mail));
+            pReceiver->AddMail(delivered);
+            for (auto const& [id, item] : items)
+                pReceiver->AddMItem(item);
 
-            // The receiver owns the items now, so drop them from the draft without deleting them.
-            // The offline path below does the same through deleteIncludedItems, and a draft reused
-            // for another receiver must not attach them a second time
-            m_items.clear();
-        }
-
-        // Announce last: the notification may push the inbox, which has to contain this mail already
-        pReceiver->AddNewMailDeliverTime(deliver_time);
+            // Announce last so an immediate inbox push sees the attachments.
+            pReceiver->AddNewMailDeliverTime(delivered->deliver_time);
+        });
+        m_items.clear();
     }
     else if (!m_items.empty())
     {

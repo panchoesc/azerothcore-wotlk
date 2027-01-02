@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "TicketMgr.h"
 #include "CharacterCache.h"
 #include "Chat.h"
@@ -351,7 +352,7 @@ void TicketMgr::LoadSurveys()
     _lastSurveyId = 0;
 
     uint32 oldMSTime = getMSTime();
-    if (QueryResult result = CharacterDatabase.Query("SELECT MAX(surveyId) FROM gm_survey"))
+    if (PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_SURVEY_ID)))
         _lastSurveyId = (*result)[0].Get<uint32>();
 
     LOG_INFO("server.loading", ">> Loaded GM Survey count from database in {} ms", GetMSTimeDiffToNow(oldMSTime));

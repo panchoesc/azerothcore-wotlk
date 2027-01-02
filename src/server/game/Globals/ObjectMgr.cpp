@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "ObjectMgr.h"
 #include "AchievementMgr.h"
 #include "ArenaTeamMgr.h"
@@ -7675,9 +7676,9 @@ void ObjectMgr::SetHighestGuids()
 {
     // Refuse to start once the next guid would already trip ObjectGuidGenerator's overflow check. At the cap,
     // MAX(guid) + 1 wraps to 0 and the cleanup below deletes every item relation.
-    auto setNextGuid = [](ObjectGuidGeneratorBase& generator, HighGuid high, char const* query)
+    auto setNextGuid = [](ObjectGuidGeneratorBase& generator, HighGuid high, AdditionalCharacterStatements query)
     {
-        QueryResult result = CharacterDatabase.Query(query);
+        PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(query));
         if (!result)
             return;
 
@@ -7695,45 +7696,51 @@ void ObjectMgr::SetHighestGuids()
 
     // Deleted characters retain Realm First! achievements; reserve their GUIDs too.
     setNextGuid(GetGuidSequenceGenerator<HighGuid::Player>(), HighGuid::Player,
-        "SELECT GREATEST("
-        "COALESCE((SELECT MAX(guid) FROM characters), 0), "
-        "COALESCE((SELECT MAX(guid) FROM character_achievement), 0))");
+        CHAR_SEL_MAX_PLAYER_GUID);
     setNextGuid(GetGuidSequenceGenerator<HighGuid::Item>(), HighGuid::Item,
-        "SELECT MAX(guid) FROM item_instance");
+        CHAR_SEL_MAX_ITEM_GUID);
 
     // Cleanup other tables from not existed guids ( >= _hiItemGuid)
-    CharacterDatabase.Execute("DELETE FROM character_inventory WHERE item >= '{}'", GetGuidSequenceGenerator<HighGuid::Item>().GetNextAfterMaxUsed());     // One-time query
-    CharacterDatabase.Execute("DELETE FROM mail_items WHERE item_guid >= '{}'", GetGuidSequenceGenerator<HighGuid::Item>().GetNextAfterMaxUsed());         // One-time query
-    CharacterDatabase.Execute("DELETE FROM auctionhouse WHERE itemguid >= '{}'", GetGuidSequenceGenerator<HighGuid::Item>().GetNextAfterMaxUsed());        // One-time query
-    CharacterDatabase.Execute("DELETE FROM guild_bank_item WHERE item_guid >= '{}'", GetGuidSequenceGenerator<HighGuid::Item>().GetNextAfterMaxUsed());    // One-time query
+    CharacterDatabase.Execute(
+        CharacterStatement(CHAR_DEL_INVALID_INVENTORY,
+            GetGuidSequenceGenerator<HighGuid::Item>().GetNextAfterMaxUsed()));     // One-time query
+    CharacterDatabase.Execute(
+        CharacterStatement(CHAR_DEL_INVALID_MAIL_ITEMS,
+            GetGuidSequenceGenerator<HighGuid::Item>().GetNextAfterMaxUsed()));         // One-time query
+    CharacterDatabase.Execute(
+        CharacterStatement(CHAR_DEL_INVALID_AUCTIONS,
+            GetGuidSequenceGenerator<HighGuid::Item>().GetNextAfterMaxUsed()));        // One-time query
+    CharacterDatabase.Execute(
+        CharacterStatement(CHAR_DEL_INVALID_BANK_ITEMS,
+            GetGuidSequenceGenerator<HighGuid::Item>().GetNextAfterMaxUsed()));    // One-time query
 
     QueryResult result = WorldDatabase.Query("SELECT MAX(guid) FROM transports");
     if (result)
         GetGuidSequenceGenerator<HighGuid::Mo_Transport>().Set((*result)[0].Get<uint32>() + 1);
 
-    result = CharacterDatabase.Query("SELECT MAX(id) FROM auctionhouse");
-    if (result)
-        _auctionId = (*result)[0].Get<uint32>() + 1;
+    PreparedQueryResult characterResult = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_AUCTION_ID));
+    if (characterResult)
+        _auctionId = (*characterResult)[0].Get<uint32>() + 1;
 
-    result = CharacterDatabase.Query("SELECT MAX(id) FROM mail");
-    if (result)
-        _mailId = (*result)[0].Get<uint32>() + 1;
+    characterResult = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_MAIL_ID));
+    if (characterResult)
+        _mailId = (*characterResult)[0].Get<uint32>() + 1;
 
-    result = CharacterDatabase.Query("SELECT MAX(arenateamid) FROM arena_team");
-    if (result)
-        sArenaTeamMgr->SetNextArenaTeamId((*result)[0].Get<uint32>() + 1);
+    characterResult = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_TEAM_ID));
+    if (characterResult)
+        sArenaTeamMgr->SetNextArenaTeamId((*characterResult)[0].Get<uint32>() + 1);
 
-    result = CharacterDatabase.Query("SELECT MAX(fight_id) FROM log_arena_fights");
-    if (result)
-        sArenaTeamMgr->SetLastArenaLogId((*result)[0].Get<uint32>());
+    characterResult = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_FIGHT_ID));
+    if (characterResult)
+        sArenaTeamMgr->SetLastArenaLogId((*characterResult)[0].Get<uint32>());
 
-    result = CharacterDatabase.Query("SELECT MAX(setguid) FROM character_equipmentsets");
-    if (result)
-        _equipmentSetGuid = (*result)[0].Get<uint64>() + 1;
+    characterResult = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_SET_ID));
+    if (characterResult)
+        _equipmentSetGuid = (*characterResult)[0].Get<uint64>() + 1;
 
-    result = CharacterDatabase.Query("SELECT MAX(guildId) FROM guild");
-    if (result)
-        sGuildMgr->SetNextGuildId((*result)[0].Get<uint32>() + 1);
+    characterResult = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_GUILD_ID));
+    if (characterResult)
+        sGuildMgr->SetNextGuildId((*characterResult)[0].Get<uint32>() + 1);
 
     result = WorldDatabase.Query("SELECT MAX(guid) FROM creature");
     if (result)
@@ -8227,7 +8234,7 @@ void ObjectMgr::LoadPetNumber()
 {
     uint32 oldMSTime = getMSTime();
 
-    QueryResult result = CharacterDatabase.Query("SELECT MAX(id) FROM character_pet");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_MAX_PET_ID));
     if (result)
     {
         Field* fields = result->Fetch();
@@ -9059,7 +9066,7 @@ void ObjectMgr::LoadReservedPlayerNamesDB()
 
     _reservedNamesStore.clear();                                // need for reload case
 
-    QueryResult result = CharacterDatabase.Query("SELECT name FROM reserved_name");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_RESERVED_NAMES));
 
     if (!result)
     {
@@ -9162,7 +9169,7 @@ void ObjectMgr::LoadProfanityNamesFromDB()
 
     _profanityNamesStore.clear();                                // need for reload case
 
-    QueryResult result = CharacterDatabase.Query("SELECT name FROM profanity_name");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_PROFANITY_NAMES));
 
     if (!result)
     {

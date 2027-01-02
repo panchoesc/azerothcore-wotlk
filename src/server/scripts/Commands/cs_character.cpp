@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AccountMgr.h"
 #include "AchievementMgr.h"
 #include "Chat.h"
@@ -1091,7 +1092,8 @@ public:
                 player->GetConnectedPlayer()->GetSession()->KickPlayer("CMD char changeaccount");
             }
 
-            CharacterDatabase.Query("UPDATE characters SET account = {} WHERE guid = {}", accountId, player->GetGUID().GetCounter());
+            CharacterDatabase.DirectExecute(
+                CharacterStatement(CHAR_UPD_TRANSFER_ACCOUNT, accountId, player->GetGUID().GetCounter()));
             sCharacterCache->UpdateCharacterAccountId(player->GetGUID(), accountId);
 
         }

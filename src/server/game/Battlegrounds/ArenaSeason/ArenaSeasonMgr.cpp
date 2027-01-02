@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "ArenaSeasonMgr.h"
 #include "ArenaTeamMgr.h"
 #include "ArenaSeasonRewardsDistributor.h"
@@ -108,7 +109,7 @@ void ArenaSeasonMgr::LoadRewards()
 
 void ArenaSeasonMgr::LoadActiveSeason()
 {
-    QueryResult result = CharacterDatabase.Query("SELECT season_id, season_state FROM active_arena_season");
+    PreparedQueryResult result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ACTIVE_SEASON));
     ASSERT(result, "active_arena_season can't be empty");
 
     Field* fields = result->Fetch();
@@ -175,7 +176,7 @@ void ArenaSeasonMgr::ChangeCurrentSeason(uint8 season)
     _currentSeason = season;
     _currentSeasonState = ARENA_SEASON_STATE_IN_PROGRESS;
 
-    CharacterDatabase.Execute("UPDATE active_arena_season SET season_id = {}, season_state = {}", _currentSeason, _currentSeasonState);
+    CharacterDatabase.Execute(CharacterStatement(CHAR_UPD_CHANGE_SEASON, _currentSeason, _currentSeasonState));
 
     BroadcastUpdatedWorldState();
 }
@@ -187,7 +188,7 @@ void ArenaSeasonMgr::SetSeasonState(ArenaSeasonState state)
 
     _currentSeasonState = state;
 
-    CharacterDatabase.Execute("UPDATE active_arena_season SET season_state = {}", _currentSeasonState);
+    CharacterDatabase.Execute(CharacterStatement(CHAR_UPD_SEASON_STATE, _currentSeasonState));
 
     BroadcastUpdatedWorldState();
 }

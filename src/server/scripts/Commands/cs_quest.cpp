@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "CommandScript.h"
 #include "ConditionMgr.h"
@@ -91,7 +92,8 @@ public:
         else
         {
             ObjectGuid::LowType guid = playerTarget->GetGUID().GetCounter();
-            QueryResult result = CharacterDatabase.Query("SELECT 1 FROM character_queststatus WHERE guid = {} AND quest = {}", guid, entry);
+            PreparedQueryResult result = CharacterDatabase.Query(
+                CharacterStatement(CHAR_SEL_QUEST_EXISTS, guid, entry));
 
             if (result)
             {
@@ -337,7 +339,8 @@ public:
         else
         {
             ObjectGuid::LowType guid = playerTarget->GetGUID().GetCounter();
-            QueryResult result = CharacterDatabase.Query("SELECT 1 FROM character_queststatus WHERE guid = {} AND quest = {}", guid, entry);
+            PreparedQueryResult result = CharacterDatabase.Query(
+                CharacterStatement(CHAR_SEL_QUEST_EXISTS, guid, entry));
 
             if (!result)
             {
@@ -522,7 +525,8 @@ public:
             CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
             CharacterDatabasePreparedStatement* stmt;
 
-            QueryResult result = CharacterDatabase.Query("SELECT 1 FROM character_queststatus WHERE guid = {} AND quest = {} AND status = 1", guid, entry);
+            PreparedQueryResult result = CharacterDatabase.Query(
+                CharacterStatement(CHAR_SEL_QUEST_COMPLETE, guid, entry));
 
             if (!result)
             {

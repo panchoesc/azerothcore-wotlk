@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "Map.h"
 #include "Battleground.h"
 #include "CellImpl.h"
@@ -3059,7 +3060,8 @@ void Map::LogEncounterFinished(EncounterCreditType type, uint32 creditEntry)
             playersInfo += buffer;
         }
     CleanStringForMysqlQuery(playersInfo);
-    CharacterDatabase.Execute("INSERT INTO log_encounter VALUES(NOW(), {}, {}, {}, {}, '{}')", GetId(), (uint32)GetDifficulty(), type, creditEntry, playersInfo);
+    CharacterDatabase.Execute(
+        CharacterStatement(CHAR_INS_ENCOUNTER_LOG, GetId(), (uint32)GetDifficulty(), type, creditEntry, playersInfo));
 }
 
 bool Map::AllTransportsEmpty() const

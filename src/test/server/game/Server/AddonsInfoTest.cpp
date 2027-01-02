@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AddonMgr.h"
 #include "ByteBuffer.h"
 #include "DatabaseEnv.h"
@@ -323,7 +324,7 @@ class AddonStoreTest : public ::testing::Test
 protected:
     void SetUp() override
     {
-        CharacterDatabase.InitPreparedStatementSizesForTest(MAX_CHARACTERDATABASE_STATEMENTS, 32);
+        CharacterDatabase.InitPreparedStatementSizesForTest(CHAR_STATEMENT_COUNT, 32);
         AddonMgr::ClearKnownAddonsForTest();
         DrainCharInsAddonStatements();
     }

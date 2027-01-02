@@ -206,7 +206,7 @@ bool ArenaTeam::AddMember(ObjectGuid playerGuid)
     return true;
 }
 
-bool ArenaTeam::LoadArenaTeamFromDB(QueryResult result)
+bool ArenaTeam::LoadArenaTeamFromDB(PreparedQueryResult result)
 {
     if (!result)
         return false;
@@ -232,7 +232,7 @@ bool ArenaTeam::LoadArenaTeamFromDB(QueryResult result)
     return true;
 }
 
-bool ArenaTeam::LoadMembersFromDB(QueryResult result)
+bool ArenaTeam::LoadMembersFromDB(PreparedQueryResult result)
 {
     if (!result)
         return false;

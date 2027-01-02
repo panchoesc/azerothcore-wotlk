@@ -15,6 +15,7 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "CreatureScript.h"
 #include "PassiveAI.h"
 #include "Player.h"
@@ -232,7 +233,9 @@ struct npc_shattrath_daily_quest : public NullCreatureAI
         if (action == ACTION_UPDATE_QUEST_STATUS)
         {
             uint32 creature = me->GetEntry();
-            QueryResult result = CharacterDatabase.Query("SELECT `quest_id` FROM `pool_quest_save` WHERE `pool_id` = '{}'", creature == NPC_SHATTRATH_DAILY_H ? POOL_SHATTRATH_DAILY_H : POOL_SHATTRATH_DAILY_N);
+            PreparedQueryResult result = CharacterDatabase.Query(
+                CharacterStatement(CHAR_SEL_POOL_QUEST,
+                    creature == NPC_SHATTRATH_DAILY_H ? POOL_SHATTRATH_DAILY_H : POOL_SHATTRATH_DAILY_N));
             if (result)
             {
                 Field *fields = result->Fetch();

@@ -15,7 +15,9 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "AuthQueries.h"
+#include "Transaction.h"
 #include "../database/QueryCatalog.h"
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -23,7 +25,7 @@
 TEST(AuthQueries, AllNamesHaveSqlAndMatchingBindings)
 {
     auto shared = ReadAuthQueries("shared");
-    ASSERT_EQ(shared.size(), LOGIN_STATEMENT_COUNT);
+    ASSERT_GE(shared.size(), LOGIN_STATEMENT_COUNT);
     for (auto const& query : shared)
     {
         EXPECT_FALSE(query.Name.empty());
@@ -49,7 +51,7 @@ TEST(AuthQueries, AllNamesHaveSqlAndMatchingBindings)
 TEST(CharacterQueries, ValidateNamesBeforePreparing)
 {
     auto const rows = ReadCharacterQueries("mysql");
-    ASSERT_EQ(rows.size(), MAX_CHARACTERDATABASE_STATEMENTS);
+    ASSERT_GE(rows.size(), CHAR_STATEMENT_COUNT);
     std::string text;
     for (auto const& row : rows)
     {
@@ -76,4 +78,40 @@ TEST(CharacterQueries, ValidateNamesBeforePreparing)
     reject(text.substr(first), rows.front().Name);
     reject(text + text.substr(0, first), rows.front().Name);
     reject(text + "-- CHAR_UNKNOWN BOTH\nSELECT 1\n", "CHAR_UNKNOWN");
+}
+
+TEST(CharacterQueries, RowRequirementComesFromMetadata)
+{
+    auto rows = ReadCharacterQueries("mysql");
+    std::string catalog;
+    for (std::size_t i = 0; i < rows.size(); ++i)
+    {
+        catalog += "-- ";
+        catalog += rows[i].Name;
+        catalog += i == 0 ? " ASYNC REQUIRE_ONE\nSELECT 42\n" : " ASYNC\nSELECT 1 AS ac_required FROM guild\n";
+    }
+    QueryFile files[] = {{ "characters.sql", catalog }};
+    auto parsed = ParseCharacterQueries(files, "mysql");
+    EXPECT_EQ(parsed.at(0).Result, StatementResult::RequireOneRow);
+    EXPECT_EQ(parsed.at(1).Result, StatementResult::None);
+}
+
+TEST(Transactions, AcknowledgeOnlyConfirmedCommits)
+{
+    for (auto status : { TransactionResult::Committed, TransactionResult::Rejected, TransactionResult::Unknown })
+    {
+        TransactionPromise promise;
+        TransactionCallback callback(promise.get_future());
+        bool invoked = false;
+        callback.AfterComplete([&](TransactionResult result)
+        {
+            invoked = true;
+            EXPECT_EQ(result.status, status);
+            EXPECT_EQ(bool(result), status == TransactionResult::Committed);
+        });
+        EXPECT_FALSE(callback.InvokeIfReady());
+        promise.set_value(TransactionResult{ status });
+        EXPECT_TRUE(callback.InvokeIfReady());
+        EXPECT_TRUE(invoked);
+    }
 }

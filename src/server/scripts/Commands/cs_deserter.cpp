@@ -22,6 +22,7 @@
 * This file contains the CommandScripts for all deserter sub-commands
 */
 
+#include "CharacterQueries.h"
 #include "Chat.h"
 #include "CommandScript.h"
 #include "GroupMgr.h"
@@ -179,7 +180,8 @@ public:
         else
         {
             int32 remainTime = 0;
-            if (QueryResult result = CharacterDatabase.Query("SELECT remainTime FROM character_aura WHERE guid = {} AND spell = {}", guid.GetCounter(), deserterSpell))
+            if (PreparedQueryResult result = CharacterDatabase.Query(
+                CharacterStatement(CHAR_SEL_DESERTER_DURATION, guid.GetCounter(), deserterSpell)))
             {
                 Field* fields = result->Fetch();
                 remainTime = fields[0].Get<int32>();
@@ -189,7 +191,8 @@ public:
                     handler->PSendSysMessage("Player {} already has a longer {} Deserter active.", handler->playerLink(*playerName), isInstance ? "Instance" : "Battleground");
                     return true;
                 }
-                CharacterDatabase.Query("DELETE FROM character_aura WHERE guid = {} AND spell = {}", guid.GetCounter(), deserterSpell);
+                CharacterDatabase.DirectExecute(
+                    CharacterStatement(CHAR_DEL_DESERTER_AURA, guid.GetCounter(), deserterSpell));
             }
 
             uint8 index = 0;
@@ -276,11 +279,13 @@ public:
         }
         else
         {
-            if (QueryResult result = CharacterDatabase.Query("SELECT remainTime FROM character_aura WHERE guid = {} AND spell = {}", player->GetGUID().GetCounter(), deserterSpell))
+            if (PreparedQueryResult result = CharacterDatabase.Query(
+                CharacterStatement(CHAR_SEL_DESERTER_DURATION, player->GetGUID().GetCounter(), deserterSpell)))
             {
                 Field* fields = result->Fetch();
                 duration = fields[0].Get<int32>();
-                CharacterDatabase.Execute("DELETE FROM character_aura WHERE guid = {} AND spell = {}", player->GetGUID().GetCounter(), deserterSpell);
+                CharacterDatabase.Execute(
+                    CharacterStatement(CHAR_DEL_DESERTER_AURA, player->GetGUID().GetCounter(), deserterSpell));
             }
         }
 
@@ -347,14 +352,15 @@ public:
             return false;
         }
 
-        QueryResult result;
+        PreparedQueryResult result;
         if (remainTime > 0)
         {
-            result = CharacterDatabase.Query("SELECT COUNT(guid) FROM character_aura WHERE spell = {} AND remainTime <= {}", deserterSpell, remainTime * IN_MILLISECONDS);
+            result = CharacterDatabase.Query(
+                CharacterStatement(CHAR_SEL_SHORT_DESERTERS, deserterSpell, remainTime * IN_MILLISECONDS));
         }
         else
         {
-            result = CharacterDatabase.Query("SELECT COUNT(guid) FROM character_aura WHERE spell = {}", deserterSpell);
+            result = CharacterDatabase.Query(CharacterStatement(CHAR_SEL_ALL_DESERTERS, deserterSpell));
         }
 
         if (result)
@@ -368,11 +374,12 @@ public:
             countOnline = false;
             if (remainTime > 0)
             {
-                CharacterDatabase.Execute("DELETE FROM character_aura WHERE spell = {} AND remainTime <= {}", deserterSpell, remainTime * IN_MILLISECONDS);
+                CharacterDatabase.Execute(
+                    CharacterStatement(CHAR_DEL_SHORT_DESERTERS, deserterSpell, remainTime * IN_MILLISECONDS));
             }
             else
             {
-                CharacterDatabase.Execute("DELETE FROM character_aura WHERE spell = {}", deserterSpell);
+                CharacterDatabase.Execute(CharacterStatement(CHAR_DEL_ALL_DESERTERS, deserterSpell));
             }
         }
 

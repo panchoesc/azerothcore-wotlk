@@ -19,6 +19,7 @@
 #define __WORLDSOCKET_H__
 
 #include "AuthCrypt.h"
+#include "Transaction.h"
 #include "Common.h"
 #include "MPSCQueue.h"
 #include "Socket.h"
@@ -156,6 +157,7 @@ private:
     std::atomic<bool> _sendQueueLimitLogged{false};
 
     QueryCallbackProcessor _queryProcessor;
+    AsyncCallbackProcessor<TransactionCallback> _loginCommits;
     std::string _ipCountry;
 
     bool _loggingPackets;

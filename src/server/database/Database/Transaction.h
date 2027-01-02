@@ -93,6 +93,7 @@ protected:
     void CleanupOnFailure();
 
     std::shared_ptr<TransactionBase> m_trans;
+    TransactionResult _outcome{ TransactionResult::Rejected };
     static std::mutex _deadlockLock;
 };
 
@@ -117,7 +118,7 @@ public:
 
     TransactionCallback& operator=(TransactionCallback&&) = default;
 
-    void AfterComplete(std::function<void(bool)> callback) &
+    void AfterComplete(std::function<void(TransactionResult)> callback) &
     {
         m_callback = std::move(callback);
     }
@@ -125,7 +126,7 @@ public:
     bool InvokeIfReady();
 
     TransactionFuture m_future;
-    std::function<void(bool)> m_callback;
+    std::function<void(TransactionResult)> m_callback;
 };
 
 #endif

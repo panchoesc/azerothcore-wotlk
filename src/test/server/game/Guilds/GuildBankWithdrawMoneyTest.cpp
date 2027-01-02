@@ -15,11 +15,15 @@
  * with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "CharacterQueries.h"
 #include "DatabaseEnv.h"
 #include "Guild.h"
 #include "IntegrationTestFixture.h"
 #include "ScriptDefines/GuildScript.h"
+#include "Transaction.h"
+#include <chrono>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace
@@ -55,6 +59,31 @@ public:
     inline static std::vector<Call> Calls;
 };
 
+// The fixture has a real queue but no connection. Complete only requests
+// that explicitly wait for a transaction result, as a database worker would.
+struct WithdrawalWorker : TransactionWithResultTask
+{
+    static void Run(std::stop_token stop)
+    {
+        while (!stop.stop_requested())
+        {
+            std::unique_ptr<SQLOperation> op(CharacterDatabase.PopQueuedOperationForTest());
+            if (!op)
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                continue;
+            }
+
+            if (auto* task = dynamic_cast<TransactionWithResultTask*>(op.get()))
+            {
+                EXPECT_NE(task->GetTransactionForTest(), nullptr);
+                (task->*&WithdrawalWorker::m_result).set_value(TransactionResult{ TransactionResult::Committed });
+                return;
+            }
+        }
+    }
+};
+
 class TestGuild : public Guild
 {
 public:
@@ -75,6 +104,12 @@ public:
     {
         m_members.emplace(std::piecewise_construct, std::forward_as_tuple(guid.GetCounter()),
             std::forward_as_tuple(m_id, guid, rankId));
+    }
+
+    bool WithdrawWithCommit(WorldSession* session, uint32 amount, bool repair)
+    {
+        std::jthread worker(WithdrawalWorker::Run);
+        return HandleMemberWithdrawMoney(session, amount, repair);
     }
 
     size_t GetMoneyLogCountForTest() const
@@ -106,7 +141,7 @@ protected:
         WithdrawMoneyHookCapture::Calls.clear();
         WithdrawMoneyHookCapture::Capturing = true;
 
-        CharacterDatabase.InitPreparedStatementSizesForTest(MAX_CHARACTERDATABASE_STATEMENTS, 32);
+        CharacterDatabase.InitPreparedStatementSizesForTest(CHAR_STATEMENT_COUNT, 32);
         DrainQueuedCharacterOperations();
 
         ON_CALL(*GetWorldMock(), getIntConfig(CONFIG_GUILD_BANK_EVENT_LOG_COUNT))
@@ -154,7 +189,7 @@ TEST_F(GuildBankWithdrawMoneyTest, RepairOnlyRankCanRepairFromGuildBank)
     guild.AddRankForTest(GR_OFFICER, "Repair Only", GR_RIGHT_EMPTY | GR_RIGHT_WITHDRAW_REPAIR, 10000);
     guild.AddMemberForTest(PlayerObj->GetGUID(), GR_OFFICER);
 
-    EXPECT_TRUE(guild.HandleMemberWithdrawMoney(PlayerObj->GetSession(), 3000, true));
+    EXPECT_TRUE(guild.WithdrawWithCommit(PlayerObj->GetSession(), 3000, true));
     EXPECT_EQ(PlayerObj->GetMoney(), 1000u);
     EXPECT_EQ(guild.GetTotalBankMoney(), 47000u);
     EXPECT_EQ(guild.GetMember(PlayerObj->GetGUID())->GetBankWithdrawValue(GUILD_BANK_MAX_TABS), 3000);
@@ -171,7 +206,7 @@ TEST_F(GuildBankWithdrawMoneyTest, WithdrawGoldRankCanWithdrawGoldButNotRepair)
     guild.AddRankForTest(GR_OFFICER, "Gold Only", GR_RIGHT_EMPTY | GR_RIGHT_WITHDRAW_GOLD, 10000);
     guild.AddMemberForTest(PlayerObj->GetGUID(), GR_OFFICER);
 
-    EXPECT_TRUE(guild.HandleMemberWithdrawMoney(PlayerObj->GetSession(), 4000, false));
+    EXPECT_TRUE(guild.WithdrawWithCommit(PlayerObj->GetSession(), 4000, false));
     EXPECT_EQ(PlayerObj->GetMoney(), 5000u);
     EXPECT_EQ(guild.GetTotalBankMoney(), 46000u);
     EXPECT_EQ(guild.GetMember(PlayerObj->GetGUID())->GetBankWithdrawValue(GUILD_BANK_MAX_TABS), 4000);
@@ -192,7 +227,7 @@ TEST_F(GuildBankWithdrawMoneyTest, GuildMasterCanWithdrawGoldAndRepair)
     guild.AddRankForTest(GR_GUILDMASTER, "Guild Master", GR_RIGHT_EMPTY, 0);
     guild.AddMemberForTest(PlayerObj->GetGUID(), GR_GUILDMASTER);
 
-    EXPECT_TRUE(guild.HandleMemberWithdrawMoney(PlayerObj->GetSession(), 5000, false));
+    EXPECT_TRUE(guild.WithdrawWithCommit(PlayerObj->GetSession(), 5000, false));
     EXPECT_EQ(PlayerObj->GetMoney(), 6000u);
     EXPECT_EQ(guild.GetTotalBankMoney(), 45000u);
     EXPECT_EQ(guild.GetMoneyLogCountForTest(), 1u);
@@ -200,7 +235,7 @@ TEST_F(GuildBankWithdrawMoneyTest, GuildMasterCanWithdrawGoldAndRepair)
     EXPECT_EQ(WithdrawMoneyHookCapture::Calls[0].Amount, 5000u);
     EXPECT_FALSE(WithdrawMoneyHookCapture::Calls[0].IsRepair);
 
-    EXPECT_TRUE(guild.HandleMemberWithdrawMoney(PlayerObj->GetSession(), 2000, true));
+    EXPECT_TRUE(guild.WithdrawWithCommit(PlayerObj->GetSession(), 2000, true));
     EXPECT_EQ(PlayerObj->GetMoney(), 6000u);
     EXPECT_EQ(guild.GetTotalBankMoney(), 43000u);
     EXPECT_EQ(guild.GetMoneyLogCountForTest(), 2u);

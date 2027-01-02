@@ -3,11 +3,14 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / "project"))
+from query_sources import contents
 queries = {}
 for filename in ["auth.sql", "auth.postgres.sql"]:
-    text = (root / "project/sql/queries" / filename).read_text()
+    text = contents(filename)
     for record in text.strip().split("\n\n"):
         header, sql = record.splitlines()
         numbers = iter(range(1, 256))

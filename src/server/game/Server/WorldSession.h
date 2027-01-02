@@ -1259,6 +1259,13 @@ public:                                                 // opcodes handlers
     bool HandleSocketClosed();
     void SetOfflineTime(uint32 time) { _offlineTime = time; }
     uint32 GetOfflineTime() const { return _offlineTime; }
+    bool NeedsTransferReload() const { return _transferReload; }
+    void RequireTransferReload()
+    {
+        _transferReload = true;
+        KickPlayer("Reload required after unconfirmed inventory transfer");
+    }
+
     bool IsKicked() const { return _kicked; }
     void SetKicked(bool val) { _kicked = val; }
     bool IsSocketClosed() const;
@@ -1385,6 +1392,7 @@ private:
     uint32 m_currentVendorEntry;
     ObjectGuid m_currentBankerGUID;
     uint32 _offlineTime;
+    bool _transferReload = false;
     bool _kicked;
     // Packets cooldown
     time_t _calendarEventCreationCooldown;
