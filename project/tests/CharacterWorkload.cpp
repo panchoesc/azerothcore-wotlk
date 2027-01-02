@@ -93,6 +93,11 @@ namespace
             for (auto& query : batch)
                 CharacterDatabase.DirectExecute(query.release());
         }
+#ifdef CHARACTER_FAULT_TEST
+        // The ad-hoc path needs its own check. The values select the synthetic statement and never reach the SQL.
+        else if (line.front() == 'R')
+            CharacterDatabase.DirectExecute("INSERT INTO recovery_item (Guid, ItemEntry, Count) VALUES (1, 2589, 1)");
+#endif
         else if (line.front() == 'T')
         {
             auto transaction = CharacterDatabase.BeginTransaction();

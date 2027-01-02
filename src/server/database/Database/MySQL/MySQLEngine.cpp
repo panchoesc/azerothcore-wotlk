@@ -30,6 +30,11 @@
 #include <mysqld_error.h>
 #include <sstream>
 #include <utility>
+#ifdef _WIN32
+#include <winsock2.h>
+#else
+#include <poll.h>
+#endif
 
 void DatabaseEngine::CheckClient()
 {
@@ -135,6 +140,7 @@ private:
     int ExecuteTransactionAttempt(std::vector<SQLElementData> const& queries, bool& lostBeforeCommit);
     int AbortTransaction(std::size_t queryCount, bool& lostBeforeCommit);
     MySQLPreparedStatement* GetPreparedStatement(uint32 index);
+    bool EnsureConnected();
     bool _HandleMySQLErrno(uint32 errNo, char const* err = "", uint8 attempts = 5);
 
     MySQLConnection& _owner;
@@ -236,9 +242,35 @@ uint32 MySQLEngine::Open()
     }
 }
 
-bool MySQLEngine::Execute(std::string_view sql)
+// Nothing has been sent yet, so a connection that died while idle can be replaced without the risk of running a
+// write twice. Returns false when that loses the open transaction, or when there is no connection.
+bool MySQLEngine::EnsureConnected()
 {
     if (!m_Mysql)
+        return false;
+
+    // An idle server sends nothing. Data or EOF is its goodbye, or a TLS session ticket, and a ping tells them apart.
+#ifdef _WIN32
+    WSAPOLLFD socket{ m_Mysql->net.fd, POLLRDNORM, 0 };
+    if (WSAPoll(&socket, 1, 0) <= 0)
+        return true;
+#else
+    pollfd socket{ m_Mysql->net.fd, POLLIN, 0 };
+    if (poll(&socket, 1, 0) <= 0)
+        return true;
+#endif
+
+    // An unread result is not a lost connection. The statement itself reports that error.
+    if (!mysql_ping(m_Mysql) || mysql_errno(m_Mysql) == CR_COMMANDS_OUT_OF_SYNC)
+        return true;
+
+    LOG_ERROR("sql.sql", "MySQL connection was lost before sending a statement.");
+    return _HandleMySQLErrno(CR_SERVER_LOST, mysql_error(m_Mysql));
+}
+
+bool MySQLEngine::Execute(std::string_view sql)
+{
+    if (!EnsureConnected())
         return false;
 
     {
@@ -269,7 +301,7 @@ bool MySQLEngine::Execute(std::string_view sql)
 
 bool MySQLEngine::Execute(PreparedStatementBase* stmt)
 {
-    if (!m_Mysql)
+    if (!EnsureConnected())
         return false;
 
     uint32 index = stmt->GetIndex();
@@ -562,6 +594,10 @@ int MySQLEngine::ExecuteTransactionAttempt(std::vector<SQLElementData> const& qu
     // we might want to restart the transaction. So to prevent data loss, we only clean up when it's all done.
     // This is done in calling functions DatabaseWorkerPool<T>::DirectCommitTransaction and TransactionTask::Execute,
     // and not while iterating over every element.
+
+    // COMMIT was never sent on a connection that is already gone, so the whole transaction can run again
+    if (!EnsureConnected())
+        return AbortTransaction(queries.size(), lostBeforeCommit);
 
     bool const committed = CommitTransaction();
     m_inTransaction = false;
