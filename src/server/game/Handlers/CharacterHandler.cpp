@@ -885,8 +885,12 @@ void WorldSession::HandlePlayerLoginFromDB(LoginQueryHolder const& holder)
 
     if (!ConfirmOnline(GetAccountId(), playerGuid))
     {
-        SetPlayer(nullptr);
+        // LoadFromDB has attached auras, events and social state. The player
+        // has not entered the map, so no map removal will clean them up.
         KickPlayer("Character login persistence failed");
+        pCurrChar->CleanupsBeforeDelete();
+        sSocialMgr->RemovePlayerSocial(playerGuid);
+        SetPlayer(nullptr);
         delete pCurrChar;
         m_playerLoading = false;
         return;
