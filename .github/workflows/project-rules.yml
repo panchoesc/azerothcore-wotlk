@@ -1,0 +1,46 @@
+# Checks a pull request's title, description, commits, files and style against the written rules.
+# It runs again when the description is edited. mod-playerbots calls this file too. See project/gate/README.md.
+name: Rules
+on:
+  pull_request_target:
+    branches: [Playerbot]
+    types: [opened, reopened, synchronize, edited]
+  workflow_call:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: rules-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rules:
+    name: Rules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {repository: panchoesc/azerothcore-wotlk, ref: Playerbot, path: gate, sparse-checkout: "project/gate\napps/codestyle", persist-credentials: false}
+      - name: Check the rules
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.event.repository.name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The change is only read. Nothing in it is run.
+          git init -q tree
+          git -C tree config remote.origin.url "https://github.com/panchoesc/$REPO"
+          git -C tree config remote.origin.promisor true
+          git -C tree fetch -q --filter=blob:none origin "$BASE" "$HEAD"
+          git -C tree -c core.symlinks=false checkout -q --detach "$HEAD"
+          python3 -B gate/project/gate/policy.py "$REPO" "$NUMBER" --tree tree --rules gate > result || failed=1
+          cat result | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${failed:-0}"

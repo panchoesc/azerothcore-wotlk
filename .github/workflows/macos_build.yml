@@ -21,6 +21,7 @@ permissions:
 
 jobs:
   macos-build:
+    if: github.repository_owner == 'mod-playerbots'
     strategy:
       fail-fast: false
       matrix:

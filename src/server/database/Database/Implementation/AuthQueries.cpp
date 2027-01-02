@@ -74,14 +74,18 @@ namespace
 
     template<std::size_t Size>
     std::vector<AuthQuery> Read(std::pair<uint32, std::string_view> const (&ids)[Size],
-        std::span<QueryFile const> files, std::string const& database, std::string_view engine)
+        std::size_t count, std::span<QueryFile const> files, std::string const& database, std::string_view engine)
     {
         auto shared = Parse(files, database + ".sql");
         auto overrides = Parse(files, database + "." + std::string(engine) + ".sql");
-        std::vector<AuthQuery> queries(Size);
+        // Slots reserved for a module that is not built stay empty.
+        for (auto const& entry : ids)
+            count = std::max<std::size_t>(count, entry.first + 1);
+
+        std::vector<AuthQuery> queries(count);
         for (auto const& [index, name] : ids)
         {
-            if (index >= Size || !queries[index].Name.empty())
+            if (!queries[index].Name.empty())
                 throw std::runtime_error("Invalid or duplicate statement slot for " + std::string(name));
             auto entry = shared.extract(name);
             if (!entry)
@@ -109,14 +113,12 @@ namespace
 
 std::vector<AuthQuery> ReadAuthQueries(std::string_view engine)
 {
-    static_assert(std::size(Ids) >= LOGIN_STATEMENT_COUNT);
-    return Read(Ids, Files, "auth", engine);
+    return Read(Ids, LOGIN_STATEMENT_COUNT, Files, "auth", engine);
 }
 
 std::vector<AuthQuery> ParseCharacterQueries(std::span<QueryFile const> files, std::string_view engine)
 {
-    static_assert(std::size(CharacterIds) >= CHAR_STATEMENT_COUNT);
-    return Read(CharacterIds, files, "characters", engine);
+    return Read(CharacterIds, CHAR_STATEMENT_COUNT, files, "characters", engine);
 }
 
 std::vector<AuthQuery> ReadCharacterQueries(std::string_view engine)
