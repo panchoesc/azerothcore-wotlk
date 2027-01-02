@@ -393,6 +393,7 @@ def interruptions(server):
                 server.stop()
                 worker.resume()
                 if mode == "short":
+                    # The driver notices the dead connection before it sends the next statement.
                     worker.read("MySQL connection was lost before sending")
                     server.start()
                     result = worker.result()
