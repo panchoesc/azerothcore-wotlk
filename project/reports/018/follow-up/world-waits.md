@@ -59,19 +59,55 @@ In every case nothing was shown before the commit, and the database held the rig
 | Smoke | 8 passed, 174 skipped by tag |
 | Guild and social suites, including trades | 21 passed |
 | C++ code style | passes |
-| 50 bots, before and after | see [below](#50-bots) |
+| 50 bots, three pairs | [one limit broken, not repeated](#50-bots) |
 
 The short outage case of the fault matrix waited for an error that PR 16 replaced. It now waits for the new message.
 
 ## 50 bots
 
-Not run yet.
+Three pairs on one machine, all from the same snapshot, 15 minutes each from the start of the server. Order: after,
+before; before, after; after, before. Times are world updates in ms. All 50 bots stayed online in every run.
+
+| Run | Build | Mean | p95 | p99 | Updates over 100 ms | Login phase p95 | Longest queue delay |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | after | 9.4 | 33.7 | 45.0 | 2 | 24.1 | 2.1 s |
+| 2 | before | 7.1 | 25.7 | 33.3 | 0 | 32.3 | 2.5 s |
+| 3 | before | 7.4 | 27.3 | 34.4 | 0 | 20.2 | 1.9 s |
+| 4 | after | 7.1 | 25.1 | 31.5 | 0 | 21.8 | 1.5 s |
+| 5 | after | 6.2 | 22.1 | 30.1 | 1 | 37.1 | 1.0 s |
+| 6 | before | 8.1 | 29.9 | 39.6 | 0 | 21.9 | 1.3 s |
+
+The login phase is the first minute. The other columns cover the rest, except the queue delay, which covers the run.
+
+- **The limit was broken once.** In the first pair p95 was 31% higher after the change, over the limit of 20% and 1 ms.
+  The same pair in the other order did not repeat it, and neither did the third. In both, the new version was faster.
+- The login phase broke the limit in the third pair, and was slower before the change in the first.
+- The bots walk and fight differently in every run, which moves these numbers more than the change does. The cause of
+  the slow first run was not looked for further.
+- The world never waited for a queued commit after the change. Before it, the tool did not record such waits.
+- The first two runs after the change used core `9befcd95`, the last one `c5b2cb98`, both with module `70e56d9`.
+
+## Why the queue was 17 s long
+
+There is one worker for asynchronous character writes, and MySQL flushes the disk for every commit. When many
+characters are saved at the same time, every save waits for all the ones ahead of it. In these runs the longest delay
+came about 45 s after the start, when all bots were saved together: 110 to 320 operations were waiting, a commit took
+10 to 15 ms, and the last one waited 1 to 2.5 s.
+
+Ticket 18 measured 18.9 s on another machine with a queue of 201, which works out at about 90 ms
+per commit there. So the delay is the length of the burst times the cost of one commit. It is not caused by a slow query, and ticket 18 found
+it on the version before it too. The runs save every minute, where the default is 15, which makes bursts more frequent.
+
+Players no longer notice this as a freeze, but their trade still waits for the queue. Spreading the saves of a burst, or
+more than one worker with a fixed worker per character, would shorten it. Neither is part of this change.
 
 ## Self-review
 
 Claude Opus 5.6, against `.agents/docs/code-review.md` and `self-review-rules.md`.
 
 - A completion runs later, so it looks up its auction, guild, mail and items again.
+- The automatic reviewer found that a guild bank was not reloaded if its move failed after the player had been removed
+  from the guild. Fixed. It has no test of its own.
 - A disbanded guild, a player who disconnects and a shutdown in the middle of a transfer are handled. The first has a
   unit test, the second is in the table above.
 - Auction expiry skips an auction that is locked by a bid, and takes it in a later round.
