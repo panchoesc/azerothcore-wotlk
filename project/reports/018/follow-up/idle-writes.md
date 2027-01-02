@@ -28,6 +28,15 @@ it is treated as in flight, which can lose the write but never runs it twice.
 | Connection killed between writes | 3 of 3 | 3 of 3 | 3 of 3 |
 | MySQL stopped for 2 s and started | 1 of 1 | 1 of 1 | 1 of 1 |
 
+After a keepalive that failed, both pooled connections write in turn. The one that reconnects first can get the
+socket number that the other one remembers, so the check also looks at whether the client library still has a socket.
+
+| Writes after a failed keepalive | Before this check | Now |
+| --- | --- | --- |
+| Raw | 5 of 6 | 6 of 6 |
+| Prepared | 5 of 6 | 6 of 6 |
+| Transaction | 6 of 6 | 6 of 6 |
+
 No write ran twice and none was logged as unknown.
 
 The existing in-flight cases in `faults` are still safe: `disconnect`, `exhaust`, `commit.absent`, `commit.durable`,
