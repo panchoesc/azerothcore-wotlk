@@ -246,7 +246,7 @@ void AuctionHouseMgr::SendAuctionSuccessfulMail(AuctionEntry* auction, Character
                     owner_name = gpd_owner->Name;
                     owner_level = gpd_owner->Level;
                 }
-                CharacterDatabase.Execute(
+                trans->Append(
                     CharacterStatement(CHAR_INS_MONEY_LOG,
                         gpd->AccountId, auction->bidder.GetCounter(), gpd->Name,
                             bidder ? bidder->GetSession()->GetRemoteAddress() : "", owner_accId, owner_name,

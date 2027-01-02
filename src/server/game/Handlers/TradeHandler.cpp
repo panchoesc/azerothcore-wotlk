@@ -663,16 +663,23 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
         moveItems(myItems, hisItems);
 
         // logging money
+        auto logMoney = [&](CharacterDatabasePreparedStatement* statement)
+        {
+            if (needsCrossrealmHandling)
+                CharacterDatabase.Execute(statement);
+            else
+                settlement->Append(statement);
+        };
         if (my_trade->GetMoney() >= 10 * GOLD )
         {
-            CharacterDatabase.Execute(
+            logMoney(
                 CharacterStatement(CHAR_INS_MONEY_LOG,
                     GetAccountId(), _player->GetGUID().GetCounter(), _player->GetName(), GetRemoteAddress(),
                         trader->GetSession()->GetAccountId(), trader->GetName(), my_trade->GetMoney(), "goods", 6));
         }
         if (his_trade->GetMoney() >= 10 * GOLD )
         {
-            CharacterDatabase.Execute(
+            logMoney(
                 CharacterStatement(CHAR_INS_MONEY_LOG,
                     trader->GetSession()->GetAccountId(), trader->GetGUID().GetCounter(), trader->GetName(),
                         trader->GetSession()->GetRemoteAddress(), GetAccountId(), _player->GetName(),
@@ -685,41 +692,48 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
         trader->ModifyMoney(-int32(his_trade->GetMoney()));
         trader->ModifyMoney(my_trade->GetMoney());
 
-        if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
+        // Logged once the trade is saved. Both sessions stay in the world until then.
+        auto logTrade = [this, partner = trader->GetSession(), myMoney = my_trade->GetMoney(),
+            hisMoney = his_trade->GetMoney(), myItemsInfo, hisItemsInfo, myItemsStr, hisItemsStr]
         {
-            for (uint8 i = 0; i < TRADE_SLOT_TRADED_COUNT; ++i)
+            Player* player = _player;
+            Player* trader = partner->GetPlayer();
+            if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
             {
-                if (myItemsInfo[i].present)
-                    LOG_GM(GetAccountId(), "GM {} (Account: {}) traded item: {} (Entry: {} Count: {}) to {}",
-                        _player->GetName(), GetAccountId(),
-                        myItemsInfo[i].name, myItemsInfo[i].entry, myItemsInfo[i].count,
-                        trader->GetName());
+                for (uint8 i = 0; i < TRADE_SLOT_TRADED_COUNT; ++i)
+                {
+                    if (myItemsInfo[i].present)
+                        LOG_GM(GetAccountId(), "GM {} (Account: {}) traded item: {} (Entry: {} Count: {}) to {}",
+                            player->GetName(), GetAccountId(),
+                            myItemsInfo[i].name, myItemsInfo[i].entry, myItemsInfo[i].count,
+                            trader->GetName());
+                }
+                if (myMoney > 0)
+                    LOG_GM(GetAccountId(), "GM {} (Account: {}) traded money: {} to {}",
+                        player->GetName(), GetAccountId(), myMoney, trader->GetName());
             }
-            if (my_trade->GetMoney() > 0)
-                LOG_GM(GetAccountId(), "GM {} (Account: {}) traded money: {} to {}",
-                    _player->GetName(), GetAccountId(), my_trade->GetMoney(), trader->GetName());
-        }
-        if (trader->GetSession()->HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
-        {
-            for (uint8 i = 0; i < TRADE_SLOT_TRADED_COUNT; ++i)
+            if (trader->GetSession()->HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
             {
-                if (hisItemsInfo[i].present)
-                    LOG_GM(trader->GetSession()->GetAccountId(), "GM {} (Account: {}) traded item: {} (Entry: {} Count: {}) to {}",
-                        trader->GetName(), trader->GetSession()->GetAccountId(),
-                        hisItemsInfo[i].name, hisItemsInfo[i].entry, hisItemsInfo[i].count,
-                        _player->GetName());
+                for (uint8 i = 0; i < TRADE_SLOT_TRADED_COUNT; ++i)
+                {
+                    if (hisItemsInfo[i].present)
+                        LOG_GM(trader->GetSession()->GetAccountId(), "GM {} (Account: {}) traded item: {} (Entry: {} Count: {}) to {}",
+                            trader->GetName(), trader->GetSession()->GetAccountId(),
+                            hisItemsInfo[i].name, hisItemsInfo[i].entry, hisItemsInfo[i].count,
+                            player->GetName());
+                }
+                if (hisMoney > 0)
+                    LOG_GM(trader->GetSession()->GetAccountId(), "GM {} (Account: {}) traded money: {} to {}",
+                        trader->GetName(), trader->GetSession()->GetAccountId(), hisMoney, player->GetName());
             }
-            if (his_trade->GetMoney() > 0)
-                LOG_GM(trader->GetSession()->GetAccountId(), "GM {} (Account: {}) traded money: {} to {}",
-                    trader->GetName(), trader->GetSession()->GetAccountId(), his_trade->GetMoney(), _player->GetName());
-        }
 
-        // log completed trade
-        LOG_INFO("entities.player.trade", "Trade: Account: {} (IP: {}), Player [{}] ({}) traded with Player [{}] ({}): gave {} copper, received {} copper, gave item(s) [{}], received item(s) [{}]",
-            GetAccountId(), GetRemoteAddress(), _player->GetName(), _player->GetGUID().GetCounter(),
-            trader->GetName(), trader->GetGUID().GetCounter(),
-            my_trade->GetMoney(), his_trade->GetMoney(),
-            myItemsStr, hisItemsStr);
+            // log completed trade
+            LOG_INFO("entities.player.trade", "Trade: Account: {} (IP: {}), Player [{}] ({}) traded with Player [{}] ({}): gave {} copper, received {} copper, gave item(s) [{}], received item(s) [{}]",
+                GetAccountId(), GetRemoteAddress(), player->GetName(), player->GetGUID().GetCounter(),
+                trader->GetName(), trader->GetGUID().GetCounter(),
+                myMoney, hisMoney,
+                myItemsStr, hisItemsStr);
+        };
 
         if (my_spell)
             my_spell->prepare(&my_targets);
@@ -744,6 +758,7 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
             trans = CharacterDatabase.BeginTransaction();
             trader->SaveInventoryAndGoldToDB(trans);
             CharacterDatabase.CommitTransaction(trans);
+            logTrade();
         }
         else
         {
@@ -751,8 +766,11 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPacket& recvPacket)
             trader->SaveInventoryAndGoldToDB(settlement);
             // Neither session can be deleted before the result: both are locked.
             Acore::PendingTransfers::Instance().Submit({ _player, trader }, checkpoint, settlement,
-                [this, partner = trader->GetSession()](TransactionResult result)
+                [this, partner = trader->GetSession(), logTrade](TransactionResult result)
             {
+                if (result)
+                    logTrade();
+
                 TradeStatusInfo info;
                 info.Status = result ? TRADE_STATUS_TRADE_COMPLETE : TRADE_STATUS_TRADE_CANCELED;
                 partner->SendTradeStatus(info);

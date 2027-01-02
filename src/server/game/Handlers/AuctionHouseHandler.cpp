@@ -664,11 +664,15 @@ void WorldSession::CompleteAuctionBid(AuctionHouseObject& auctionHouse, std::sha
     _player->UpdateAchievementCriteria(ACHIEVEMENT_CRITERIA_TYPE_HIGHEST_AUCTION_BID, proposed->bid);
     if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
     {
-        LOG_GM(GetAccountId(), "GM {} (Account: {}) placed bid on auction: {} (Item: {} Count: {}) Bid: {}",
-            _player->GetName(), GetAccountId(), auction->Id, auction->item_template, auction->itemCount, auction->bid);
+        LOG_GM(GetAccountId(), "GM {} (Account: {}) {} auction: {} (Item: {} Count: {}) Price: {}",
+            _player->GetName(), GetAccountId(), buyout ? "bought out" : "bid on", auction->Id,
+            auction->item_template, auction->itemCount, auction->bid);
     }
-    LOG_INFO("entities.player.auctionhouse", "Auction #{} bid {} by {} for item {} (count {}, buyout {})",
-        auction->Id, auction->bid, auction->bidder.GetCounter(), auction->item_template, auction->itemCount, buyout);
+    LOG_INFO("entities.player.auctionhouse", "AuctionHouse: Account: {} (IP: {}), Player [{}] (GUID: {}) {} "
+        "auction #{}: Item (Entry: {}) x{}, Price: {} copper, Owner GUID: {}",
+        GetAccountId(), GetRemoteAddress(), _player->GetName(), _player->GetGUID().GetCounter(),
+        buyout ? "bought out" : "placed bid on", auction->Id, auction->item_template, auction->itemCount,
+        auction->bid, auction->owner.GetCounter());
     if (buyout)
     {
         sScriptMgr->OnAuctionSuccessful(&auctionHouse, auction);

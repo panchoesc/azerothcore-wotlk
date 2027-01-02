@@ -357,7 +357,7 @@ void WorldSession::HandleSendMail(WorldPacket& recvData)
         if (money >= 10 * GOLD)
         {
             CleanStringForMysqlQuery(subject);
-            CharacterDatabase.Execute(
+            trans->Append(
                 CharacterStatement(CHAR_INS_MONEY_LOG,
                     GetAccountId(), player->GetGUID().GetCounter(), player->GetName(),
                         player->GetSession()->GetRemoteAddress(), rc_account, receiver, money, subject, 5));
@@ -609,7 +609,7 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
                     }
                     std::string subj = m->subject;
                     CleanStringForMysqlQuery(subj);
-                    CharacterDatabase.Execute(
+                    trans->Append(
                         CharacterStatement(CHAR_INS_MONEY_LOG,
                             GetAccountId(), player->GetGUID().GetCounter(), player->GetName(),
                                 player->GetSession()->GetRemoteAddress(), sender_accId, senderName, m->COD, subj, 1));
@@ -624,6 +624,7 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
         player->m_mailsUpdated = true;
         player->RemoveMItem(it->GetGUID().GetCounter());
 
+        uint32 const entry = it->GetEntry();
         uint32 count = it->GetCount();                      // save counts before store and possible merge with deleting
         it->SetState(ITEM_UNCHANGED);                       // need to set this state, otherwise item cannot be removed later, if neccessary
 
@@ -631,16 +632,10 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
         // and `SaveInventoryAndGoldToDB` below deletes it, so we pass `stored` instead of `it` to downstream hooks.
         Item* stored = player->MoveItemToInventory(dest, it, true);
 
-        if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
-        {
-            LOG_GM(GetAccountId(), "GM {} (Account: {}) took mail item: {} (Entry: {} Count: {}) from mailbox",
-                player->GetName(), GetAccountId(), it->GetTemplate()->Name1, it->GetEntry(), count);
-        }
-
         player->SaveInventoryAndGoldToDB(trans);
         player->_SaveMail(trans);
         Acore::PendingTransfers::Instance().Submit({ player }, checkpoint, trans,
-            [this, trans, mailId, itemLowGuid, count,
+            [this, trans, mailId, itemLowGuid, count, entry,
                 storedGuid = stored ? stored->GetGUID() : ObjectGuid::Empty](TransactionResult result)
         {
             if (!result)
@@ -651,6 +646,11 @@ void WorldSession::HandleMailTakeItem(WorldPacket& recvData)
             }
 
             trans->Publish();
+            if (HasPermission(rbac::RBAC_PERM_LOG_GM_TRADE))
+            {
+                LOG_GM(GetAccountId(), "GM {} (Account: {}) took mail item: {} (Entry: {} Count: {}) from mailbox",
+                    _player->GetName(), GetAccountId(), sObjectMgr->GetItemTemplate(entry)->Name1, entry, count);
+            }
             _player->SendMailResult(mailId, MAIL_ITEM_TAKEN, MAIL_OK, 0, itemLowGuid, count);
             if (Item* item = _player->GetItemByGuid(storedGuid))
                 sScriptMgr->OnPlayerAfterTakeItemFromMail(_player, item, count);
